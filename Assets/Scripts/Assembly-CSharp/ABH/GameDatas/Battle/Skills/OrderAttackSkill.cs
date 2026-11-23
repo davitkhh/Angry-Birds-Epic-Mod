@@ -111,7 +111,8 @@ namespace ABH.GameDatas.Battle.Skills
 				{
 					continue;
 				}
-				var orderTarget = possibleEnemies[Random.Range(0, possibleEnemies.Count)];
+				// A Clockwork pig goes for its cog's target (ClockworkPlanner), then plans its next move again.
+				var orderTarget = (m_FocusTarget ? null : ClockworkPlanner.RandomAttackTarget(battle, skillTarget, possibleEnemies)) ?? possibleEnemies[Random.Range(0, possibleEnemies.Count)];
 				if (m_FocusTarget)
 				{
 					orderTarget = m_InitialTarget;
@@ -190,6 +191,7 @@ namespace ABH.GameDatas.Battle.Skills
 				yield return skillTarget.CombatantView.StartCoroutine(skill.DoAction(battle, skillTarget, orderTarget));
 				skillTarget.CombatantView.targetSheltered = null;
 				skillTarget.IsAttacking = false;
+				ClockworkPlanner.RandomAttackDone(battle, skillTarget);
 				if (m_ShareEffect)
 				{
 					var otherCombatants = battle.m_CombatantsByInitiative.Where(c => c.IsParticipating && c.CombatantFaction == skillTarget.AttackTarget.CombatantFaction && c != skillTarget.AttackTarget).ToList();

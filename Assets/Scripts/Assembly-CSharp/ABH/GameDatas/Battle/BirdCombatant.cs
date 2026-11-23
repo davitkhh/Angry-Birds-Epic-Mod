@@ -114,7 +114,7 @@ namespace ABH.GameDatas.Battle
 			get
 			{
 				if (m_PassiveSkill == null)
-					m_PassiveSkill = GenerateSkillBattleData(Model.PassiveSkill);
+					m_PassiveSkill = GenerateSkillBattleData(ApplyGoldTeeth(Model.PassiveSkill));
 
 				return m_PassiveSkill;
 			}
@@ -246,11 +246,11 @@ namespace ABH.GameDatas.Battle
 			}
 			if (m_Skills.Count == 0)
 			{
-				AddBattleSkillImpl(ApplySetChargeReduction(ApplyDynamitePerk(!m_pvpBird ? Model.ClassItem.PrimarySkill : Model.ClassItem.PrimaryPvPSkill)));
-				AddBattleSkillImpl(ApplySetChargeReduction(ApplySupportPerk(ApplySupportUpgrades(!m_pvpBird ? Model.ClassItem.SecondarySkill : Model.ClassItem.SecondaryPvPSkill))));
-				AddBattleSkillImpl(ApplySetChargeReduction(ApplyRageUpgrades(!m_pvpBird ? Model.RageSkill : Model.PvPRageSkill)));
+				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplyDynamitePerk(!m_pvpBird ? Model.ClassItem.PrimarySkill : Model.ClassItem.PrimaryPvPSkill))));
+				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplySupportPerk(ApplySupportUpgrades(!m_pvpBird ? Model.ClassItem.SecondarySkill : Model.ClassItem.SecondaryPvPSkill)))));
+				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplyRageUpgrades(ClassRageSkills.GetRageSkill(Model, m_pvpBird)))));
 				if (Model.PassiveSkill != null)
-					AddBattleSkillImpl(Model.PassiveSkill);
+					AddBattleSkillImpl(ApplyGoldTeeth(Model.PassiveSkill));
 			}
 			var skill = m_Skills.Count <= index ? null : m_Skills[index];
 			if (skill != null)
@@ -329,8 +329,9 @@ namespace ABH.GameDatas.Battle
 				return null;
 			}
 			var bonuses = UpgradeBlueprints.GetRageSkillBonuses(Model);
+			var renamed = UpgradeBlueprints.GetRageSkillNameOverride(Model, rage);
 			var parameters = new Dictionary<string, float>(rage.SkillParameters);
-			var changed = false;
+			var changed = renamed != null;
 			foreach (var pair in bonuses)
 			{
 				float value;
@@ -346,7 +347,9 @@ namespace ABH.GameDatas.Battle
 			}
 			var balancing = CloneSkillBalancing(rage.Balancing);
 			balancing.SkillParameters = parameters;
-			return new SkillGameData(rage.Balancing.NameId, parameters).OverrideBalancing(balancing);
+			var upgraded = new SkillGameData(rage.Balancing.NameId, parameters).OverrideBalancing(balancing);
+			upgraded.LocalizedNameOverride = renamed ?? rage.LocalizedNameOverride;
+			return upgraded;
 		}
 
 		// Dynamite main hands turn the class attack into DynamiteThrowSkillId (a ThrowMainHandAttack like the Dynamite
@@ -389,7 +392,29 @@ namespace ABH.GameDatas.Battle
 			parameters["charge"] = Mathf.Max(1f, charge - glassCannon.ChargeReduction);
 			var balancing = CloneSkillBalancing(skill.Balancing);
 			balancing.SkillParameters = parameters;
-			return new SkillGameData(skill.Balancing.NameId, parameters).OverrideBalancing(balancing);
+			var reduced = new SkillGameData(skill.Balancing.NameId, parameters).OverrideBalancing(balancing);
+			reduced.LocalizedNameOverride = skill.LocalizedNameOverride;
+			return reduced;
+		}
+
+		// Gold tooth trinkets: +2 percentage points per tooth on every chance parameter (GoldTeeth.cs). Applied last,
+		// after Amplify and blueprints, so it is a flat bonus on the final chance. Per-bird copy like the others.
+		private SkillGameData ApplyGoldTeeth(SkillGameData skill)
+		{
+			if (skill == null || m_pvpBird)
+			{
+				return skill;
+			}
+			var parameters = GoldTeeth.BoostChances(skill.SkillParameters, GoldTeeth.ChanceBonus(Model));
+			if (parameters == null)
+			{
+				return skill;
+			}
+			var balancing = CloneSkillBalancing(skill.Balancing);
+			balancing.SkillParameters = parameters;
+			var boosted = new SkillGameData(skill.Balancing.NameId, parameters).OverrideBalancing(balancing);
+			boosted.LocalizedNameOverride = skill.LocalizedNameOverride;
+			return boosted;
 		}
 
 		private static SkillBalancingData CloneSkillBalancing(SkillBalancingData source)

@@ -76,7 +76,8 @@ namespace ABH.GameDatas.Battle.Skills
 				{
 					continue;
 				}
-				var orderTarget = possibleEnemies[Random.Range(0, possibleEnemies.Count)];
+				// A Clockwork pig goes for its cog's target (ClockworkPlanner), then plans its next move again.
+				var orderTarget = ClockworkPlanner.RandomAttackTarget(battle, skillTarget, possibleEnemies) ?? possibleEnemies[Random.Range(0, possibleEnemies.Count)];
 				var skill = skillTarget.GetSkills().FirstOrDefault(s => s.Model.Balancing.TargetType == SkillTargetTypes.Attack);
 				if (skill != null && Ammo.CanAfford(skillTarget, skill))
 				{
@@ -123,6 +124,7 @@ namespace ABH.GameDatas.Battle.Skills
 					Ammo.OnSkillStarted(skillTarget, skill);
 					yield return skillTarget.CombatantView.StartCoroutine(skill.DoAction(battle, skillTarget, orderTarget));
 					skillTarget.IsAttacking = false;
+					ClockworkPlanner.RandomAttackDone(battle, skillTarget);
 					if (skillTarget.CombatantView.m_AssetController)
 					{
 						skillTarget.CombatantView.m_AssetController.m_BoneAnimation.UnregisterUserTriggerDelegate(skill.BoneAnimationUserTrigger);

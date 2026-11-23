@@ -415,3 +415,23 @@ img { -webkit-user-drag: none; }
 .bellsPanel .row label.check { display: inline-flex; gap: 4px; align-items: center; margin-right: 6px; font-size: 12px; }
 .bellRing { flex-wrap: wrap; gap: 6px; }
 .bellRing input[type=number] { width: 64px; }
+
+/* play / pause icon buttons */
+.iconBtn.playIcon { display: inline-flex; align-items: center; justify-content: center; width: 30px; }
+.iconBtn.playIcon svg { display: block; }
+
+/* projectile variants: the settings a variant changes from its parent */
+.variantRow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
+.ownSetting { box-shadow: inset 3px 0 0 var(--accent); padding-left: 6px; border-radius: 3px; }
+.ownSetting .resetOwn { width: 22px; height: 22px; margin-left: 4px; font-size: 13px; }
+.ownTag { margin-left: 8px; font-size: 11px; color: var(--accent); }
+
+/* Used in: the combatants that fire this projectile */
+.usedIn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 10px; font-size: 12px; border-bottom: 1px solid var(--line); }
+.usedChip { font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: inherit; }
+button.usedChip { cursor: pointer; }
+button.usedChip:hover { border-color: var(--accent); }
+.usedChip.static { opacity: .85; }
+
+/* a delete button with its word next to the cross (ability effects) */
+.deleteBtn { flex: none; white-space: nowrap; padding: 2px 8px; font-size: 12px; }

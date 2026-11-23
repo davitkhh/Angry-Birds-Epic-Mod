@@ -36,7 +36,7 @@ public static class AmmoUI
 	// The regen charge bar under the "+X [ammo]" tag in the character overlay
 	public static bool ShowRegenChargeBar = false;
 
-	private const string SkillTagName = "AmmoTag";
+	public const string SkillTagName = "AmmoTag";
 
 	private const string SkillFillName = "AmmoFill";
 

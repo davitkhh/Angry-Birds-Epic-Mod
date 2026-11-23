@@ -491,6 +491,7 @@ public class BattleResultWon : MonoBehaviour
 			gameObject.transform.parent = m_BirdPositionArray[i];
 			gameObject.transform.localScale = Vector3.one;
 			var component = m_Birds[m_Birds.Count - 1].GetComponent<CharacterControllerCamp>();
+			component.Hurt = EndedBattleHurt(combatantList[i]);
 			component.SetModel(combatantList[i].CharacterModel, false);
 			component.DisableTabAndHold();
 			gameObject.layer = 8;
@@ -505,6 +506,18 @@ public class BattleResultWon : MonoBehaviour
 			gameObject.transform.position = m_BirdPositionArray[i].position - new Vector3(-500f, 0f, 0f);
 			gameObject.SetActive(false);
 		}
+	}
+
+	// Whether the bird was in its hurt state when the battle ended: the battle view's state if it's still around (so a
+	// last-moment heal, e.g. Matilda's cleric landing the killing blow, counts as restored), else the same HP rule.
+	private static bool EndedBattleHurt(ICombatant combatant)
+	{
+		var view = combatant.CombatantView;
+		if (view != null && view.m_AssetController != null)
+		{
+			return view.m_AssetController.IsHurt;
+		}
+		return combatant.BaseHealth >= 0f && combatant.CurrentHealth < CharacterControllerBattleGroundBase.GetHurtThreshold(combatant);
 	}
 
 	private void CreatePvPCombatants(List<ICombatant> combatantList)
@@ -626,7 +639,21 @@ public class BattleResultWon : MonoBehaviour
 		else if (boneAnim != null)
 		{
 			boneAnim["Idle"].wrapMode = WrapMode.Loop;
-			boneAnim.Play("Move_Loop");
+			// Hurt birds: Move_Loop / Idle resolve to their _Hurt clips through the asset controller
+			var assetController = go.GetComponentInChildren<CharacterAssetController>();
+			if (assetController != null && assetController.IsHurt)
+			{
+				var hurtIdle = assetController.FindClipName("Idle" + AssetControllerWithBoneAnimationBase.HurtSuffix);
+				if (hurtIdle != null)
+				{
+					boneAnim[hurtIdle].wrapMode = WrapMode.Loop;
+				}
+				assetController.PlayAnimation("Move_Loop");
+			}
+			else
+			{
+				boneAnim.Play("Move_Loop");
+			}
 		}
 		tween.Play();
 		yield return new WaitForSeconds(0.25f);

@@ -13,12 +13,21 @@ public class InstantiateAndTriggerParticleSystemByAnimation : MonoBehaviour
 
 	private Dictionary<string, GameObject> m_instantiatedParticleSystems = new Dictionary<string, GameObject>();
 
+	// Effects stopped by StopEmittingParticleSystems: they may still count as playing while their particles fade, so the
+	// next play request restarts them regardless.
+	private HashSet<string> m_stoppedEmitting = new HashSet<string>();
+
 	private void Start()
 	{
 		if (m_ParticleSystemsAssetProvider != null)
 		{
 			m_ParticleSystemsAssetProvider.Initialize();
 		}
+	}
+
+	public bool HasParticleSystem(string nameOfParticleSystem)
+	{
+		return m_ParticleSystemsAssetProvider != null && m_ParticleSystemsAssetProvider.ContainsAsset(nameOfParticleSystem);
 	}
 
 	public void PlayAndInstantiateParticleSystem(string nameOfParticleSystem)
@@ -42,14 +51,33 @@ public class InstantiateAndTriggerParticleSystemByAnimation : MonoBehaviour
 			}
 			m_instantiatedParticleSystems.Add(nameOfParticleSystem, spawned);
 		}
+		var restart = m_stoppedEmitting.Remove(nameOfParticleSystem);
 		var componentsInChildren = m_instantiatedParticleSystems[nameOfParticleSystem].GetComponentsInChildren<ParticleSystem>();
 		var array = componentsInChildren;
 		foreach (var particleSystem in array)
 		{
-			if (!particleSystem.isPlaying || m_OverrideRunningAnimation)
+			if (!particleSystem.isPlaying || m_OverrideRunningAnimation || restart)
 			{
 				particleSystem.Play();
 			}
+		}
+	}
+
+	// Stops emitting (particles already out fade naturally) every spawned effect whose name starts with prefix, except
+	// one; the effects stay cached, so PlayAndInstantiateParticleSystem starts them again.
+	public void StopEmittingParticleSystems(string prefix, string except)
+	{
+		foreach (var pair in m_instantiatedParticleSystems)
+		{
+			if (pair.Value == null || pair.Key == except || !pair.Key.StartsWith(prefix))
+			{
+				continue;
+			}
+			foreach (var particleSystem in pair.Value.GetComponentsInChildren<ParticleSystem>())
+			{
+				particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+			}
+			m_stoppedEmitting.Add(pair.Key);
 		}
 	}
 

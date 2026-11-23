@@ -118,6 +118,9 @@ public class HealthBarPreview : MonoBehaviour
 
 	private bool m_AddingTint;
 
+	// Released on the target, waiting for the impact: no longer tied to the finger
+	private bool m_Committed;
+
 	private float Now
 	{
 		get { return Time.realtimeSinceStartup; }
@@ -187,6 +190,7 @@ public class HealthBarPreview : MonoBehaviour
 		}
 		BuildSegments(forecast);
 		m_State = State.Preview;
+		m_Committed = false;
 		m_StartTime = Now;
 		m_NoInputFrames = 0;
 		ApplyScale(m_Scale);
@@ -202,17 +206,28 @@ public class HealthBarPreview : MonoBehaviour
 			return;
 		}
 		m_State = State.Idle;
+		m_Committed = false;
 		HideOverlays();
 		RestoreBar();
 	}
 
-	// The move was released on the target: keep a changed maximum health's size until it happens.
+	// The move was released on the target: the overlays keep playing until its impact (Land).
 	public void Commit()
+	{
+		if (m_State == State.Preview)
+		{
+			m_Committed = true;
+		}
+	}
+
+	// The released move landed: the overlays go, a changed maximum health keeps its size until it happens.
+	public void Land()
 	{
 		if (m_State != State.Preview)
 		{
 			return;
 		}
+		m_Committed = false;
 		HideOverlays();
 		if (Mathf.Abs(m_NewMax - m_OldMax) < 0.5f)
 		{
@@ -600,7 +615,7 @@ public class HealthBarPreview : MonoBehaviour
 		{
 		case State.Preview:
 			// A drag that ended without a release reaching us (input locked, scene change, ...)
-			if (!Input.GetMouseButton(0) && Input.touchCount == 0)
+			if (!m_Committed && !Input.GetMouseButton(0) && Input.touchCount == 0)
 			{
 				if (++m_NoInputFrames > 2)
 				{
@@ -611,6 +626,12 @@ public class HealthBarPreview : MonoBehaviour
 			else
 			{
 				m_NoInputFrames = 0;
+			}
+			// the released move landed / the hovered target got attacked: drop the overlays
+			HealthPreviewDirector.Watch();
+			if (m_State != State.Preview)
+			{
+				return;
 			}
 			ApplyPreviewFill();
 			Render();

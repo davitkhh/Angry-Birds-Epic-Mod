@@ -51,15 +51,21 @@ static double tooth_sdf(v3 q) {
     double groove = fmin(fabs(x), fabs(z)) - 0.035;
     double carve = fmax(groove, -(y - 0.50));
     d = smax(d, -carve, 0.06);
-    /* two roots shaped after the user's reference tooth: wide where they leave
-     * the crown, set toward its outer edges, nearly parallel with a rounded arch between
-     * them, tapering to narrow rounded tips that turn slightly inward */
-    double ra = cone_capsule(q, V(-0.38, 0.04, 0), V(-0.41, -0.36, 0.0), 0.21, 0.15);
-    ra = smin(ra, cone_capsule(q, V(-0.41, -0.36, 0.0), V(-0.33, -0.84, 0.0), 0.15, 0.045), 0.08);
-    double rb = cone_capsule(q, V(0.38, 0.04, 0), V(0.41, -0.36, 0.0), 0.21, 0.15);
-    rb = smin(rb, cone_capsule(q, V(0.41, -0.36, 0.0), V(0.34, -0.84, 0.0), 0.15, 0.045), 0.08);
-    d = smin(d, ra, 0.07);
-    d = smin(d, rb, 0.07);
+    /* Roots: length and tips as in "v18"; the crown-to-root transition follows the
+     * user's transition_reference.png: the crown's sides run straight on into the roots
+     * (outer root edges flush with the crown, big fillet, no waist or notch) and only a
+     * narrow, round-topped arch separates the two wide roots. Roots are evaluated with z
+     * squashed so they're as deep as the crown (no overhang crease); squashing only makes
+     * the SDF underestimate, which is safe to march. */
+    v3 qr = V(x, y, z * 0.62);
+    double ra = cone_capsule(qr, V(-0.35, 0.10, 0), V(-0.37, -0.36, 0.0), 0.26, 0.19);
+    ra = smin(ra, cone_capsule(qr, V(-0.37, -0.36, 0.0), V(-0.31, -0.84, 0.0), 0.19, 0.05), 0.10);
+    double rb = cone_capsule(qr, V(0.35, 0.10, 0), V(0.37, -0.36, 0.0), 0.26, 0.19);
+    rb = smin(rb, cone_capsule(qr, V(0.37, -0.36, 0.0), V(0.32, -0.84, 0.0), 0.19, 0.05), 0.10);
+    d = smin(d, smin(ra, rb, 0.10), 0.18);
+    /* narrow arch with a round top */
+    double arch = cone_capsule(V(x, y, 0), V(0, -0.20, 0), V(0, -1.6, 0), 0.10, 0.16);
+    d = smax(d, -arch, 0.05);
     return d;
 }
 

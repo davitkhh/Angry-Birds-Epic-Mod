@@ -6,6 +6,7 @@ on atlases this script owns (never one the rig draws from directly: those have t
 UVs baked into the prefab).
 
     python3 EditSheets/variant_atlas.py <Rig> <AtlasName> <BodyPartsDir> <Suffix> [name ...]
+    (a name may be Variant=Base to pack Variant.png with Base's size/pivot; used by ArtSource/BirdGoldTeeth)
 
 <Rig>         rig asset name, e.g. MoustachePig (its <Rig>_Atlas_01/_02 give sizes/pivots
               and the material template; <Rig>.prefab / _low get the atlas appended)
@@ -133,6 +134,8 @@ def ensure_atlas(rig, atlas):
         out[res] = (asset, tex)
         # append to the rig prefab's textureAtlases
         prefab = os.path.join(A, 'Resources', 'Prefabs', '4_Characters', '2_Pigs', rig + suffix + '.prefab')
+        if not os.path.exists(prefab):  # birds etc. live in other character folders
+            prefab = glob.glob(os.path.join(A, 'Resources', 'Prefabs', '4_Characters', '*', rig + suffix + '.prefab'))[0]
         text = rd(prefab)
         ref = '  - {fileID: 11400000, guid: %s, type: 2}' % guid_of(asset)
         if ref not in text:
@@ -153,7 +156,9 @@ def build(rig, atlas, parts, sfx, names=None):
     info = originals(rig)
     entries = []
     for n in names:
-        src = os.path.join(parts, n + sfx + '.png')
+        # "Variant=Base" packs Variant.png with Base's size/pivot (several suffixes in one atlas, e.g. Beak_AngryGold3=Beak_Angry)
+        variant, n = n.split('=') if '=' in n else (n + sfx, n)
+        src = os.path.join(parts, variant + '.png')
         im = Image.open(src).convert('RGBA')
         size_line, piv = info[n]
         w, h = map(int, re.findall(r'-?\d+', size_line))
@@ -166,7 +171,7 @@ def build(rig, atlas, parts, sfx, names=None):
             c.paste(im.crop((0, 0, min(w, im.width), min(h, im.height))), (0, 0))
             im = c
         rel = os.path.relpath(src, ROOT).replace('Assets/content/', 'Assets/Content/')
-        entries.append((n + sfx, im, size_line, piv, guid_of(src), rel))
+        entries.append((variant, im, size_line, piv, guid_of(src), rel))
     paths = ensure_atlas(rig, atlas)
     side, pos = shelf([e[1].size for e in entries])
     for res, scale in (('HR', 1), ('LR', 2)):

@@ -150,6 +150,17 @@ public static class SmoothMovesRigRebuilder
 			var data = bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object;
 			if (data == null)
 			{
+				// Original _low prefabs have no animationData (and a stale animationDataGUID): use the high sibling's data
+				// (YellowBird_low, 2026-11-21).
+				data = HighSiblingData(prefabPath);
+				if (data != null)
+				{
+					bones.GetType().GetField("animationData", Fields).SetValue(bones, data);
+					log.AppendLine("  animationData taken from the high prefab: " + AssetDatabase.GetAssetPath(data));
+				}
+			}
+			if (data == null)
+			{
 				log.AppendLine(prefabPath + ": no animation data, can't build");
 				return;
 			}
@@ -180,6 +191,21 @@ public static class SmoothMovesRigRebuilder
 		{
 			PrefabUtility.UnloadPrefabContents(root);
 		}
+	}
+
+	private static Object HighSiblingData(string prefabPath)
+	{
+		if (!prefabPath.EndsWith("_low.prefab"))
+		{
+			return null;
+		}
+		var high = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath.Substring(0, prefabPath.Length - "_low.prefab".Length) + ".prefab");
+		if (high == null)
+		{
+			return null;
+		}
+		var bones = high.GetComponentsInChildren<Component>(true).FirstOrDefault(c => c != null && c.GetType().Name == "BoneAnimation");
+		return bones == null ? null : bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object;
 	}
 
 	private static List<Object> ReadAtlases(Component bones)
@@ -264,6 +290,29 @@ public static class SmoothMovesRigRebuilder
 			}
 			renderer.sharedMaterials = shared;
 		}
+		// The BoneAnimation keeps its own material lists. SwapBoneTexture looks up each atlas's material in them ("The
+		// material for atlas [X_low] could not be found in this mesh"), so left on the high-res materials every equipment
+		// swap on a _low rig fails and the base art shows (bird catchers looked like rogues in battle prep, 2026-11-21).
+		var boneSo = new SerializedObject(bones);
+		foreach (var field in new[] { "mMaterialSource", "mMaterials" })
+		{
+			var property = boneSo.FindProperty(field);
+			if (property == null || !property.isArray)
+			{
+				continue;
+			}
+			for (var i = 0; i < property.arraySize; i++)
+			{
+				var element = property.GetArrayElementAtIndex(i);
+				Object material;
+				if (element.objectReferenceValue != null && materials.TryGetValue(element.objectReferenceValue, out material) && material != null)
+				{
+					element.objectReferenceValue = material;
+					materialsSwapped++;
+				}
+			}
+		}
+		boneSo.ApplyModifiedPropertiesWithoutUndo();
 		if (swap.Count > 0 || appended.Count > 0)
 		{
 			log.AppendLine("  atlases kept: " + swap.Count + " swapped back (" + remapped + " trigger refs, " + materialsSwapped + " materials), appended " + string.Join(", ", appended.Select(a => a.name).ToArray()));

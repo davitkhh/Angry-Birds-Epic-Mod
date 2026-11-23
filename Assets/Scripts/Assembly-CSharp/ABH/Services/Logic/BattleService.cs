@@ -4087,6 +4087,7 @@ namespace ABH.Services.Logic
 				effectedParam4 = DIContainerLogic.GetBattleService().ApplyEffectsOfTypeOnTriggerType(effectedParam4, new List<BattleEffectType>
 				{
 					BattleEffectType.ReduceDamageReceived,
+					BattleEffectType.ReduceDamagePerBlessing,
 					BattleEffectType.IncreaseDamageReceived
 				}, EffectTriggerType.OnReceiveDamage, effectGameData.m_Target, effectGameData.m_Target);
 				effectGameData.EvaluateEffect();
@@ -4103,6 +4104,7 @@ namespace ABH.Services.Logic
 				effectedParam3 = DIContainerLogic.GetBattleService().ApplyEffectsOfTypeOnTriggerType(effectedParam3, new List<BattleEffectType>
 				{
 					BattleEffectType.ReduceDamageReceived,
+					BattleEffectType.ReduceDamagePerBlessing,
 					BattleEffectType.IncreaseDamageReceived
 				}, EffectTriggerType.OnReceiveDamage, attacker, effectGameData.m_Target);
 				effectGameData.EvaluateEffect();
@@ -4172,6 +4174,7 @@ namespace ABH.Services.Logic
 				effectedParam2 = DIContainerLogic.GetBattleService().ApplyEffectsOfTypeOnTriggerType(effectedParam2, new List<BattleEffectType>
 				{
 					BattleEffectType.ReduceDamageReceived,
+					BattleEffectType.ReduceDamagePerBlessing,
 					BattleEffectType.IncreaseDamageReceived
 				}, EffectTriggerType.OnReceiveDamage, attacker, effectGameData.m_Target);
 				effectGameData.EvaluateEffect();
@@ -4212,6 +4215,7 @@ namespace ABH.Services.Logic
 					effectedParam = DIContainerLogic.GetBattleService().ApplyEffectsOfTypeOnTriggerType(effectedParam, new List<BattleEffectType>
 					{
 						BattleEffectType.ReduceDamageReceived,
+						BattleEffectType.ReduceDamagePerBlessing,
 						BattleEffectType.IncreaseDamageReceived
 					}, EffectTriggerType.OnReceiveDamage, attacker, item13);
 					effectGameData.EvaluateEffect();
@@ -4451,6 +4455,13 @@ namespace ABH.Services.Logic
 			{
 				effectGameData.EvaluateEffect();
 				return Math.Max(param - effect.Values[0] / 100f, 0f);
+			});
+
+			// ReduceDamagePerBlessing (Stone Guard support): Values[0]% less damage per Blessing on the holder, itself included
+			BattleEffectsByTriggerAndByType[EffectTriggerType.OnReceiveDamage].Add(BattleEffectType.ReduceDamagePerBlessing, delegate(float param, BattleEffectGameData effectGameData, BattleEffect effect, ICombatant attacker)
+			{
+				effectGameData.EvaluateEffect();
+				return Math.Max(param - CountBlessings(effectGameData.m_Target) * effect.Values[0] / 100f, 0f);
 			});
 			
 			// ModifyDamageVsDebuff
@@ -5432,10 +5443,21 @@ namespace ABH.Services.Logic
 		{
 			BattleEffectType.IncreaseDamageReceived,
 			BattleEffectType.ReduceDamageReceived,
+			BattleEffectType.ReduceDamagePerBlessing,
 			BattleEffectType.ReduceDamageReceivedIfSheltering,
 			BattleEffectType.ReduceDamageDealt,
 			BattleEffectType.ReduceDamageDealtAgainstSource
 		};
+
+		// Active Blessings (positive status effects) on a combatant
+		public static int CountBlessings(ICombatant combatant)
+		{
+			if (combatant == null || combatant.CurrrentEffects == null)
+			{
+				return 0;
+			}
+			return combatant.CurrrentEffects.Values.Count(e => e != null && !e.m_IsRemoved && e.m_EffectType == SkillEffectTypes.Blessing);
+		}
 
 		private float InvokeEffect(Func<float, BattleEffectGameData, BattleEffect, ICombatant, float> handler, float param, BattleEffectGameData effectGameData, BattleEffect effect, ICombatant target)
 		{
@@ -5865,6 +5887,10 @@ namespace ABH.Services.Logic
 			{
 				return false;
 			}
+			if (IsChiliDrainHealBlockedAtFullHealth(perk, perkOwner))
+			{
+				return false;
+			}
 			var num2 = ApplyEffectsOfTypeOnTriggerType(perk.ProbablityInPercent, new List<BattleEffectType> { GetModifyPerkType(perk.Type) }, EffectTriggerType.OnCalculatePerkChance, perkOwner, target);
 			if (!skipRoll && num2 / 100f < UnityEngine.Random.value)
 			{
@@ -5889,6 +5915,12 @@ namespace ABH.Services.Logic
 			}
 			perkOwner.RaisePerkUsed(perk.Type, target);
 			return true;
+		}
+
+		// Calming Waves (HocusPokusChiliDrain) never procs while its owner is at full health
+		public static bool IsChiliDrainHealBlockedAtFullHealth(EquipmentPerk perk, ICombatant owner)
+		{
+			return perk != null && perk.Type == PerkType.HocusPokusChiliDrain && owner != null && owner.CurrentHealth >= owner.ModifiedHealth;
 		}
 
 		private BattleEffectType GetModifyPerkType(PerkType perkType)
@@ -6234,7 +6266,7 @@ namespace ABH.Services.Logic
 				flag = IsSkillAttackPossible(combatHand, skill, battle) && (!DuelKnockback.IsDuelSkill(skill.Model) || DuelKnockback.CanStart(combatHand));
 				break;
 			case SkillTargetTypes.Support:
-				flag = IsSkillSupportPossible(combatHand, skill, battle) && (!GoadAllyIntoAttack.IsGoadSkill(skill.Model) || GoadAllyIntoAttack.PickAlly(battle, combatHand, skill.Model) != null) && (!RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill.Model) || RemoveAllyEffectForCrit.PickAlly(battle, combatHand) != null);
+				flag = IsSkillSupportPossible(combatHand, skill, battle) && (!GoadAllyIntoAttack.IsGoadSkill(skill.Model) || GoadAllyIntoAttack.PickAlly(battle, combatHand, skill.Model) != null) && (!RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill.Model) || RemoveAllyEffectForCrit.PickAlly(battle, combatHand) != null) && (!DictateAllyMove.IsDictateSkill(skill.Model) || DictateAllyMove.PickAlly(battle, combatHand) != null);
 				break;
 			case SkillTargetTypes.Combo:
 				// The combo itself picks its targets when the side's combos resolve (ComboMoveDirector).
@@ -6384,7 +6416,8 @@ namespace ABH.Services.Logic
 				{
 					// Porky's goad has no target (falls back to another skill) unless an ally survives his hit
 					// RemoveAllyEffectForCrit likewise needs an ally with a status effect it can remove
-					combatant.AttackTarget = GoadAllyIntoAttack.IsGoadSkill(skill) ? GoadAllyIntoAttack.PickAlly(battle, combatant, skill) : RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill) ? RemoveAllyEffectForCrit.PickAlly(battle, combatant) : GetNextTargetForSupportSkill(battle, combatant, skill, Faction.Pigs);
+					// DictateAllyMove gives its order to a random ally that can take one
+					combatant.AttackTarget = GoadAllyIntoAttack.IsGoadSkill(skill) ? GoadAllyIntoAttack.PickAlly(battle, combatant, skill) : RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill) ? RemoveAllyEffectForCrit.PickAlly(battle, combatant) : DictateAllyMove.IsDictateSkill(skill) ? DictateAllyMove.PickAlly(battle, combatant) : GetNextTargetForSupportSkill(battle, combatant, skill, Faction.Pigs);
 				}
 				break;
 			case SkillTargetTypes.Combo:

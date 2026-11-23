@@ -480,8 +480,15 @@
       onchange: ev => edit(root => { const f = find(root, n.id); if (f) setChance(f.list, f.node, num(ev.target.value, 0)); }) }), '%');
   }
   const overallOf = it => !it.first && Math.abs(it.overall - it.share) > 0.05 ? h('span', { class: 'dim', title: 'How often a pick goes this way, of all picks' }, `${round(it.overall, 1)}% of picks`) : null;
+  // Removing a step keeps what follows it: its next steps take its place, sharing its chance the way they shared its
+  // picks, so the rest of the path moves up a turn. A decision's options go with it.
+  function collapse(f) {
+    const n = f.node, kids = n.kids || [], total = kids.reduce((s, k) => s + weight(k), 0);
+    const moved = kids.map(k => ({ ...k, w: total > 0 ? weight(n) * weight(k) / total : weight(n) / kids.length }));
+    f.list.splice(f.list.indexOf(n), 1, ...moved);
+  }
   const removeBtn = (n, title) => h('button', { class: 'iconBtn', title, 'aria-label': 'Remove',
-    onclick: () => edit(root => { const f = find(root, n.id); if (f) f.list.splice(f.list.indexOf(f.node), 1); }) }, '×');
+    onclick: () => edit(root => { const f = find(root, n.id); if (f) collapse(f); }) }, '×');
   // what a path ending here does: ends the pick, or (inside a decision with steps after it) goes on after the decision
   const endsLabel = it => it.cont ? { label: '↷ Nothing (goes on)', title: 'This path does nothing more here and goes on after the decision' } : { label: '↻ Ends here', title: 'A branch where the pick ends, and the next turn picks again from the start' };
 
@@ -501,7 +508,7 @@
         h('div', { class: 'decName' }, c ? c.name : 'Removed ability', leaf ? h('span', { class: 'decAgain', 'aria-hidden': 'true' }, it.cont ? ' ↷' : ' ↻') : null),
         h('div', { class: 'decRow' }, chanceField(it), overallOf(it), leaf ? null : totalBadge(n.kids, 'branches'),
           h('button', { class: 'iconBtn', title: 'Add what comes next', 'aria-label': 'Add what comes next', onclick: ev => openMenu(ev.currentTarget, n.id, 'after', leaf ? null : endsLabel(it)) }, '+'),
-          removeBtn(n, 'Remove this step and its branches')));
+          removeBtn(n, 'Remove this step (what follows it moves up into its place)')));
     }
     dropZone(el, n.id, n.ref === STOP ? null : stepZones);
     dragSource(el, { id: n.id });
@@ -519,7 +526,7 @@
         it.list.length > 1 ? chanceField(it) : null, overallOf(it),
         h('button', { class: 'iconBtn', title: 'Add an option', 'aria-label': 'Add an option', onclick: ev => openMenu(ev.currentTarget, n.id, 'option', { label: '↷ Nothing', title: 'An option that does nothing and goes on after the decision' }) }, '+ option'),
         h('button', { class: 'iconBtn', title: 'Add what comes after the decision', 'aria-label': 'Add what comes after the decision', onclick: ev => openMenu(ev.currentTarget, n.id, 'after', n.kids && n.kids.length ? endsLabel(it) : null) }, '+ after'),
-        removeBtn(n, 'Remove this decision, its options and what follows it')),
+        removeBtn(n, 'Remove this decision and its options (what follows it moves up into its place)')),
       opts.length ? null : h('div', { class: 'dim decEmpty' }, 'Drop abilities here as its options'));
     dropZone(el, n.id, decisionZones);
     dragSource(el, { id: n.id });

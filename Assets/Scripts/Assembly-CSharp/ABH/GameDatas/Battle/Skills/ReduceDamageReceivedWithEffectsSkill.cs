@@ -30,6 +30,10 @@ namespace ABH.GameDatas.Battle.Skills
 		{
 			base.Init(model);
 			base.Model.SkillParameters.TryGetValue("damage_reduce", out m_Percent);
+			if (!base.Model.SkillParameters.ContainsKey("damage_reduce"))
+			{
+				base.Model.SkillParameters.TryGetValue("damage_reduce_per_blessing", out m_Percent);
+			}
 			base.Model.SkillParameters.TryGetValue("chance", out m_Chance);
 			base.Model.SkillParameters.TryGetValue("stun_chance", out m_StunChance);
 			base.Model.SkillParameters.TryGetValue("stun_duration", out m_StunDuration);
@@ -64,6 +68,20 @@ namespace ABH.GameDatas.Battle.Skills
 					EffectType = BattleEffectType.ReduceDamageReceived,
 					AfflicionType = base.Model.Balancing.EffectType,
 					Values = valueList2,
+					Duration = base.Model.Balancing.EffectDuration,
+					EffectAssetId = base.Model.Balancing.EffectIconAssetId,
+					EffectAtlasId = base.Model.Balancing.EffectIconAtlasId
+				});
+			}
+			if (base.Model.SkillParameters.TryGetValue("damage_reduce_per_blessing", out effectValue))
+			{
+				// Stone Guard: effectValue% less damage per Blessing on the holder (this one counts), checked on every hit
+				battleEffectlist.Add(new BattleEffect
+				{
+					EffectTrigger = EffectTriggerType.OnReceiveDamage,
+					EffectType = BattleEffectType.ReduceDamagePerBlessing,
+					AfflicionType = base.Model.Balancing.EffectType,
+					Values = new List<float> { effectValue },
 					Duration = base.Model.Balancing.EffectDuration,
 					EffectAssetId = base.Model.Balancing.EffectIconAssetId,
 					EffectAtlasId = base.Model.Balancing.EffectIconAtlasId

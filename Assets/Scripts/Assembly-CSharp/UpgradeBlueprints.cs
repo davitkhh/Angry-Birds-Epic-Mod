@@ -533,6 +533,43 @@ public static class UpgradeBlueprints
 		return bonuses;
 	}
 
+	// Upgrades that also rename the bird's rage skill while applied: blueprint NameId -> loca key suffix. The name is
+	// read from <rage LocaId><suffix>_name (so the PvP rage gets its own "- Arena" key), falling back to the
+	// <base rage LocaId><suffix>_name text and then the English fallback. Description texts are unchanged.
+	private static readonly Dictionary<string, KeyValuePair<string, string>> RageSkillRenames = new Dictionary<string, KeyValuePair<string, string>>
+	{
+		{ "upgrade_class_lightningbird", new KeyValuePair<string, string>("_fasterthanlight", "Faster than Light") },
+	};
+
+	// Display name the bird's rage skill takes from an applied rename upgrade on its class or equipped items, or null.
+	public static string GetRageSkillNameOverride(BirdGameData bird, SkillGameData rage)
+	{
+		if (bird == null || rage == null || rage.Balancing == null || string.IsNullOrEmpty(rage.Balancing.LocaId))
+		{
+			return null;
+		}
+		foreach (var item in new IInventoryItemGameData[] { bird.ClassItem, bird.MainHandItem, bird.OffHandItem })
+		{
+			if (item == null)
+			{
+				continue;
+			}
+			foreach (var effect in Effects(GetUpgradeList(item.ItemData)))
+			{
+				KeyValuePair<string, string> rename;
+				if (!RageSkillRenames.TryGetValue(effect.Key.NameId, out rename))
+				{
+					continue;
+				}
+				var loca = DIContainerInfrastructure.GetLocaService();
+				var locaId = rage.Balancing.LocaId;
+				var baseName = loca.Tr((locaId.EndsWith("_pvp") ? locaId.Substring(0, locaId.Length - 4) : locaId) + rename.Key + "_name", rename.Value);
+				return loca.Tr(locaId + rename.Key + "_name", baseName);
+			}
+		}
+		return null;
+	}
+
 	// Amounts added to the bird's support skill parameters (by SkillParameters key) by the upgrades on its class and
 	// equipped items. Not scaled by stars.
 	public static Dictionary<string, float> GetSupportSkillBonuses(BirdGameData bird)

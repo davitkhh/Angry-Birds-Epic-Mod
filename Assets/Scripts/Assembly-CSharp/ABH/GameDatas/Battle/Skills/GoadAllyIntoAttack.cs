@@ -168,7 +168,13 @@ namespace ABH.GameDatas.Battle.Skills
 		{
 			var attack = ally.GetSkill(0);
 			var service = DIContainerLogic.GetBattleService();
-			if (!service.GetNextTarget(battle, ally, attack.Model, ally.CombatantFaction))
+			// A Clockwork ally goes for its cog's target (ClockworkPlanner), then plans its next move again.
+			var cogTarget = ClockworkPlanner.RandomAttackTarget(battle, ally, battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction != ally.CombatantFaction && c.IsParticipating).ToList());
+			if (cogTarget != null)
+			{
+				ally.AttackTarget = cogTarget;
+			}
+			else if (!service.GetNextTarget(battle, ally, attack.Model, ally.CombatantFaction))
 			{
 				yield break;
 			}
@@ -193,6 +199,7 @@ namespace ABH.GameDatas.Battle.Skills
 			finally
 			{
 				Ammo.OnSkillFinished(ally, attack);
+				ClockworkPlanner.RandomAttackDone(battle, ally);
 				ally.DamageModifier = cachedDamageModifier;
 				if (attackTemplate != null)
 				{

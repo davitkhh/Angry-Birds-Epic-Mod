@@ -316,8 +316,45 @@ public class InventoryItemSlot : BaseItemSlot
 			case InventoryItemType.Skin:
 				SetSkinItem(item);
 				break;
+			case InventoryItemType.Trinket:
+				SetTrinketItem(item);
+				break;
 		}
 		return true;
+	}
+
+	private void SetTrinketItem(IInventoryItemGameData item)
+	{
+		TrinketSlotView.SetIcon(m_BaseStatType, Trinkets.Icon(item));
+		SetTrinketState(Trinkets.Available(item.ItemBalancing.NameId), Trinkets.Owned(item.ItemBalancing.NameId), null, null);
+	}
+
+	// Trinket quantity = copies free to take (0 included); hidden when only one copy is owned. carrierSprites: one bird
+	// head above the slot per bird carrying a copy.
+	public void SetTrinketState(int available, int owned, IList<string> carrierSprites, UIAtlas atlas)
+	{
+		var label = m_AmountValue ? m_AmountValue : m_BaseStatValue;
+		var root = m_AmountRoot ? m_AmountRoot : (label ? label.transform.parent.gameObject : null);
+		if (label)
+		{
+			label.text = available.ToString();
+		}
+		if (root)
+		{
+			root.SetActive(owned > 1);
+		}
+		var depth = m_ButtonBody ? m_ButtonBody.depth + 20 : 20;
+		TrinketSlotView.SetCarriers(transform, atlas, carrierSprites, depth);
+	}
+
+	public UISprite TrinketIconSprite
+	{
+		get { return m_BaseStatType; }
+	}
+
+	public UILabel TrinketAmountLabel
+	{
+		get { return m_AmountValue ? m_AmountValue : m_BaseStatValue; }
 	}
 
 	public bool IsDestroyedCurrently()
@@ -886,8 +923,8 @@ public class InventoryItemSlot : BaseItemSlot
 	// the tinted equipment in the middle stays the same.
 	//
 	// Layout: the wide stat label is hidden, the quantity sits in a cauldron-style Amount bubble in the
-	// bottom-right corner and the perk icon bubble sits just left of it. With a single use left there is
-	// no quantity bubble and the perk icon stays in its usual spot.
+	// bottom-right corner and the perk icon, in its round bubble, always sits just left of that spot
+	// (with a single use left the quantity bubble is hidden but the perk stays put).
 	private void SetUpgradeBlueprintLook(bool upgrade)
 	{
 		UpgradeBlueprints.SetGoldParchment(gameObject, upgrade);
@@ -920,6 +957,7 @@ public class InventoryItemSlot : BaseItemSlot
 				}
 				m_AmountRoot.SetActive(false);
 			}
+			HidePerkCircle();
 			return;
 		}
 		if (m_ArrowSprite)
@@ -947,20 +985,64 @@ public class InventoryItemSlot : BaseItemSlot
 		{
 			statsBody.gameObject.SetActive(false);
 		}
-		var showAmount = SetQuantityBubble(m_AmountRoot, m_AmountValue, m_Model.ItemValue);
+		SetQuantityBubble(m_AmountRoot, m_AmountValue, m_Model.ItemValue);
+		ShowPerkCircle(statsBody, perkBubble);
 		if (perkBubble && m_PerkBubbleHomePosition != null)
 		{
-			if (showAmount && perkBubble.parent)
+			// Mirror of its usual spot: same distance left of the button's middle as it normally sits right of it,
+			// at every use count, leaving the bottom-right corner to the quantity bubble.
+			var home = m_PerkBubbleHomePosition.Value;
+			perkBubble.localPosition = new Vector3(-home.x, home.y, home.z);
+		}
+	}
+
+	private UISprite m_PerkCircle;
+
+	private const string PerkCircleSprite = "Label_Round";
+
+	private const int PerkCircleWidth = 50;
+
+	private const int PerkCircleHeight = 52;
+
+	// The perk icon's round bubble is drawn into the stat label sprite (Label_EquipmentStats, overlapping
+	// the bar, so it can't be cropped out cleanly). Blueprints hide that label, so the matching standalone
+	// Label_Round circle from the same atlas rides along under the perk icon instead.
+	private void ShowPerkCircle(Transform statsBody, Transform perkBubble)
+	{
+		var showPerk = m_PerkType && m_PerkType.gameObject.activeSelf;
+		if (!m_PerkCircle)
+		{
+			if (!showPerk || !statsBody || !perkBubble)
 			{
-				// One bubble-width (64 + 48) / 2 + a small gap to the left of the Amount bubble.
-				var amount = m_AmountRoot.transform;
-				var target = perkBubble.parent.InverseTransformPoint(amount.parent.TransformPoint(amount.localPosition + new Vector3(-60f, 0f, 0f)));
-				perkBubble.localPosition = new Vector3(target.x, target.y, m_PerkBubbleHomePosition.Value.z);
+				return;
 			}
-			else
+			var bodySprite = statsBody.GetComponent<UISprite>();
+			if (!bodySprite || bodySprite.atlas == null || bodySprite.atlas.GetSprite(PerkCircleSprite) == null)
 			{
-				perkBubble.localPosition = m_PerkBubbleHomePosition.Value;
+				return;
 			}
+			var go = Instantiate(statsBody.gameObject, perkBubble);
+			go.name = "PerkCircle";
+			m_PerkCircle = go.GetComponent<UISprite>();
+			m_PerkCircle.spriteName = PerkCircleSprite;
+			m_PerkCircle.type = UIBasicSprite.Type.Simple;
+			// Label_Round is 46x48 with a soft shadow ring; at native-ish size it reads the same as the old circle.
+			m_PerkCircle.width = PerkCircleWidth;
+			m_PerkCircle.height = PerkCircleHeight;
+			m_PerkCircle.depth = bodySprite.depth;
+			var home = m_PerkBubbleHomePosition ?? perkBubble.localPosition;
+			var bodyOffset = statsBody.localPosition - home;
+			go.transform.localPosition = new Vector3(0f, bodyOffset.y, 0f);
+			go.transform.localScale = Vector3.one;
+		}
+		m_PerkCircle.gameObject.SetActive(showPerk);
+	}
+
+	private void HidePerkCircle()
+	{
+		if (m_PerkCircle)
+		{
+			m_PerkCircle.gameObject.SetActive(false);
 		}
 	}
 

@@ -42,7 +42,8 @@ namespace ABH.GameDatas.Battle.Skills
 			ActionsAfterTargetSelection.Add(delegate(BattleGameData battle, ICombatant source, ICombatant target)
 			{
 				var list2 = battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction == target.CombatantFaction && c.IsParticipating).ToList();
-				var item = list2[UnityEngine.Random.Range(0, list2.Count)];
+				// A Clockwork pig goes for its cog's target (ClockworkPlanner).
+				var item = ClockworkPlanner.RandomAttackTarget(battle, source, list2) ?? list2[UnityEngine.Random.Range(0, list2.Count)];
 				m_Targets = new List<ICombatant> { item };
 				source.AttackTarget = m_Targets.FirstOrDefault();
 				return 0f;

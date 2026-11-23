@@ -303,7 +303,31 @@ namespace ABH.GameDatas
 				{
 					foreach (var storyItem in instance.StoryItems)
 					{
+						// Trinkets are saved in the story item list (no list of their own in the save format).
+						if (Trinkets.IsTrinketId(storyItem.NameId))
+						{
+							continue;
+						}
 						Items[itemcategory].Add(DIContainerLogic.InventoryService.ReinitNewInventoryItemGameData(this, storyItem));
+					}
+					break;
+				}
+			case InventoryItemType.Trinket:
+				if (instance.StoryItems == null)
+				{
+					instance.StoryItems = new List<BasicItemData>();
+				}
+				{
+					foreach (var storyItem in instance.StoryItems)
+					{
+						if (Trinkets.IsTrinketId(storyItem.NameId))
+						{
+							var trinket = DIContainerLogic.InventoryService.ReinitNewInventoryItemGameData(this, storyItem);
+							if (trinket != null)
+							{
+								Items[itemcategory].Add(trinket);
+							}
+						}
 					}
 					break;
 				}
@@ -411,6 +435,7 @@ namespace ABH.GameDatas
 				inventoryData.CraftingResourceItems.Add(itemData as CraftingItemData);
 				break;
 			case InventoryItemType.Story:
+			case InventoryItemType.Trinket:
 				inventoryData.StoryItems.Add(itemData as BasicItemData);
 				break;
 			case InventoryItemType.Trophy:
@@ -514,6 +539,7 @@ namespace ABH.GameDatas
 			case InventoryItemType.Resources:
 				return inventoryData.CraftingResourceItems.Remove(itemData as CraftingItemData);
 			case InventoryItemType.Story:
+			case InventoryItemType.Trinket:
 				return inventoryData.StoryItems.Remove(itemData as BasicItemData);
 			case InventoryItemType.Trophy:
 				return inventoryData.TrophyItems.Remove(itemData as BasicItemData);

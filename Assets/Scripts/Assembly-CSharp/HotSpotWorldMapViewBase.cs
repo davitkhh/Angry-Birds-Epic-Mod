@@ -47,6 +47,9 @@ public class HotSpotWorldMapViewBase : MonoBehaviour
 
 	public string AnimationPrefix = string.Empty;
 
+	[SerializeField]
+	private Animation m_AnimationHost;
+
 	public HotspotGameData Model { get; protected set; }
 
 	[method: MethodImpl(32)]
@@ -317,10 +320,10 @@ public class HotSpotWorldMapViewBase : MonoBehaviour
 		if (!m_active)
 		{
 			ActivateAsset(true);
-			if (!instant && GetComponent<Animation>() && GetComponent<Animation>()["SetActive"] != null)
+			if (!instant && HotspotAnimation && HotspotAnimation["SetActive"] != null)
 			{
-				GetComponent<Animation>().Play("SetActive");
-				yield return new WaitForSeconds(GetComponent<Animation>()["SetActive"].length);
+				HotspotAnimation.Play("SetActive");
+				yield return new WaitForSeconds(HotspotAnimation["SetActive"].length);
 			}
 			DIContainerLogic.WorldMapService.UnlockHotSpot(DIContainerInfrastructure.GetCurrentPlayer(), Model);
 		}
@@ -496,54 +499,112 @@ public class HotSpotWorldMapViewBase : MonoBehaviour
 		return m_outgoingHotSpots;
 	}
 
+	// The Animation that plays this hotspot's clips: the hotspot's own, or the rig's when its art is a SmoothMoves rig
+	// (the workshop: m_AnimationHost = the WorkshopHotspot rig's Animation, clips Workshop_SetActive/Idle_Active/Idle_Inactive).
+	protected Animation HotspotAnimation
+	{
+		get
+		{
+			if (m_AnimationHost != null)
+			{
+				return m_AnimationHost;
+			}
+			var own = GetComponent<Animation>();
+			if (own != null)
+			{
+				return own;
+			}
+			// Rebuilding a rig prefab (Build Rig) gives its components new file ids, which nulls the scene's
+			// m_AnimationHost. Recover it: a child rig whose Animation holds this hotspot's prefixed clips.
+			if (!m_AnimationHostSearched && !string.IsNullOrEmpty(AnimationPrefix))
+			{
+				m_AnimationHostSearched = true;
+				foreach (var bones in GetComponentsInChildren<SmoothMoves.BoneAnimation>(true))
+				{
+					var anim = bones.GetComponent<Animation>();
+					if (anim != null && anim[AnimationPrefix + "Idle_Inactive"] != null)
+					{
+						m_AnimationHost = anim;
+						break;
+					}
+				}
+			}
+			return m_AnimationHost;
+		}
+	}
+
+	private bool m_AnimationHostSearched;
+
+	// Animation.PlayQueued plays a copy of the clip's state at speed 1. SmoothMoves rigs run their raw states at the
+	// clip's fps (BoneAnimation.Awake), so the copy would crawl; give it the original state's speed.
+	protected static AnimationState PlayQueuedAtClipSpeed(Animation anim, string clip)
+	{
+		var queued = anim.PlayQueued(clip);
+		if (queued != null && anim[clip] != null)
+		{
+			queued.speed = anim[clip].speed;
+		}
+		return queued;
+	}
+
 	public void PlayActiveAnimation()
 	{
-		if (GetComponent<Animation>() == null) 
+		var anim = HotspotAnimation;
+		if (anim == null) 
 			return;
 		
-		if (GetComponent<Animation>()[AnimationPrefix + "SetActive"])
+		if (anim[AnimationPrefix + "SetActive"])
 		{
-			GetComponent<Animation>().Play(AnimationPrefix + "SetActive");
+			anim.Play(AnimationPrefix + "SetActive");
 		}
-		if (GetComponent<Animation>()[AnimationPrefix + "Idle_Active"])
+		if (anim[AnimationPrefix + "Idle_Active"])
 		{
-			GetComponent<Animation>().PlayQueued(AnimationPrefix + "Idle_Active");
+			PlayQueuedAtClipSpeed(anim, AnimationPrefix + "Idle_Active");
 		}
-		if (GetComponent<Animation>()[AnimationPrefix + "Idle"])
+		if (anim[AnimationPrefix + "Idle"])
 		{
-			GetComponent<Animation>().PlayQueued(AnimationPrefix + "Idle");
+			PlayQueuedAtClipSpeed(anim, AnimationPrefix + "Idle");
 		}
 	}
 
 	public void PlayActiveIdleAnimation()
 	{
-		if (GetComponent<Animation>()[AnimationPrefix + "Idle_Active"] && !GetComponent<Animation>().IsPlaying("Idle_Active"))
+		var anim = HotspotAnimation;
+		if (anim != null && anim[AnimationPrefix + "Idle_Active"] && !anim.IsPlaying("Idle_Active"))
 		{
-			GetComponent<Animation>().Play(AnimationPrefix + "Idle_Active");
+			anim.Play(AnimationPrefix + "Idle_Active");
 		}
 	}
 
 	public void PlayUsedAnimation()
 	{
-		if (GetComponent<Animation>()[AnimationPrefix + "Used"] && !GetComponent<Animation>().IsPlaying(AnimationPrefix + "Used"))
+		var anim = HotspotAnimation;
+		if (anim == null)
+			return;
+
+		if (anim[AnimationPrefix + "Used"] && !anim.IsPlaying(AnimationPrefix + "Used"))
 		{
-			GetComponent<Animation>().Play(AnimationPrefix + "Used");
+			anim.Play(AnimationPrefix + "Used");
 		}
-		if (GetComponent<Animation>()[AnimationPrefix + "Idle_Active"])
+		if (anim[AnimationPrefix + "Idle_Active"])
 		{
-			GetComponent<Animation>().PlayQueued(AnimationPrefix + "Idle_Active");
+			PlayQueuedAtClipSpeed(anim, AnimationPrefix + "Idle_Active");
 		}
 	}
 
 	public void PlayInactiveAnimation()
 	{
-		if (GetComponent<Animation>()[AnimationPrefix + "Idle_Active"])
+		var anim = HotspotAnimation;
+		if (anim == null)
+			return;
+
+		if (anim[AnimationPrefix + "Idle_Active"])
 		{
-			GetComponent<Animation>().Stop(AnimationPrefix + "Idle_Active");
+			anim.Stop(AnimationPrefix + "Idle_Active");
 		}
-		if (GetComponent<Animation>()[AnimationPrefix + "Idle_Inactive"])
+		if (anim[AnimationPrefix + "Idle_Inactive"])
 		{
-			GetComponent<Animation>().PlayQueued(AnimationPrefix + "Idle_Inactive");
+			PlayQueuedAtClipSpeed(anim, AnimationPrefix + "Idle_Inactive");
 		}
 	}
 

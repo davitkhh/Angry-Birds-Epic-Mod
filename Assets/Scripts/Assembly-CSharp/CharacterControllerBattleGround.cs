@@ -315,6 +315,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			}
 		}
 		CheckForTauntTarget();
+		ABH.GameDatas.Battle.Skills.ClockworkPlanner.OnTurnStarted(m_Model);
 		if (m_Model is BirdCombatant && m_BattleMgr.AutoBattle && m_BattleMgr.Model.IsRageFull(Faction.Birds) && !m_BattleMgr.Model.m_CombatantsPerFaction[Faction.Birds].Any(b => b is BirdCombatant && (b as BirdCombatant).UseRage) && m_BattleMgr is BattleMgr)
 		{
 			(m_BattleMgr as BattleMgr).AutoBattleSelectRageSkillWithFallback();
@@ -337,8 +338,24 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		}
 		else
 		{
-			m_SkillToDo = DIContainerLogic.GetBattleService().GetNextSkill(m_BattleMgr.Model, m_Model);
-			SafeEvaluateTarget();
+			// An ally given an order (DictateAllyMove) carries it out; a Clockwork combatant carries out the move it
+			// planned (and showed) in advance. Casters still reacting to stale orders finish first.
+			if (ABH.GameDatas.Battle.Skills.DictateAllyMove.IsReactionPlaying(m_BattleMgr.Model))
+			{
+				yield return StartCoroutine(ABH.GameDatas.Battle.Skills.DictateAllyMove.BeforeTurn(m_BattleMgr.Model, m_Model));
+			}
+			ICombatant plannedTarget;
+			var plannedSkill = ABH.GameDatas.Battle.Skills.DictateAllyMove.TakeOrder(m_BattleMgr.Model, m_Model, out plannedTarget) ?? ABH.GameDatas.Battle.Skills.ClockworkPlanner.TakePlan(m_BattleMgr.Model, m_Model, out plannedTarget);
+			if (plannedSkill != null)
+			{
+				m_SkillToDo = plannedSkill;
+				m_Model.AttackTarget = plannedTarget;
+			}
+			else
+			{
+				m_SkillToDo = DIContainerLogic.GetBattleService().GetNextSkill(m_BattleMgr.Model, m_Model);
+				SafeEvaluateTarget();
+			}
 			DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(0f, EffectTriggerType.OnTarget, m_Model, m_Model.AttackTarget);
 			// The player picks a manual bird's skill later; a charge starts once that skill runs (AttackSkillTemplate).
 			var playerPicksSkill = m_Model is BirdCombatant && !m_BattleMgr.AutoBattle;
@@ -595,8 +612,8 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		}
 		if (m_SkillToDo != null)
 		{
-			// An Intellegent combatant keeps its own plan instead of the PvP AI's.
-			if (m_BattleMgr.Model.IsPvP && GetModel().CombatantFaction == Faction.Pigs && ABH.GameDatas.Battle.Skills.Intellegent.Of(GetModel()) == null)
+			// An Intellegent or Clockwork combatant keeps its own plan, an ordered one its order, instead of the PvP AI's.
+			if (m_BattleMgr.Model.IsPvP && GetModel().CombatantFaction == Faction.Pigs && ABH.GameDatas.Battle.Skills.Intellegent.Of(GetModel()) == null && ABH.GameDatas.Battle.Skills.Clockwork.Of(GetModel()) == null && !ABH.GameDatas.Battle.Skills.DictateAllyMove.IsObeying(GetModel()))
 			{
 				var aiTurn = DIContainerLogic.GetBattleService().m_PvpIntelligence.GetCommand(GetModel());
 				if (aiTurn != null && aiTurn.m_Target != null && aiTurn.m_Target.IsAlive)

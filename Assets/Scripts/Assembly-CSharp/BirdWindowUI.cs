@@ -218,6 +218,14 @@ public class BirdWindowUI : BirdWindowUIBase
 		DIContainerInfrastructure.GetCoreStateMgr().m_WindowRoot.Enter();
 		base.gameObject.SetActive(true);
 		m_Inventory = inventory;
+		if (Trinkets.GrantTestTrinkets())
+		{
+			foreach (var playerBird in DIContainerInfrastructure.GetCurrentPlayer().Birds)
+			{
+				GoldTeethVisual.Refresh(playerBird);
+			}
+			DIContainerInfrastructure.GetCurrentPlayer().SavePlayerData();
+		}
 		m_AllyShowcase = ShowcaseCamps.GetVisitedAllyCamp();
 		if (m_AllyShowcase != null)
 		{
@@ -381,6 +389,7 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private IEnumerator PlayLeaveAnimation()
 	{
+		TrinketTakePopup.CloseCurrent();
 		DeRegisterEventHandler();
 		DIContainerInfrastructure.BackButtonMgr.RegisterBlockReason("bird_manager_leave");
 		m_ItemGridAnimation.Play("CategoryContent_Leave");
@@ -415,6 +424,7 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private IEnumerator RefreshItemList(bool showUpdateAnim = true)
 	{
+		TrinketTakePopup.CloseCurrent();
 		DIContainerInfrastructure.BackButtonMgr.RegisterBlockReason("bird_manager_refresh");
 		if (m_IsRefreshing)
 		{
@@ -480,9 +490,17 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private void SetItemInfo(SkinItemGameData selectedSkin = null)
 	{
-		if (m_SelectedItem == null || (m_CurrentItemType == InventoryItemType.Trinket && m_SelectedItem.ItemBalancing.ItemType != InventoryItemType.Trinket))
+		if (m_CurrentItemType == InventoryItemType.Trinket)
 		{
-			// Nothing to show yet (e.g. an empty Trinkets tab still holding the previous tab's item).
+			m_EquipmentInfo.gameObject.SetActive(false);
+			m_EnchantableEquipmentInfo.gameObject.SetActive(false);
+			m_ClassInfo.gameObject.SetActive(false);
+			ShowTrinketInfo();
+			return;
+		}
+		HideTrinketInfo();
+		if (m_SelectedItem == null)
+		{
 			m_EquipmentInfo.gameObject.SetActive(false);
 			m_EnchantableEquipmentInfo.gameObject.SetActive(false);
 			m_ClassInfo.gameObject.SetActive(false);
@@ -618,6 +636,11 @@ public class BirdWindowUI : BirdWindowUIBase
 		m_buyableClass = false;
 		m_ownedClass = true;
 		m_hiddenClass = false;
+		if (m_CurrentItemType == InventoryItemType.Trinket)
+		{
+			SelectDefaultTrinketSlot();
+			return;
+		}
 		var equippedItem = m_SelectedBird.InventoryGameData.Items[m_CurrentItemType].FirstOrDefault();
 		var inventoryItemSlot = equippedItem == null ? null : m_ItemSlots.FirstOrDefault(s => s.GetModel().ItemBalancing.NameId.Equals(equippedItem.ItemBalancing.NameId) && s.GetModel().ItemData.Level.Equals(equippedItem.ItemData.Level) && s.GetModel().ItemData.Quality.Equals(equippedItem.ItemData.Quality));
 		if (!inventoryItemSlot)
@@ -751,7 +774,7 @@ public class BirdWindowUI : BirdWindowUIBase
 		}
 		slot.ResetFromFly();
 		OnSlotSelected(slot);
-		if (m_SoundTriggers)
+		if (m_SoundTriggers && m_CurrentItemType != InventoryItemType.Trinket)
 		{
 			m_SoundTriggers.OnTriggerEventFired("item_equipped");
 		}
@@ -967,10 +990,16 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private void SetItemListContent()
 	{
-		m_GameDatas = m_Inventory.Items[m_CurrentItemType]
-			.Where(i => i.IsValidForBird(m_SelectedBird) || (m_AllyShowcase != null && i is ClassItemGameData))
-			.OrderByDescending(d => d.ItemMainStat)
-			.ToList();
+		m_GameDatas = m_CurrentItemType == InventoryItemType.Trinket
+			? m_Inventory.Items[m_CurrentItemType]
+				.Where(i => Trinkets.IsAllowedFor(i.ItemBalancing.NameId, m_SelectedBird))
+				.OrderBy(d => d.ItemBalancing.SortPriority)
+				.ThenBy(d => d.ItemBalancing.NameId)
+				.ToList()
+			: m_Inventory.Items[m_CurrentItemType]
+				.Where(i => i.IsValidForBird(m_SelectedBird) || (m_AllyShowcase != null && i is ClassItemGameData))
+				.OrderByDescending(d => d.ItemMainStat)
+				.ToList();
 		IList<ClassItemBalancingData> list = DIContainerBalancing.Service.GetBalancingDataList<ClassItemBalancingData>()
 			.Where(c => c.RestrictedBirdId == m_SelectedBird.BalancingData.NameId)
 			.ToList();
@@ -1024,6 +1053,7 @@ public class BirdWindowUI : BirdWindowUIBase
 			RegisterEventHandlerFromSlot(inventoryItemSlot2);
 			num3++;
 		}
+		RefreshTrinketSlots();
 		if (m_CurrentItemType != InventoryItemType.Class)
 		{
 			return;
@@ -1097,6 +1127,11 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private void OnSlotSelected(InventoryItemSlot slot)
 	{
+		if (m_CurrentItemType == InventoryItemType.Trinket && slot.GetModel() != null && slot.GetModel().ItemBalancing.ItemType == InventoryItemType.Trinket)
+		{
+			OnTrinketSlotSelected(slot);
+			return;
+		}
 		m_SelectedItem = slot.GetModel();
 		// Trinkets have no equipping slot yet: selecting one only shows it.
 		if (m_CurrentItemType != InventoryItemType.Trinket && (m_CurrentItemType != InventoryItemType.Class || m_ownedClass))
@@ -1190,6 +1225,7 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private void m_PreviousCharacterButton_Clicked()
 	{
+		TrinketTakePopup.CloseCurrent();
 		if (!m_SwitchBirdsBlocked)
 		{
 			m_ClassInfo.CloseSkinSelection();
@@ -1222,6 +1258,7 @@ public class BirdWindowUI : BirdWindowUIBase
 
 	private void m_NextCharacterButton_Clicked()
 	{
+		TrinketTakePopup.CloseCurrent();
 		if (!m_SwitchBirdsBlocked)
 		{
 			m_ClassInfo.CloseSkinSelection();
@@ -1367,6 +1404,7 @@ public class BirdWindowUI : BirdWindowUIBase
 		{
 			return;
 		}
+		TrinketTakePopup.CloseCurrent();
 		if (itemType != m_CurrentItemType)
 		{
 			for (var i = 0; i < m_ItemSlots.Count; i++)
@@ -1442,6 +1480,11 @@ public class BirdWindowUI : BirdWindowUIBase
 		DebugLog.Log("Pressed Back Button: " + GetType());
 		DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("back_button_pressed", string.Empty);
 		DIContainerInfrastructure.GetCoreStateMgr().m_InfoOverlays.HideAllTooltips();
+		if (TrinketTakePopup.Current != null)
+		{
+			TrinketTakePopup.CloseCurrent();
+			return;
+		}
 		m_ButtonClose_Clicked();
 	}
 
@@ -1498,6 +1541,258 @@ public class BirdWindowUI : BirdWindowUIBase
 		SetItemListContent();
 		SelectDefaultSlot();
 		StartCoroutine(RestorePosition(m_ItemPanel, m_SelectedSlot.transform, m_ItemGrid));
+	}
+
+	// ---- Trinkets: one per bird, copies shared between birds (see Trinkets.cs) ----
+
+	private UIAtlas m_TrinketAtlas;
+
+	// GenericElements: bird heads (Target_*) and the bubble sprites (Toaster, Toaster_Tail).
+	private UIAtlas TrinketAtlas
+	{
+		get
+		{
+			if (m_TrinketAtlas == null)
+			{
+				foreach (var sprite in GetComponentsInChildren<UISprite>(true))
+				{
+					if (sprite.atlas != null && sprite.atlas.GetSprite("Target_RedBird") != null && sprite.atlas.GetSprite("Toaster") != null)
+					{
+						m_TrinketAtlas = sprite.atlas;
+						break;
+					}
+				}
+			}
+			return m_TrinketAtlas;
+		}
+	}
+
+	private TrinketInfoBar m_TrinketBar;
+
+	private TrinketInfoBar TrinketBar
+	{
+		get
+		{
+			if (m_TrinketBar == null && m_EquipmentInfo != null)
+			{
+				m_TrinketBar = TrinketInfoBar.Create(m_EquipmentInfo.gameObject, TrinketAtlas, OnTrinketEquipClicked, OnTrinketPutAwayClicked);
+			}
+			return m_TrinketBar;
+		}
+	}
+
+	private string SelectedTrinketId
+	{
+		get
+		{
+			return m_SelectedItem != null && m_SelectedItem.ItemBalancing.ItemType == InventoryItemType.Trinket ? m_SelectedItem.ItemBalancing.NameId : null;
+		}
+	}
+
+	private void RefreshTrinketSlots()
+	{
+		foreach (var slot in m_ItemSlots)
+		{
+			var model = slot ? slot.GetModel() : null;
+			if (model == null || model.ItemBalancing.ItemType != InventoryItemType.Trinket)
+			{
+				continue;
+			}
+			var id = model.ItemBalancing.NameId;
+			var carriers = Trinkets.Carriers(id).Select(Trinkets.BirdIconSprite).ToList();
+			slot.SetTrinketState(Trinkets.Available(id), Trinkets.Owned(id), carriers, TrinketAtlas);
+		}
+	}
+
+	// Bottom paper bar: selected trinket's name, Equip (+1 copy) and Put Away (-1 copy).
+	private void ShowTrinketInfo()
+	{
+		var bar = TrinketBar;
+		if (bar == null)
+		{
+			return;
+		}
+		var id = SelectedTrinketId;
+		if (id == null)
+		{
+			bar.Hide();
+			return;
+		}
+		var carried = Trinkets.EquippedCount(m_SelectedBird, id);
+		var canEquip = carried < Trinkets.MaxPerBird(id) && (Trinkets.Available(id) > 0 || OtherTrinketCarriers(id).Count > 0);
+		var name = DIContainerInfrastructure.GetLocaService().Tr(m_SelectedItem.ItemBalancing.LocaBaseId + "_name", id);
+		bar.Show(name, Trinkets.Icon(m_SelectedItem), carried, Trinkets.MaxPerBird(id), canEquip, carried > 0);
+	}
+
+	private void HideTrinketInfo()
+	{
+		if (m_TrinketBar != null)
+		{
+			m_TrinketBar.Hide();
+		}
+	}
+
+	private List<BirdGameData> OtherTrinketCarriers(string id)
+	{
+		return Trinkets.Carriers(id).Where(b => b.BalancingData.NameId != m_SelectedBird.BalancingData.NameId).ToList();
+	}
+
+	private bool TrinketInputBlocked
+	{
+		get { return m_IsRefreshing || m_SwitchBirdsBlocked || m_CurrentItemType != InventoryItemType.Trinket || SelectedTrinketId == null; }
+	}
+
+	// One more copy for the current bird (another trinket it carried goes back). None free: "Take From?" above the button.
+	private void OnTrinketEquipClicked()
+	{
+		if (TrinketInputBlocked)
+		{
+			return;
+		}
+		var id = SelectedTrinketId;
+		var carried = Trinkets.EquippedCount(m_SelectedBird, id);
+		if (carried >= Trinkets.MaxPerBird(id))
+		{
+			return;
+		}
+		if (Trinkets.Available(id) <= 0)
+		{
+			OpenTrinketTakePopup(id);
+			return;
+		}
+		TrinketTakePopup.CloseCurrent();
+		Trinkets.SetEquipped(m_SelectedBird, id, carried + 1);
+		AfterTrinketChange(m_SelectedBird, null, null);
+		FlyTrinketToBird();
+	}
+
+	// Like equipment: the icon flies from its slot to the bird, then the bird reacts (trinkets: cheer for now).
+	private void FlyTrinketToBird()
+	{
+		var controller = m_BirdEquipmentPreviewUI != null ? m_BirdEquipmentPreviewUI.m_CurrentCharacterController : null;
+		var assets = controller != null ? controller.m_AssetController : null;
+		var target = assets != null ? (assets.HeadGearBone != null ? assets.HeadGearBone : assets.transform) : null;
+		var source = m_SelectedSlot ? TrinketSlotView.GetIcon(m_SelectedSlot.TrinketIconSprite) : null;
+		var bird = m_SelectedBird;
+		m_SwitchBirdsBlocked = true;
+		TrinketFlight.Fly(transform, source, target, () =>
+		{
+			m_SwitchBirdsBlocked = false;
+			if (m_SoundTriggers)
+			{
+				m_SoundTriggers.OnTriggerEventFired("item_equipped");
+			}
+			if (assets != null && bird == m_SelectedBird && m_BirdEquipmentPreviewUI.m_CurrentCharacterController == controller)
+			{
+				assets.PlayCheerAnim();
+			}
+		});
+	}
+
+	private void OnTrinketPutAwayClicked()
+	{
+		if (TrinketInputBlocked)
+		{
+			return;
+		}
+		TrinketTakePopup.CloseCurrent();
+		var id = SelectedTrinketId;
+		var carried = Trinkets.EquippedCount(m_SelectedBird, id);
+		if (carried <= 0)
+		{
+			return;
+		}
+		Trinkets.SetEquipped(m_SelectedBird, id, carried - 1);
+		AfterTrinketChange(m_SelectedBird, null, null);
+	}
+
+	private void AfterTrinketChange(BirdGameData bird, BirdGameData otherBird, string sound)
+	{
+		GoldTeethVisual.Refresh(bird);
+		if (otherBird != null)
+		{
+			GoldTeethVisual.Refresh(otherBird);
+		}
+		DIContainerInfrastructure.GetCurrentPlayer().SavePlayerData();
+		RefreshTrinketSlots();
+		ShowTrinketInfo();
+		if (sound != null && m_SoundTriggers)
+		{
+			m_SoundTriggers.OnTriggerEventFired(sound);
+		}
+	}
+
+	private void SelectDefaultTrinketSlot()
+	{
+		// the trinket the bird carries, else the first one
+		var equippedId = Trinkets.GetEquippedId(m_SelectedBird);
+		var slot = (equippedId == null ? null : m_ItemSlots.FirstOrDefault(s => s && s.GetModel() != null && s.GetModel().ItemBalancing.NameId == equippedId)) ?? m_ItemSlots.FirstOrDefault(s => s && s.GetModel() != null);
+		if (m_SelectedSlot && m_SelectedSlot != slot)
+		{
+			m_SelectedSlot.Deselect();
+		}
+		if (!slot)
+		{
+			m_SelectedSlot = null;
+			m_SelectedItem = null;
+			return;
+		}
+		MarkTrinketSelected(slot);
+	}
+
+	// Tapping a trinket only selects it (its name and buttons show in the bar).
+	private void OnTrinketSlotSelected(InventoryItemSlot slot)
+	{
+		TrinketTakePopup.CloseCurrent();
+		MarkTrinketSelected(slot);
+	}
+
+	private void OpenTrinketTakePopup(string id)
+	{
+		var bar = TrinketBar;
+		if (bar == null)
+		{
+			return;
+		}
+		var birds = OtherTrinketCarriers(id);
+		var bird = m_SelectedBird;
+		TrinketTakePopup.Open(transform, bar.EquipButton, bar.EquipButtonTop, TrinketAtlas, m_HeaderNameAndClassName, birds.Select(Trinkets.BirdIconSprite).ToList(), index =>
+		{
+			if (bird != m_SelectedBird || SelectedTrinketId != id || m_CurrentItemType != InventoryItemType.Trinket || index < 0 || index >= birds.Count)
+			{
+				return;
+			}
+			var from = birds[index];
+			Trinkets.SetEquipped(from, id, Trinkets.EquippedCount(from, id) - 1);
+			Trinkets.SetEquipped(bird, id, Mathf.Min(Trinkets.EquippedCount(bird, id) + 1, Trinkets.MaxPerBird(id)));
+			AfterTrinketChange(bird, from, null);
+			FlyTrinketToBird();
+		}, null);
+	}
+
+	private void MarkTrinketSelected(InventoryItemSlot slot)
+	{
+		if (m_SelectedSlot && m_SelectedSlot != slot)
+		{
+			m_SelectedSlot.Deselect();
+		}
+		foreach (var itemSlot in m_ItemSlots)
+		{
+			if (itemSlot != slot)
+			{
+				itemSlot.RemoveLeftOverSelection();
+			}
+		}
+		m_SelectedItem = slot.GetModel();
+		if (m_SelectedSlot != slot)
+		{
+			m_SelectedSlot = slot;
+			slot.Select();
+		}
+		// a selected slot ignores taps (m_Used) until deselected; keep it tappable
+		slot.m_Used = false;
+		RefreshTrinketSlots();
+		SetItemInfo();
 	}
 
 	public bool isPvp()

@@ -9,6 +9,7 @@ ForgeProjectile_<id>, which combatant attacks can then fire.
 """
 import base64
 import copy
+import hashlib
 import json
 import math
 import os
@@ -34,6 +35,11 @@ PHYSICS = {
     # after the impact
     'bounces': 0, 'bounceArc': 60.0, 'bounceDistance': 140.0, 'bounceDecay': 0.6,
     'afterSpeed': 1.0, 'afterDirection': 'onward', 'afterAlign': False, 'afterSpin': 0.0, 'linger': 0.0,
+    # squash and stretch of a fired component: stretched along its path with its speed (in flight / bouncing after the
+    # impact), squashed where it touches down (in-flight bounces, the impact, bounces after) and springing back
+    'stretch': 0.0, 'afterStretch': 0.0, 'hopSquash': 0.0, 'hitSquash': 0.0, 'bounceSquash': 0.0, 'squashTime': 0.3,
+    # a trail's pieces: stretched the way what it follows was going (× its speed), from stretch at the start to stretchEnd
+    'stretchEnd': 0.0,
     # trails
     'rate': 30.0,
     # spawned ones and trails
@@ -67,8 +73,85 @@ def component(kind, name, of=''):
 
 def blank(name=''):
     body = component('body', 'Body')
-    return {'kind': 'projectile', 'id': '', 'name': name, 'rig': '__projectile', 'components': [body], 'slots': {body['uid']: {'layers': [], 'hidden': False}},
-            'abilities': [], 'stats': {}, 'weapon': {}, 'variant': ''}
+    project = {'kind': 'projectile', 'id': '', 'name': name, 'rig': '__projectile', 'components': [body], 'slots': {body['uid']: {'layers': [], 'hidden': False}},
+               'abilities': [], 'stats': {}, 'weapon': {}, 'variant': ''}
+    project['startHash'] = content_hash(project)
+    return project
+
+
+# ------------------------------------------------------------------------------ edited or not
+
+# Not edits: its name and id, where it came from, uploads, and which layer is picked.
+_NOT_CONTENT = ('id', 'name', 'source', 'published', 'publishedAt', 'startHash', 'guids', 'variantParent')
+
+
+def content_hash(project):
+    """What a projectile is, ignoring its name, ids and settings it never changed from their defaults (physics fields
+    added later count as their defaults), so a project can tell whether it was edited since it was made."""
+    p = copy.deepcopy({k: v for k, v in project.items() if k not in _NOT_CONTENT})
+
+    def num(v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return [num(x) for x in v] if isinstance(v, list) else {k: num(x) for k, x in v.items()} if isinstance(v, dict) else v
+        return round(float(v), 5)
+    # physics left at their defaults don't count (so fields added to the Forge later change nothing)
+    for c in p.get('components', []):
+        base = physics(c.get('type', 'body'))
+        c['physics'] = {k: v for k, v in (c.get('physics') or {}).items() if k not in base or num(v) != num(base[k])}
+    for slot in (p.get('slots') or {}).values():
+        slot.pop('active', None)
+    # the random ids, as their order of appearance
+    uids = [c.get('uid') for c in p.get('components', [])]
+    for slot in (p.get('slots') or {}).values():
+        uids += [l.get('uid') for l in slot.get('layers', [])]
+    text = json.dumps(num(p), sort_keys=True)
+    for i, u in enumerate(uids):
+        if u:
+            text = text.replace('"%s"' % u, '"U%d"' % i)
+    text = json.dumps(json.loads(text), sort_keys=True)  # the slots in the order of their new names
+    return hashlib.sha1(text.encode()).hexdigest()
+
+
+_start_cache = None
+
+
+def _start_of(source):
+    """The starting fingerprint of a project made before projects kept one: the game projectile's as the Forge imports
+    it today (kept in the cache folder, not in the project), a new projectile's, or 'none' (always counts as edited)."""
+    global _start_cache
+    cache_path = os.path.join(g.CACHE, 'projectile_starts_v2.%d.json' % g.CACHE_VERSION)
+    if _start_cache is None:
+        try:
+            _start_cache = json.load(open(cache_path, encoding='utf-8'))
+        except (OSError, ValueError):
+            _start_cache = {}
+    if source in _start_cache:
+        return _start_cache[source]
+    start = 'none'
+    if source.startswith('Projectile_'):
+        try:
+            start = content_hash(from_game(source))
+        except Exception:
+            pass
+    elif not source:
+        start = content_hash(blank())
+    _start_cache[source] = start
+    try:
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+        with open(cache_path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(_start_cache, f)
+        os.replace(cache_path + '.tmp', cache_path)
+    except OSError:
+        pass
+    return start
+
+
+def is_edited(project):
+    """Changed since it was made (a new projectile, or one started from the game)?"""
+    start = project.get('startHash')
+    if start is None:
+        start = _start_of(project.get('source', ''))
+    return start == 'none' or content_hash(project) != start
 
 
 # ------------------------------------------------------------------------------ files
@@ -99,10 +182,18 @@ def listing():
         if name.endswith('.json'):
             try:
                 d = json.load(open(os.path.join(DIR, name), encoding='utf-8'))
-                out.append({'id': d['id'], 'name': d.get('name', ''), 'source': d.get('source', '')})
+                out.append({'id': d['id'], 'name': d.get('name', ''), 'source': d.get('source', ''), 'edited': is_edited(d), 'variantOf': d.get('variantOf') or ''})
             except (OSError, ValueError, KeyError):
                 pass
     return out
+
+
+def unlink_variants(pid):
+    """The variants of a projectile that is going away keep what they have, as projectiles of their own."""
+    for v in variants_of(pid):
+        v.pop('variantOf', None)
+        v.pop('overrides', None)
+        save(v)
 
 
 def trash(pid):
@@ -118,7 +209,7 @@ def trash(pid):
 
 def unique_id(base):
     base = re.sub(r'[^a-z0-9]+', '_', base.lower()).strip('_') or 'projectile'
-    taken = {x['id'] for x in listing()}
+    taken = {n[:-5] for n in os.listdir(DIR)} if DIR and os.path.isdir(DIR) else set()
     pid, n = base, 2
     while pid in taken:
         pid, n = '%s_%d' % (base, n), n + 1
@@ -329,6 +420,7 @@ def from_game(name):
         project['slots'][comp['uid']] = {'layers': comp_layers, 'hidden': False, 'active': comp_layers[-1]['uid'] if comp_layers else None}
     project['source'] = name
     project['id'] = unique_id(project['name'])
+    project['startHash'] = content_hash(project)
     return project
 
 
@@ -338,7 +430,234 @@ def duplicate(project):
     copy_['id'] = unique_id(copy_['name'])
     for k in ('source', 'published', 'publishedAt'):
         copy_.pop(k, None)
+    copy_['startHash'] = 'none'  # a copy you made always shows in the list
     return copy_
+
+
+# ------------------------------------------------------------------------------ who uses it
+
+def users(name):
+    """The combatants that fire a game projectile: pigs whose abilities name it (their anim_projectile skill parameter)
+    or whose weapon fires it, birds whose class abilities name it or who have a weapon made for them that fires it,
+    and the Forge's own combatant projects that pick it (not uploaded yet, or changed since)."""
+    import existing
+    import publish as pub
+    if not name:
+        return []
+    G = existing.Game()
+    birds = _table_rows('BirdBalancingData')
+    h = pub.clip_hash(name)
+    skills = {sid for sid, sk in G.skills.items()
+              if isinstance(sk.get('SkillParameters'), dict) and 'anim_projectile' in sk['SkillParameters'] and int(round(sk['SkillParameters']['anim_projectile'])) == h}
+
+    def fires(e):
+        pid = e.get('ProjectileAssetId') or ''
+        if not e.get('IsRanged') or not pid:
+            return False
+        # a weapon that isn't direct fires a numbered one that goes with its level (EquipmentGameData.GetProjectileAssetId)
+        return pid == name if e.get('DirectProjectileAssetAndLoca') else re.fullmatch(re.escape(pid) + r'_\d+', name) is not None
+    items = {iid: e for iid, e in G.equipment.items() if fires(e)}
+    skill_name = lambda sid: G.texts.get(((G.skills.get(sid) or {}).get('LocaId') or sid) + '_name') or sid
+    item_name = lambda iid: G.texts.get(((G.equipment.get(iid) or {}).get('LocaBaseId') or iid) + '_name') or iid
+    out = []
+    for pid, row in sorted(G.pigs.items()):
+        actives, passives = G.skill_ids(row)
+        how = [skill_name(sid) for sid in actives + passives if sid in skills]
+        how += ['weapon: ' + item_name(i) for i in G.content(row) if i in items]
+        if how:
+            out.append({'id': pid, 'name': G.name(row), 'kind': 'pig', 'how': how})
+    for brow in birds:
+        bid = brow['NameId']
+        how = []
+        for cid, crow in G.classes.items():
+            if crow.get('RestrictedBirdId') == bid:
+                how += ['%s: %s' % (G.texts.get((crow.get('LocaBaseId') or cid) + '_name') or cid, skill_name(sid)) for sid in crow.get('SkillNameIds') or [] if sid in skills]
+        how += ['weapon: ' + item_name(i) for i, e in items.items() if e.get('RestrictedBirdId') == bid]
+        if how:
+            out.append({'id': bid, 'name': G.texts.get((brow.get('LocaId') or bid) + '_name') or bid, 'kind': 'bird', 'how': how})
+    # the Forge's own combatants that pick it but aren't in the game like that (yet)
+    known = {u['id'] for u in out}
+    folder = os.path.join(g.DATA, 'projects')
+    for fname in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if not fname.endswith('.json'):
+            continue
+        try:
+            d = json.load(open(os.path.join(folder, fname), encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if d.get('id') in known:
+            continue
+        w = d.get('weapon') or {}
+        how = ['weapon'] if w.get('isRanged') and w.get('projectile') == name else []
+        how += [a.get('name') or 'an ability' for a in d.get('abilities', []) if a.get('projectile') == name]
+        if how:
+            out.append({'id': d.get('id', ''), 'name': d.get('name') or d.get('id', ''), 'kind': 'project', 'how': how})
+    plain = lambda t: re.sub(r'\[[0-9a-fA-F]{6}\]|\[-\]', '', t or '')  # the game's colour codes
+    for u in out:
+        u['name'] = plain(u['name'])
+        u['how'] = [plain(x) for x in u['how']]
+    return out
+
+
+def _table_rows(name):
+    return json.load(open(os.path.join(g.BALANCING, name + '.json'), encoding='utf-8'))
+
+
+# ------------------------------------------------------------------------------ variants
+
+# A variant is another projectile with a few changes: it keeps a link to its parent (variantOf) and what it changes
+# (overrides). Everything else follows the parent: saving the parent rebuilds its variants, and opening a variant builds
+# it from its parent as it is now. A setting a variant never had (one added to the Forge later) follows the parent too.
+_OWN = ('kind', 'id', 'name', 'published', 'publishedAt', 'recovered', 'variantOf', 'overrides', 'startHash', 'source')
+
+
+def _same(a, b):
+    def num(v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return [num(x) for x in v] if isinstance(v, list) else {k: num(x) for k, x in v.items()} if isinstance(v, dict) else v
+        return round(float(v), 6)
+    return json.dumps(num(a), sort_keys=True) == json.dumps(num(b), sort_keys=True)
+
+
+def _bare_slot(slot):
+    return {k: v for k, v in (slot or {}).items() if k != 'active'}
+
+
+def overrides_of(parent, project):
+    """What a variant changes from its parent: physics settings, names and art per component, components it adds or
+    leaves out. A setting it doesn't have follows the parent."""
+    ov = {'physics': {}, 'names': {}, 'slots': {}, 'added': [], 'removed': []}
+    theirs = {c['uid']: c for c in parent.get('components', [])}
+    mine = {c['uid'] for c in project.get('components', [])}
+    ov['removed'] = [u for u in theirs if u not in mine]
+    for c in project.get('components', []):
+        pc = theirs.get(c['uid'])
+        if not pc:
+            ov['added'].append({'component': copy.deepcopy(c), 'slot': copy.deepcopy((project.get('slots') or {}).get(c['uid']))})
+            continue
+        base = dict(physics(pc.get('type', 'body')), **pc.get('physics', {}))
+        fields = {k: copy.deepcopy(v) for k, v in (c.get('physics') or {}).items() if not _same(v, base.get(k))}
+        if fields:
+            ov['physics'][c['uid']] = fields
+        if c.get('name') != pc.get('name'):
+            ov['names'][c['uid']] = c.get('name')
+        mine_slot = (project.get('slots') or {}).get(c['uid'])
+        if mine_slot is not None and not _same(_bare_slot(mine_slot), _bare_slot((parent.get('slots') or {}).get(c['uid']))):
+            ov['slots'][c['uid']] = copy.deepcopy(mine_slot)
+    return {k: v for k, v in ov.items() if v}
+
+
+def derive(parent, variant):
+    """The variant: its parent as it is now with the variant's own changes on top (its name, id and uploads its own)."""
+    ov = variant.get('overrides') or {}
+    out = copy.deepcopy({k: v for k, v in parent.items() if k not in _OWN and k != 'variantParent'})
+    for k in _OWN:
+        if k in variant:
+            out[k] = copy.deepcopy(variant[k])
+    removed = set(ov.get('removed') or [])
+    out['components'] = [c for c in out.get('components', []) if c['uid'] not in removed]
+    out['slots'] = {u: sl for u, sl in (out.get('slots') or {}).items() if u not in removed}
+    by_uid = {c['uid']: c for c in out['components']}
+    for uid, fields in (ov.get('physics') or {}).items():
+        if uid in by_uid:
+            by_uid[uid]['physics'].update(copy.deepcopy(fields))
+    for uid, name in (ov.get('names') or {}).items():
+        if uid in by_uid:
+            by_uid[uid]['name'] = name
+    for uid, slot in (ov.get('slots') or {}).items():
+        if uid in by_uid:
+            out['slots'][uid] = copy.deepcopy(slot)
+    for a in ov.get('added') or []:
+        c = a.get('component')
+        if c and c['uid'] not in by_uid:
+            out['components'].append(copy.deepcopy(c))
+            out['slots'][c['uid']] = copy.deepcopy(a.get('slot') or {'layers': [], 'hidden': False})
+    # which layer is picked stays the variant's
+    for uid, slot in (variant.get('slots') or {}).items():
+        if uid in out['slots'] and 'active' in slot:
+            out['slots'][uid]['active'] = slot['active']
+    return out
+
+
+def _load_or_none(pid):
+    try:
+        return load(pid)
+    except (OSError, ValueError):
+        return None
+
+
+def variants_of(pid):
+    out = []
+    if DIR and os.path.isdir(DIR):
+        for name in sorted(os.listdir(DIR)):
+            if name.endswith('.json'):
+                d = _load_or_none(name[:-5])
+                if d and d.get('variantOf') == pid:
+                    out.append(d)
+    return out
+
+
+def lineage(pid):
+    """The project and its parents up the chain (a loop stops it)."""
+    seen = []
+    while pid and pid not in seen:
+        seen.append(pid)
+        d = _load_or_none(pid)
+        pid = d.get('variantOf') if d else None
+    return seen
+
+
+def resolved(project, _depth=0):
+    """A project as it should be opened: a variant built from its parent as it is now, with its parent's settings for
+    showing which ones it changes (variantParent). A variant whose parent is gone keeps what it has."""
+    if not project.get('variantOf') or _depth > 20:
+        return project
+    parent = _load_or_none(project['variantOf'])
+    if not parent:
+        return project
+    parent = resolved(parent, _depth + 1)
+    out = derive(parent, project)
+    out['variantParent'] = {'id': parent['id'], 'name': parent.get('name') or parent['id'],
+                            'components': {c['uid']: {'name': c.get('name'), 'physics': dict(physics(c.get('type', 'body')), **c.get('physics', {}))}
+                                           for c in parent.get('components', [])}}
+    return out
+
+
+def save_project(project):
+    """Saves a projectile. A variant keeps only what it changes from its parent (the rest is rebuilt from the parent);
+    the variants of a projectile are rebuilt from it."""
+    project = copy.deepcopy(project)
+    project.pop('variantParent', None)
+    if project.get('variantOf') == project.get('id') or (project.get('variantOf') and project.get('id') in lineage(project['variantOf'])):
+        project.pop('variantOf', None)  # a projectile can't be its own parent
+    parent = _load_or_none(project['variantOf']) if project.get('variantOf') else None
+    if parent:
+        project['overrides'] = overrides_of(parent, project)
+        project = derive(parent, project)
+    else:
+        project.pop('overrides', None)
+    save(project)
+    _rebuild_variants(project, set())
+    return project
+
+
+def _rebuild_variants(parent, seen):
+    if parent['id'] in seen:
+        return
+    seen.add(parent['id'])
+    for v in variants_of(parent['id']):
+        v2 = derive(parent, v)
+        save(v2)
+        _rebuild_variants(v2, seen)
+
+
+def make_variant(parent):
+    """A new variant of a projectile: the same, under its own name, until you change it."""
+    name = (parent.get('name') or parent['id']) + ' variant'
+    v = {'kind': 'projectile', 'id': unique_id(name), 'name': name, 'variantOf': parent['id'], 'overrides': {}, 'startHash': 'none'}
+    v = derive(parent, v)
+    save(v)
+    return resolved(v)
 
 
 # ------------------------------------------------------------------------------ import / export
@@ -369,6 +688,7 @@ def import_bytes(data):
             open(full, 'wb').write(base64.b64decode(b64))
     project['kind'] = 'projectile'
     project['id'] = unique_id(project.get('id') or project.get('name') or 'imported')
+    project['startHash'] = 'none'  # an imported projectile always shows in the list
     return project
 
 
@@ -378,7 +698,8 @@ PREFIX = 'ForgeProjectile_'
 GAME_FIELDS = ['count', 'interval', 'spread', 'flightTime', 'easing', 'accel', 'arc', 'hops', 'hopHeight', 'align', 'spin', 'fadeFrom', 'fadeTo',
                'bounces', 'bounceArc', 'bounceDistance', 'bounceDecay', 'afterSpeed', 'afterAccel', 'afterDirection', 'afterAlign', 'afterSpin',
                'linger', 'rate', 'life', 'scaleStart', 'scaleEnd', 'fade', 'squash', 'scatter', 'gravity', 'trailAlign', 'randomTurn', 'style', 'textureMode',
-               'slowScale', 'slowDuration', 'slowEase', 'slowEaseOut', 'slowScope']
+               'slowScale', 'slowDuration', 'slowEase', 'slowEaseOut', 'slowScope',
+               'stretch', 'afterStretch', 'hopSquash', 'hitSquash', 'bounceSquash', 'squashTime', 'stretchEnd']
 
 
 def resources_dir():

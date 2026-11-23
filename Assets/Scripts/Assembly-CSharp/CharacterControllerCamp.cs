@@ -36,6 +36,23 @@ public class CharacterControllerCamp : MonoBehaviour
 
 	private bool m_IsLite;
 
+	// Hurt look (X_Hurt clips) outside battle, e.g. the battle-won screen for birds that ended the battle hurt. Kept
+	// across asset re-creation; a fresh asset always gets it applied, which also clears a hurt flag left on a pooled rig.
+	private bool m_Hurt;
+
+	public bool Hurt
+	{
+		get { return m_Hurt; }
+		set
+		{
+			m_Hurt = value;
+			if (m_AssetController)
+			{
+				m_AssetController.SetHurt(value);
+			}
+		}
+	}
+
 	[SerializeField]
 	private GameObject m_updateIndikatorPrefab;
 
@@ -201,6 +218,7 @@ public class CharacterControllerCamp : MonoBehaviour
 		genericAssetProvider = !(m_Model is BannerGameData) ? DIContainerInfrastructure.GetCharacterAssetProvider(false) : DIContainerInfrastructure.GetBannerAssetProvider();
 		m_AssetController = genericAssetProvider.InstantiateObject(m_Model.AssetName, base.transform, Vector3.zero, Quaternion.identity, !(m_Model is BannerGameData)).GetComponent<CharacterAssetController>();
 		m_AssetController.SetModel(m_Model, false, m_ShowEquipment, m_UseScaleController, m_IsLite, showItems);
+		m_AssetController.SetHurt(m_Hurt);
 		var vector = Vector3.one;
 		if (AssetIsOnWrongSide(m_AssetController.m_AssetFaction, m_Model.CharacterFaction))
 		{

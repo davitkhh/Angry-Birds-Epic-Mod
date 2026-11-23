@@ -121,6 +121,14 @@ namespace ABH.GameDatas.Battle.Skills
 
 			public bool Banner;
 
+			// Its turn is already spent (an order applied its move): Respond skips it.
+			public bool Skip;
+
+			// An order it is waiting to carry out (DictateAllyMove): Respond plays that move instead of its greedy one.
+			public SkillBattleDataBase OrderSkill;
+
+			public ICombatant OrderTarget;
+
 			public bool Alive => Hp > 0f;
 
 			public Unit Copy()
@@ -158,28 +166,11 @@ namespace ABH.GameDatas.Battle.Skills
 			var side = intellegent.PlaysFor(actor);
 			var field = BuildField(battle);
 			var self = field.FirstOrDefault(u => u.C == actor);
-			if (self == null)
+			ICombatant bestTarget;
+			float bestScore;
+			if (self == null || !BestMoveOnField(battle, field, self, side, true, out skill, out bestTarget, out bestScore))
 			{
-				return false;
-			}
-			var baseline = Evaluate(battle, Respond(battle, field, self), side);
-			var bestScore = float.NegativeInfinity;
-			ICombatant bestTarget = null;
-			foreach (var candidate in GetCandidateSkills(battle, actor))
-			{
-				foreach (var target in GetCandidateTargets(battle, actor, candidate))
-				{
-					var score = ScoreMove(battle, field, self, candidate, target, side, baseline);
-					if (score > bestScore + 0.0001f)
-					{
-						bestScore = score;
-						skill = candidate;
-						bestTarget = target;
-					}
-				}
-			}
-			if (skill == null)
-			{
+				skill = null;
 				return false;
 			}
 			actor.ComboInfo = null;
@@ -200,9 +191,15 @@ namespace ABH.GameDatas.Battle.Skills
 				return false;
 			}
 			var skillData = actor.GetSkills().FirstOrDefault(s => s.Model == skill) ?? skill.GenerateSkillBattleData();
-			var targets = GetCandidateTargets(battle, actor, skillData);
 			Plan plan;
-			if (s_Plans.TryGetValue(actor, out plan) && plan.Battle == battle && plan.Skill == skill && targets.Contains(plan.Target))
+			// An order goes to a randomly rolled ally: keep the one the plan was scored with while it still qualifies.
+			if (s_Plans.TryGetValue(actor, out plan) && plan.Battle == battle && plan.Skill == skill && DictateAllyMove.IsDictateSkill(skill) && DictateAllyMove.IsValidAlly(actor, plan.Target))
+			{
+				target = plan.Target;
+				return true;
+			}
+			var targets = GetCandidateTargets(battle, actor, skillData);
+			if (plan != null && plan.Battle == battle && plan.Skill == skill && targets.Contains(plan.Target))
 			{
 				target = plan.Target;
 				return true;
@@ -211,38 +208,93 @@ namespace ABH.GameDatas.Battle.Skills
 			{
 				return false;
 			}
-			var side = intellegent.PlaysFor(actor);
+			target = BestTargetFor(battle, actor, skillData, intellegent.PlaysFor(actor), targets);
+			return target != null;
+		}
+
+		// The best move for `actor` (any AI combatant, Intellegent or not) as scored for `side`'s victory. Used for the
+		// moves DictateAllyMove orders; never names an order itself.
+		public static bool BestMoveFor(BattleGameData battle, ICombatant actor, Faction side, out SkillBattleDataBase skill, out ICombatant target)
+		{
+			skill = null;
+			target = null;
+			if (battle == null || actor == null)
+			{
+				return false;
+			}
+			var field = BuildField(battle);
+			var self = field.FirstOrDefault(u => u.C == actor);
+			float score;
+			return self != null && BestMoveOnField(battle, field, self, side, false, out skill, out target, out score);
+		}
+
+		// The best legal target for `skill` used by `actor`, scored for `side`, or null.
+		public static ICombatant BestTargetFor(BattleGameData battle, ICombatant actor, SkillBattleDataBase skill, Faction side, List<ICombatant> targets = null)
+		{
+			if (battle == null || actor == null || skill == null)
+			{
+				return null;
+			}
+			targets = targets ?? GetCandidateTargets(battle, actor, skill);
+			if (targets.Count == 0)
+			{
+				return null;
+			}
+			ICombatant target = null;
 			var field = BuildField(battle);
 			var self = field.FirstOrDefault(u => u.C == actor);
 			if (self == null)
 			{
-				target = targets[0];
-				return true;
+				return targets[0];
 			}
 			var baseline = Evaluate(battle, Respond(battle, field, self), side);
 			var bestScore = float.NegativeInfinity;
 			foreach (var candidate in targets)
 			{
-				var score = ScoreMove(battle, field, self, skillData, candidate, side, baseline);
+				var score = ScoreMove(battle, field, self, skill, candidate, side, baseline);
 				if (score > bestScore + 0.0001f)
 				{
 					bestScore = score;
 					target = candidate;
 				}
 			}
-			return target != null;
+			return target;
+		}
+
+		// The best move for `self` on `field`, scored for `side`. allowDictate: may the move be an order
+		// (DictateAllyMove)? Off when choosing the move an order names, so orders never nest.
+		private static bool BestMoveOnField(BattleGameData battle, List<Unit> field, Unit self, Faction side, bool allowDictate, out SkillBattleDataBase skill, out ICombatant target, out float score)
+		{
+			skill = null;
+			target = null;
+			score = float.NegativeInfinity;
+			var baseline = Evaluate(battle, Respond(battle, field, self), side);
+			foreach (var candidate in GetCandidateSkills(battle, self.C, allowDictate))
+			{
+				foreach (var candidateTarget in GetCandidateTargets(battle, self.C, candidate))
+				{
+					var candidateScore = ScoreMove(battle, field, self, candidate, candidateTarget, side, baseline);
+					if (candidateScore > score + 0.0001f)
+					{
+						score = candidateScore;
+						skill = candidate;
+						target = candidateTarget;
+					}
+				}
+			}
+			return skill != null && target != null;
 		}
 
 		// Everything the actor may use this turn: its attack/support skills (not passives or combo sign-ups), only ones
 		// it has ammo for, only the kind a forced move order allows, special skills only when they have a target.
-		private static List<SkillBattleDataBase> GetCandidateSkills(BattleGameData battle, ICombatant actor)
+		private static List<SkillBattleDataBase> GetCandidateSkills(BattleGameData battle, ICombatant actor, bool allowDictate = true)
 		{
 			var result = new List<SkillBattleDataBase>();
 			var skills = actor.GetSkills();
 			for (var i = 0; i < skills.Count; i++)
 			{
 				var skill = skills[i];
-				if (skill == null || skill.Model == null || skill is Intellegent)
+				if (skill == null || skill.Model == null || skill is Intellegent || (!allowDictate && skill is DictateAllyMove))
 				{
 					continue;
 				}
@@ -321,6 +373,22 @@ namespace ABH.GameDatas.Battle.Skills
 					AddIfValid(result, RemoveAllyEffectForCrit.PickAlly(battle, actor));
 					return result;
 				}
+				if (DictateAllyMove.IsDictateSkill(model))
+				{
+					// An Intellegent caster weighs every ally it could order; anyone else orders a random one.
+					if (Intellegent.Of(actor) != null)
+					{
+						foreach (var ally in DictateAllyMove.ValidAllies(battle, actor))
+						{
+							AddIfValid(result, ally);
+						}
+					}
+					else
+					{
+						AddIfValid(result, DictateAllyMove.PickAlly(battle, actor));
+					}
+					return result;
+				}
 				if (model.Balancing.TargetingBehavior == PigTargetingBehavior.Self || model.SkillParameters.ContainsKey("self"))
 				{
 					AddIfValid(result, actor);
@@ -355,7 +423,7 @@ namespace ABH.GameDatas.Battle.Skills
 		{
 			var after = Clone(field);
 			var actor = after.First(u => u.C == self.C);
-			ApplyMove(battle, after, actor, skill, target);
+			ApplyMove(battle, after, actor, skill, target, side);
 			var score = Evaluate(battle, Respond(battle, after, actor), side) - baseline;
 			float charge;
 			if (actor.C.ChachedSkill == null && skill.Model.SkillParameters.TryGetValue("charge", out charge) && charge > 0f)
@@ -385,6 +453,7 @@ namespace ABH.GameDatas.Battle.Skills
 					Key = IsKeyUnit(battle, c)
 				};
 				ReadEffects(unit);
+				DictateAllyMove.TryGetOrder(c, out unit.OrderSkill, out unit.OrderTarget);
 				field.Add(unit);
 			}
 			foreach (var unit in field)
@@ -505,12 +574,28 @@ namespace ABH.GameDatas.Battle.Skills
 		}
 
 		// The move's expected effect on the field.
-		private static void ApplyMove(BattleGameData battle, List<Unit> field, Unit actor, SkillBattleDataBase skill, ICombatant targetCombatant)
+		private static void ApplyMove(BattleGameData battle, List<Unit> field, Unit actor, SkillBattleDataBase skill, ICombatant targetCombatant, Faction side)
 		{
 			var p = skill.Model.SkillParameters;
 			var target = field.FirstOrDefault(u => u.C == targetCombatant);
 			if (target == null)
 			{
+				return;
+			}
+			if (DictateAllyMove.IsDictateSkill(skill.Model))
+			{
+				// The ordered ally makes the move that is best for `side` instead of its own greedy turn.
+				SkillBattleDataBase ordered;
+				ICombatant orderedTarget;
+				float orderedScore;
+				if (BestMoveOnField(battle, field, target, side, false, out ordered, out orderedTarget, out orderedScore))
+				{
+					ApplyMove(battle, field, target, ordered, orderedTarget, side);
+					target.Skip = true;
+					// The new order replaces any it already had.
+					target.OrderSkill = null;
+					target.OrderTarget = null;
+				}
 				return;
 			}
 			var template = skill.Model.Balancing.SkillTemplateType ?? string.Empty;
@@ -700,8 +785,15 @@ namespace ABH.GameDatas.Battle.Skills
 			for (var step = 1; step < after.Count; step++)
 			{
 				var u = after[(index + step) % after.Count];
-				if (!u.Alive || u.Banner || ReferenceEquals(u.C, actor.C))
+				if (!u.Alive || u.Banner || u.Skip || ReferenceEquals(u.C, actor.C))
 				{
+					continue;
+				}
+				// An ordered unit does what it was told (while its target still stands and it likely isn't stunned).
+				if (u.OrderSkill != null && u.StunChance < 0.5f && after.Any(t => t.C == u.OrderTarget && t.Alive))
+				{
+					ApplyMove(battle, after, u, u.OrderSkill, u.OrderTarget, u.Side);
+					u.StunChance = 0f;
 					continue;
 				}
 				var main = u.C.GetSkill(0);

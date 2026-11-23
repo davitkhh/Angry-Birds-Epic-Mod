@@ -40,6 +40,8 @@ public class EquipmentPresetButton : MonoBehaviour
 
 	private bool m_Shown;
 
+	private bool m_Tappable = true;
+
 	private void Start()
 	{
 		if (m_Trigger == null)
@@ -96,7 +98,7 @@ public class EquipmentPresetButton : MonoBehaviour
 
 	public void OpenMenu()
 	{
-		if ((!m_Shown && m_Trigger != null && m_HideWhenWindowOpen) || !EquipmentPresets.IsUnlocked)
+		if ((m_Trigger != null && (!m_Shown || !m_Tappable)) || !EquipmentPresets.IsUnlocked)
 		{
 			return;
 		}
@@ -149,16 +151,23 @@ public class EquipmentPresetButton : MonoBehaviour
 		{
 			SetShown(show);
 		}
+		// Even when it stays put, never take taps while a window (crafting, bird manager...) is up: some windows don't
+		// cover the bottom-right corner with a backdrop collider, so taps on their own buttons there reached this one.
+		var tappable = m_Shown && !loading && !windowOpen && !EquipmentPresetWindowUI.IsOpen;
+		if (tappable != m_Tappable)
+		{
+			m_Tappable = tappable;
+			var tapArea = m_Trigger.GetComponent<Collider>();
+			if (tapArea != null)
+			{
+				tapArea.enabled = tappable;
+			}
+		}
 	}
 
 	private void SetShown(bool show)
 	{
 		m_Shown = show;
-		var tapArea = m_Trigger.GetComponent<Collider>();
-		if (tapArea != null)
-		{
-			tapArea.enabled = show;
-		}
 		var clip = show ? EnterClip : LeaveClip;
 		if (m_Animation != null && m_Animation[clip] != null)
 		{

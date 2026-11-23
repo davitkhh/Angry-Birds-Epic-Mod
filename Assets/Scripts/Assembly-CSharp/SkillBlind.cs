@@ -89,6 +89,7 @@ public class SkillBlind : MonoBehaviour
 			m_SkillIcon.gameObject.SetActive(false);
 			m_ChargeProgressRoot.SetActive(false);
 			m_Background.color = m_NoneColor;
+			ABH.GameDatas.Battle.Skills.ClockworkPlanner.ShowOnSkillCard(m_Background, null, invoker);
 			return;
 		}
 		m_SkillIcon.gameObject.SetActive(true);
@@ -179,6 +180,8 @@ public class SkillBlind : MonoBehaviour
 		if (m_Background)
 		{
 			AmmoUI.ShowOnSkillPlate(m_Background, m_SkillName, skill, invoker);
+			// Clockwork: the planned move's card carries the targeting cog.
+			ABH.GameDatas.Battle.Skills.ClockworkPlanner.ShowOnSkillCard(m_Background, skill, invoker);
 		}
 	}
 

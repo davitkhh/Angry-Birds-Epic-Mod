@@ -12,6 +12,11 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 {
 	protected ICharacter Model;
 
+	public ICharacter CharacterModel
+	{
+		get { return Model; }
+	}
+
 	public Transform MainHandBone;
 
 	public Transform OffHandBone;
@@ -357,6 +362,8 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 		{
 			SetForgeFeatures(Model.ClassItem);
 		}
+		// Gold tooth trinkets: Beak_X -> Beak_XGold<N> (GoldTeethVisual.cs)
+		GoldTeethVisual.Apply(this);
 		m_EquipmentSetOnce = true;
 	}
 
@@ -937,35 +944,11 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 		return GetAnimationLength("KnockedOut");
 	}
 
-	// Set by the battle view when a hit drops the combatant below its hurt threshold; the next PlayHitAnim (same
-	// moment) plays Hit_to_Hurt instead of Hit, if the rig has one.
-	private float m_HurtTransitionTime = -1f;
-
-	public void MarkHurtTransition()
-	{
-		m_HurtTransitionTime = Time.time;
-	}
-
-	public override void SetHurt(bool hurt)
-	{
-		if (!hurt)
-		{
-			m_HurtTransitionTime = -1f;
-		}
-		base.SetHurt(hurt);
-	}
-
-	private string TakeHitClip()
-	{
-		var transition = m_HurtTransitionTime >= 0f && Time.time - m_HurtTransitionTime < 1f && IsHurt;
-		m_HurtTransitionTime = -1f;
-		var clip = transition ? FindClipName(HitToHurtClip) : null;
-		return clip ?? "Hit";
-	}
-
+	// Hit_to_Hurt on the hit that drops the combatant into its hurt state comes from the base class's generic X_to_Hurt
+	// handling (MarkHurtTransition, set by the battle view).
 	public virtual void PlayHitAnim()
 	{
-		var hit = TakeHitClip();
+		const string hit = "Hit";
 		if (this is BannerAssetController || this is BossAssetController || base.HasNoBoneAnimation || !m_BoneAnimation.IsPlaying("Action_Rage"))
 		{
 			PlayAnimation(hit);
@@ -980,11 +963,6 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 
 	public virtual float GetHitAnimationLength()
 	{
-		var transition = IsHurt ? FindClipName(HitToHurtClip) : null;
-		if (transition != null && m_BoneAnimation.IsPlaying(transition))
-		{
-			return GetAnimationLength(transition);
-		}
 		return GetAnimationLength("Hit");
 	}
 

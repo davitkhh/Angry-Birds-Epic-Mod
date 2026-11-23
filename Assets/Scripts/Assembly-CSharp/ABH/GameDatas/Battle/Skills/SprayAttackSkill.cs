@@ -40,8 +40,10 @@ namespace ABH.GameDatas.Battle.Skills
 				{
 					yield break;
 				}
-				var skillTarget = possibleTargets[UnityEngine.Random.Range(0, possibleTargets.Count)];
+				// A Clockwork pig hits its cog's target, and the cog then shows the next hit's (ClockworkPlanner).
+				var skillTarget = ClockworkPlanner.RandomAttackTarget(battle, source, possibleTargets) ?? possibleTargets[UnityEngine.Random.Range(0, possibleTargets.Count)];
 				yield return source.CombatantView.StartCoroutine(base.DoAction(battle, source, skillTarget, false, false));
+				ClockworkPlanner.RandomAttackDone(battle, source, tempCount > 1f);
 			}
 			source.CombatantView.PlayIdle();
 		}

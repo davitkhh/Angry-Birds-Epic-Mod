@@ -43,10 +43,18 @@ namespace ABH.GameDatas
 			}
 		}
 
+		// Runtime-only display name replacing the LocaId one (e.g. an upgrade blueprint renaming a rage skill).
+		// Description and detail texts still come from the LocaId.
+		public string LocalizedNameOverride { get; set; }
+
 		public string SkillLocalizedName
 		{
 			get
 			{
+				if (!string.IsNullOrEmpty(LocalizedNameOverride))
+				{
+					return LocalizedNameOverride;
+				}
 				if (string.IsNullOrEmpty(Balancing.LocaId))
 				{
 					return "none";

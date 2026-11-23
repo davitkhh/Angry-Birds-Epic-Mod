@@ -25,9 +25,9 @@
     "fadeTo": 0,
     "bounces": 2.5,
     "bounceArc": 50,
-    "bounceDistance": 300,
-    "bounceDecay": 0.9,
-    "afterSpeed": 1,
+    "bounceDistance": 350,
+    "bounceDecay": 0.8,
+    "afterSpeed": 0.9,
     "afterDirection": "onward",
     "afterAlign": false,
     "afterSpin": 120,
@@ -44,18 +44,23 @@
     "randomTurn": false,
     "vary": {
      "spread": 2,
-     "bounceDistance": 50,
+     "bounceDistance": 5,
      "spin": 60,
-     "afterSpin": 60,
      "hops": 1,
      "bounceArc": 10,
-     "bounces": 0.5
+     "bounces": 0.5,
+     "afterSpin": 20
     },
-    "accel": 0,
-    "afterAccel": 0,
+    "accel": -1,
+    "afterAccel": -1,
     "style": "pieces",
     "textureMode": "stretch",
-    "alphaKeys": null
+    "alphaKeys": null,
+    "stretch": 0.001,
+    "afterStretch": 0,
+    "hitSquash": 0.3,
+    "bounceSquash": 0.2,
+    "squashTime": 0
    }
   },
   {
@@ -373,5 +378,5 @@
  "variant": "",
  "published": "ForgeProjectile_volleyball",
  "recovered": "2026-11-13 00:05",
- "publishedAt": "2026-11-13 13:02"
+ "publishedAt": "2026-11-21 13:03"
 }

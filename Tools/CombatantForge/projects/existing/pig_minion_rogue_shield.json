@@ -168,7 +168,7 @@
    "type": "Support",
    "source": "pig_support_forge_pig_minion_rogue_shield__e0_block",
    "name": "Block",
-   "desc": "Takes a hit instead of a random ally every [ff0000]{value_1}[-] hits. Lasts [ff0000]{value_2}[-] turns.",
+   "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits instead of a random ally. Lasts [ff0000]{value_2}[-] turns.",
    "color": "8CCB50",
    "atlas": "Skills_Pigs_01",
    "icon": "Blessing",
@@ -189,7 +189,49 @@
    },
    "template": "ProtectAllyEveryNthHitSkill",
    "duration": 2,
-   "design": ""
+   "design": "",
+   "effects": [
+    {
+     "timing": "Start",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_Generic_Support_Force",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_Generic_Aura_Blessing",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Affected",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_Blessing_ProtectionLink",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": true,
+     "raw": {
+      "Type": "1"
+     }
+    }
+   ],
+   "nameId": "pig_support_forge_pig_minion_rogue_shield__e0_block"
   }
  ],
  "weapon": {
@@ -216,17 +258,12 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_rogue_shield",
-  "fingerprint": "90990bdb7e9d7691837e7a5a19c2c892bf27c1a7",
+  "fingerprint": "3427c88968d855c15b1aa6ab553f5cea5f216a99",
   "rev": 0,
-  "keepSkills": [
-   {
-    "id": "pig_attack_minion_rogue",
-    "passive": false
-   }
-  ],
+  "keepSkills": [],
   "combos": [
    {
-    "Percentage": 17.15,
+    "Percentage": 39.69,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -235,7 +272,7 @@
     ]
    },
    {
-    "Percentage": 7.35,
+    "Percentage": 4.41,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -244,7 +281,7 @@
     ]
    },
    {
-    "Percentage": 7.35,
+    "Percentage": 17.01,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -253,7 +290,7 @@
     ]
    },
    {
-    "Percentage": 3.15,
+    "Percentage": 1.89,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -262,7 +299,7 @@
     ]
    },
    {
-    "Percentage": 7.35,
+    "Percentage": 4.41,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -271,7 +308,7 @@
     ]
    },
    {
-    "Percentage": 3.15,
+    "Percentage": 0.49,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -280,7 +317,7 @@
     ]
    },
    {
-    "Percentage": 3.15,
+    "Percentage": 1.89,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -289,7 +326,7 @@
     ]
    },
    {
-    "Percentage": 1.35,
+    "Percentage": 0.21,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
      "pig_support_forge_pig_minion_rogue_shield__e0_block",
@@ -298,19 +335,7 @@
     ]
    },
    {
-    "Percentage": 27,
-    "ComboChain": [
-     "pig_attack_minion_rogue_01"
-    ]
-   },
-   {
-    "Percentage": 3,
-    "ComboChain": [
-     "pig_attack_minion_rogue_02"
-    ]
-   },
-   {
-    "Percentage": 20,
+    "Percentage": 30.0,
     "ComboChain": [
      "pig_support_forge_pig_minion_rogue_shield__e0_block"
     ]
@@ -321,13 +346,63 @@
    "rig": "MinionPig",
    "variant": "",
    "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "2c6c1403d6dc44debe3e51058145958a:Forge_pig_minion_rogue_shield__e0",
+       "name": "Forge_pig_minion_rogue_shield__e0",
+       "item": "Forge_pig_minion_rogue_shield__e0",
+       "w": 148,
+       "h": 99,
+       "pivot": [
+        -0.145,
+        -0.4
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "2c6c1403d6dc44debe3e51058145958a:Forge_pig_minion_rogue_shield__e0_Back",
+       "name": "Forge_pig_minion_rogue_shield__e0_Back",
+       "item": "Forge_pig_minion_rogue_shield__e0",
+       "w": 148,
+       "h": 93,
+       "pivot": [
+        -0.15,
+        -0.15
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
     "MainHand": {
      "layers": [
       {
-       "uid": "mgtswn12",
-       "src": "80d97b21d9eda9c439fa14c73a2c78d2:MainHand_Rogue",
-       "name": "MainHand_Rogue",
-       "item": "MainHand_Rogue",
+       "uid": "g1f9cdfc",
+       "src": "2c6c1403d6dc44debe3e51058145958a:Forge_pig_minion_rogue_shield__e0_MainHand",
+       "name": "Forge_pig_minion_rogue_shield__e0_MainHand",
+       "item": "Forge_pig_minion_rogue_shield__e0_MainHand",
        "w": 137,
        "h": 41,
        "pivot": [
@@ -343,65 +418,15 @@
       }
      ],
      "hidden": false,
-     "active": "mgtswn12"
-    },
-    "Headgear": {
-     "layers": [
-      {
-       "uid": "p9t9nw56",
-       "src": "0518def0e8eeb544aaa9b87aea6d90db:Headgear_Rogue",
-       "name": "Headgear_Rogue",
-       "item": "Headgear_Rogue",
-       "w": 148,
-       "h": 99,
-       "pivot": [
-        -0.145,
-        -0.4
-       ],
-       "tx": 0,
-       "ty": 0,
-       "rot": 0,
-       "sx": 1,
-       "sy": 1,
-       "shear": 0,
-       "pair": "eq0bbrxi"
-      }
-     ],
-     "hidden": false,
-     "active": "p9t9nw56"
-    },
-    "Headgear_Back": {
-     "layers": [
-      {
-       "uid": "2pihot0h",
-       "src": "0518def0e8eeb544aaa9b87aea6d90db:Headgear_Rogue_Back",
-       "name": "Headgear_Rogue_Back",
-       "item": "Headgear_Rogue",
-       "w": 148,
-       "h": 93,
-       "pivot": [
-        -0.15,
-        -0.15
-       ],
-       "tx": 0,
-       "ty": 0,
-       "rot": 0,
-       "sx": 1,
-       "sy": 1,
-       "shear": 0,
-       "pair": "eq0bbrxi"
-      }
-     ],
-     "hidden": false,
-     "active": "2pihot0h"
+     "active": "g1f9cdfc"
     },
     "OffHand": {
      "layers": [
       {
-       "uid": "lhixswrs",
-       "src": "67a1a7ccdaaccc04fb712602534fd40d:OffHand_PigGuard",
-       "name": "OffHand_PigGuard",
-       "item": "OffHand_PigGuard",
+       "uid": "g2cc5392",
+       "src": "2c6c1403d6dc44debe3e51058145958a:Forge_pig_minion_rogue_shield__e0_OffHand",
+       "name": "Forge_pig_minion_rogue_shield__e0_OffHand",
+       "item": "Forge_pig_minion_rogue_shield__e0_OffHand",
        "w": 74,
        "h": 78,
        "pivot": [
@@ -417,7 +442,7 @@
       }
      ],
      "hidden": false,
-     "active": "lhixswrs"
+     "active": "g2cc5392"
     }
    },
    "weapon": {
@@ -443,7 +468,8 @@
    },
    "abilities": [
     {
-     "uid": "7djc8okm",
+     "uid": "a0_ed146",
+     "origin": "pig_attack_minion_rogue_01",
      "type": "Attack",
      "source": "pig_attack_minion_rogue_01",
      "name": "Backstab",
@@ -471,11 +497,11 @@
      },
      "template": "SimpleAttackSkill",
      "duration": 0,
-     "design": "",
-     "origin": "pig_attack_minion_rogue_01"
+     "design": ""
     },
     {
-     "uid": "apvwbjbr",
+     "uid": "a1_2296c",
+     "origin": "pig_attack_minion_rogue_02",
      "type": "Attack",
      "source": "pig_attack_minion_rogue_02",
      "name": "Sneer",
@@ -496,26 +522,22 @@
      },
      "template": "DoNothingSkill",
      "duration": 0,
-     "design": "",
-     "origin": "pig_attack_minion_rogue_02"
+     "design": ""
     },
     {
-     "uid": "blp24vqi",
+     "uid": "a2_a4e65",
+     "origin": "pig_support_forge_pig_minion_rogue_shield__e0_block",
      "type": "Support",
+     "source": "pig_support_forge_pig_minion_rogue_shield__e0_block",
      "name": "Block",
-     "desc": "Takes a hit instead of a random ally every [ff0000]{value_1}[-] hits. Lasts [ff0000]{value_2}[-] turns.",
+     "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits instead of a random ally. Lasts [ff0000]{value_2}[-] turns.",
      "color": "8CCB50",
      "atlas": "Skills_Pigs_01",
      "icon": "Blessing",
-     "design": "Takes the hit instead of a random ally every 2 hits (every other time the ally gets attacked the rogue takes the hit. The interval starts on the rogue taking the hit). Lasts 2 turns.",
-     "nameId": "pig_support_forge_pig_minion_rogue_shield__e0_block",
-     "written": true,
-     "template": "ProtectAllyEveryNthHitSkill",
      "params": {
       "amount_of_targets": 1,
       "hit_interval": 2
      },
-     "duration": 2,
      "values": {
       "{value_1}": {
        "expr": "(p(\"hit_interval\"))"
@@ -527,7 +549,51 @@
        "expr": "(p(\"amount_of_targets\"))"
       }
      },
-     "origin": "pig_support_forge_pig_minion_rogue_shield__e0_block"
+     "template": "ProtectAllyEveryNthHitSkill",
+     "duration": 2,
+     "design": "",
+     "effects": [
+      {
+       "timing": "Start",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_Generic_Support_Force",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {
+        "DoNotParentOnBone": "1"
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_Generic_Aura_Blessing",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {
+        "DoNotParentOnBone": "1"
+       }
+      },
+      {
+       "timing": "Affected",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_Blessing_ProtectionLink",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": true,
+       "raw": {
+        "Type": "1"
+       }
+      }
+     ],
+     "nameId": "pig_support_forge_pig_minion_rogue_shield__e0_block"
     }
    ]
   }
@@ -542,8 +608,100 @@
   "mat:HR": "3771934507c643b196a52f42c01a8a0a",
   "mat:LR": "8445d64dff154d9bbfc29caf4654bc3a",
   "atlas:HR": "2c6c1403d6dc44debe3e51058145958a",
-  "atlas:LR": "b560e462291540c1bb2392868f3e4c4b"
+  "atlas:LR": "b560e462291540c1bb2392868f3e4c4b",
+  "src:Forge_pig_minion_rogue_shield__e0_v2": "7f07d71010e5496096f862a9dd1e63a7",
+  "src:Forge_pig_minion_rogue_shield__e0_v2_Back": "50a3d84a14114731a380a8e87c439c80",
+  "src:Forge_pig_minion_rogue_shield__e0_v2_MainHand": "4d9d36987f424674b35e037c16f903ce",
+  "src:Forge_pig_minion_rogue_shield__e0_v2_OffHand": "b96d2275e5284fbdae9840a995f21f1f"
  },
- "publishedAt": "2026-11-14 15:59",
- "publishedRig": "MinionPig"
+ "publishedAt": "2026-11-21 14:06",
+ "publishedRig": "MinionPig",
+ "decisionOrder": {
+  "trees": [
+   {
+    "id": "rsmain",
+    "name": "Main",
+    "on": true,
+    "pct": 100,
+    "kids": [
+     {
+      "id": "rs8",
+      "ref": "@decision",
+      "w": 70,
+      "options": [
+       {
+        "id": "rs9",
+        "ref": "a0_ed146",
+        "w": 90,
+        "kids": []
+       },
+       {
+        "id": "rs10",
+        "ref": "a1_2296c",
+        "w": 10,
+        "kids": []
+       }
+      ],
+      "kids": [
+       {
+        "id": "rs1",
+        "ref": "a2_a4e65",
+        "w": 100,
+        "kids": [
+         {
+          "id": "rs5",
+          "ref": "@decision",
+          "w": 100,
+          "options": [
+           {
+            "id": "rs6",
+            "ref": "a0_ed146",
+            "w": 70,
+            "kids": []
+           },
+           {
+            "id": "rs7",
+            "ref": "a1_2296c",
+            "w": 30,
+            "kids": []
+           }
+          ],
+          "kids": [
+           {
+            "id": "rs2",
+            "ref": "@decision",
+            "w": 100,
+            "options": [
+             {
+              "id": "rs3",
+              "ref": "a0_ed146",
+              "w": 90,
+              "kids": []
+             },
+             {
+              "id": "rs4",
+              "ref": "a1_2296c",
+              "w": 10,
+              "kids": []
+             }
+            ],
+            "kids": []
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "rs14",
+      "ref": "a2_a4e65",
+      "w": 30,
+      "kids": []
+     }
+    ]
+   }
+  ],
+  "active": "rsmain"
+ }
 }

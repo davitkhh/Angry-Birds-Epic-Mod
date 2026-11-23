@@ -435,7 +435,8 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		}
 	}
 
-	protected void UpdateHurtState(float health, bool fromDamage)
+	// fromDamage / fromHeal: the HP change came from this moment's clip, so the state flip plays X_to_Hurt / X_Restored.
+	protected void UpdateHurtState(float health, bool fromDamage, bool fromHeal = false)
 	{
 		if (m_AssetController == null || m_Model == null)
 		{
@@ -445,6 +446,10 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		if (hurt && fromDamage && health > 0f && !m_AssetController.IsHurt)
 		{
 			m_AssetController.MarkHurtTransition();
+		}
+		else if (!hurt && fromHeal && m_AssetController.IsHurt)
+		{
+			m_AssetController.MarkRestoredTransition();
 		}
 		m_AssetController.SetHurt(hurt);
 	}
@@ -456,7 +461,7 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		{
 			return;
 		}
-		UpdateHurtState(newHealth, newHealth < oldHealth);
+		UpdateHurtState(newHealth, newHealth < oldHealth, newHealth > oldHealth);
 		if (Time.time - m_LastHealthUpdate <= DIContainerLogic.GetPacingBalancing().TimeForFillHealthBarChangedInSec)
 		{
 			zero.x = UnityEngine.Random.Range((0f - m_AssetController.ColliderSize.x) * 0.5f, m_AssetController.ColliderSize.x * 0.5f);

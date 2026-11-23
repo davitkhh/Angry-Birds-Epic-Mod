@@ -177,7 +177,7 @@
    "uid": "lsht4cu6",
    "type": "Attack",
    "name": "Slime of Generosity",
-   "desc": "Deals [ff0000]{value_1}[-] damage and the target takes [ff0000]{value_7}[-] damage every turn for the next [ff0000]{value_2}[-] turns. When the slime is removed the target is healed for [00a800]{value_8}[-] HP.",
+   "desc": "Target takes [ff0000]{value_1}[-] damage, then [ff0000]{value_7}[-] damage every turn for the next [ff0000]{value_2}[-] turns. When the slime is removed the target is healed for [00a800]{value_8}[-].",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "Attack",
@@ -265,5 +265,85 @@
    "loot_piglarge_defeated_mastery": 1
   }
  },
- "statsEdited": true
+ "statsEdited": true,
+ "decisionBalance": true,
+ "decisionOrder": {
+  "trees": [
+   {
+    "id": "auto0",
+    "name": "Main",
+    "on": true,
+    "pct": 100,
+    "kids": [
+     {
+      "id": "auto1",
+      "ref": "4fn7hhiy",
+      "w": 80,
+      "kids": [
+       {
+        "id": "c3nae4y5",
+        "ref": "@decision",
+        "w": 100,
+        "options": [
+         {
+          "id": "ta6a7lib",
+          "ref": "lsht4cu6",
+          "w": 35,
+          "kids": []
+         },
+         {
+          "id": "duh56cy8",
+          "ref": "4fn7hhiy",
+          "w": 65,
+          "kids": []
+         }
+        ],
+        "kids": []
+       }
+      ]
+     },
+     {
+      "id": "auto2",
+      "ref": "lsht4cu6",
+      "w": 20,
+      "kids": []
+     }
+    ]
+   },
+   {
+    "id": "7tdd4rx7",
+    "name": "Even",
+    "on": true,
+    "pct": 100,
+    "kids": [
+     {
+      "id": "y087wnql",
+      "ref": "4fn7hhiy",
+      "w": 50,
+      "kids": []
+     },
+     {
+      "id": "g3sxkxv1",
+      "ref": "lsht4cu6",
+      "w": 50,
+      "kids": []
+     }
+    ]
+   }
+  ],
+  "active": "auto0"
+ },
+ "guids": {
+  "src:Forge_slime_dawg_Gangster": "9e11b0ddf4cb41789cf0abba33134c9e",
+  "src:Forge_slime_dawg_Gangster_Back": "7f5c4bdc52824a1d839e0d3283c71f3f",
+  "src:Forge_slime_dawg_Gangster_MainHand": "e8bf73f7da0b4dbcb54276b1c12524e1",
+  "tex:HR": "e4eccc4858174e0ba62b253620e5cc51",
+  "tex:LR": "b6cdcaf75f6e43b4af4a54b8b9643234",
+  "mat:HR": "af2ae9d37486432ea280351913876814",
+  "mat:LR": "4019c62c121e42b29164a2fe67072aa9",
+  "atlas:HR": "4c19ce20808e4fd7a5b47864c7931ad6",
+  "atlas:LR": "44915ce052054b0db24e00084df99128"
+ },
+ "publishedAt": "2026-11-21 13:53",
+ "publishedRig": "PigPirate"
 }

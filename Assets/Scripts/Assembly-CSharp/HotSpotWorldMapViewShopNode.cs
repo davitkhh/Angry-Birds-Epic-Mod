@@ -39,8 +39,43 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 
 	private bool m_StallMerchantReacted;
 
-	// McCool reacts (Action_Support) only once per world map load, not every time the indicator comes back on screen.
-	private bool m_StallMerchantCheered;
+	// McCool reacts (Action_Support) / workshops play AnnounceUpdate only the first time the player sees a fresh update: saved with the profile under
+	// "stall_cheered:<hotspot>" so reloading the world map doesn't replay it, and cleared once the indicator goes away
+	// (CheckForNewMarker) so the next update gets its own cheer.
+	private const string StallCheeredKeyPrefix = "stall_cheered:";
+
+	private string StallCheeredKey
+	{
+		get { return StallCheeredKeyPrefix + base.Model.BalancingData.NameId; }
+	}
+
+	private bool HasStallMerchantCheered()
+	{
+		var player = DIContainerInfrastructure.GetCurrentPlayer();
+		return player != null && player.Data != null && player.Data.EquippedSkins != null && player.Data.EquippedSkins.ContainsKey(StallCheeredKey);
+	}
+
+	private void SetStallMerchantCheered(bool cheered)
+	{
+		var player = DIContainerInfrastructure.GetCurrentPlayer();
+		if (player == null || player.Data == null)
+		{
+			return;
+		}
+		if (!cheered)
+		{
+			if (player.Data.EquippedSkins != null)
+			{
+				player.Data.EquippedSkins.Remove(StallCheeredKey);
+			}
+			return;
+		}
+		if (player.Data.EquippedSkins == null)
+		{
+			player.Data.EquippedSkins = new Dictionary<string, string>();
+		}
+		player.Data.EquippedSkins[StallCheeredKey] = "1";
+	}
 
 	public override void ActivateAsset(bool activate)
 	{
@@ -71,14 +106,38 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 
 	private void Update()
 	{
-		if (!m_UpdateIndikator || !FindStallMerchant() || !m_StallMerchant.gameObject.activeInHierarchy)
+		if (!m_UpdateIndikator || base.Model == null)
+		{
+			AnnounceDiag(!m_UpdateIndikator ? "no m_UpdateIndikator" : "no Model");
+			return;
+		}
+		// Wait until the loading screen's black overlay has fully left the world map (startup loader included).
+		var coreStateMgr = DIContainerInfrastructure.GetCoreStateMgr();
+		if (coreStateMgr != null && coreStateMgr.SceneLoadingMgr != null && coreStateMgr.SceneLoadingMgr.IsLoading(true))
+		{
+			AnnounceDiag("waiting for loading screen");
+			return;
+		}
+		if (FindStallMerchant())
+		{
+			UpdateStallMerchant();
+		}
+		else
+		{
+			UpdateHotspotAnnouncement();
+		}
+	}
+
+	private void UpdateStallMerchant()
+	{
+		if (!m_StallMerchant.gameObject.activeInHierarchy)
 		{
 			return;
 		}
 		var react = m_UpdateIndikator.activeInHierarchy && IsFullyOnScreen(m_StallMerchantRenderer);
-		if (react && !m_StallMerchantReacted && !m_StallMerchantCheered)
+		if (react && !m_StallMerchantReacted && !HasStallMerchantCheered())
 		{
-			m_StallMerchantCheered = true;
+			SetStallMerchantCheered(true);
 			var legacy = m_StallMerchant.GetComponent<Animation>();
 			if (legacy != null && legacy.GetClip(MerchantUpdateAnimation) != null)
 			{
@@ -88,6 +147,120 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 		}
 		m_StallMerchantReacted = react;
 	}
+
+	// Workshops (WorkshopHotspot rig): play <prefix>AnnounceUpdate (or plain AnnounceUpdate) under the same rule as McCool's cheer: once per fresh
+	// update indicator, when the hotspot art is fully on screen, saved across world map loads.
+	private void UpdateHotspotAnnouncement()
+	{
+		var anim = HotspotAnimation;
+		if (anim == null || !anim.gameObject.activeInHierarchy)
+		{
+			AnnounceDiag(anim == null ? "no Animation (prefix '" + AnimationPrefix + "')" : "rig inactive");
+			return;
+		}
+		var clip = AnimationPrefix + HotspotUpdateAnimationSuffix;
+		if (anim[clip] == null)
+		{
+			clip = HotspotUpdateAnimationSuffix;
+		}
+		if (anim[clip] == null)
+		{
+			AnnounceDiag("no clip " + AnimationPrefix + HotspotUpdateAnimationSuffix + " on " + anim.name);
+			return;
+		}
+		// Don't cut into the unlock pop; announce once it has finished.
+		if (anim[AnimationPrefix + "SetActive"] != null && anim.IsPlaying(AnimationPrefix + "SetActive"))
+		{
+			AnnounceDiag("waiting for SetActive");
+			return;
+		}
+		if (m_HotspotRenderer == null)
+		{
+			m_HotspotRenderer = anim.GetComponent<Renderer>();
+		}
+		if (TestAnnounceEveryLoad)
+		{
+			// TEMPORARY test mode: once per world map load, indicator or not, ignoring the saved key.
+			if (!m_TestAnnounced)
+			{
+				AnnounceDiag(m_HotspotRenderer == null ? "no Renderer on " + anim.name : "not fully on screen, bounds " + m_HotspotRenderer.bounds + " enabled " + m_HotspotRenderer.enabled);
+			}
+			if (!m_TestAnnounced && m_HotspotRenderer != null && IsFullyOnScreen(m_HotspotRenderer))
+			{
+				m_TestAnnounced = true;
+				var testIdle = CurrentIdleClip(anim);
+				var played = anim.Play(clip);
+				AnnounceDiag("PLAYED " + clip + " -> " + played + ", length " + anim[clip].length);
+				StartCoroutine(TraceAnnounce(anim, clip));
+				if (anim[testIdle] != null)
+				{
+					PlayQueuedAtClipSpeed(anim, testIdle);
+				}
+			}
+			return;
+		}
+		var react = m_UpdateIndikator.activeInHierarchy && m_HotspotRenderer != null && IsFullyOnScreen(m_HotspotRenderer);
+		if (react && !m_StallMerchantReacted && !HasStallMerchantCheered())
+		{
+			SetStallMerchantCheered(true);
+			var idle = CurrentIdleClip(anim);
+			anim.Play(clip);
+			if (anim[idle] != null)
+			{
+				PlayQueuedAtClipSpeed(anim, idle);
+			}
+		}
+		m_StallMerchantReacted = react;
+	}
+
+	private const string HotspotUpdateAnimationSuffix = "AnnounceUpdate";
+
+	// The idle to return to after the announce: whichever one was playing, else the one the hotspot's state calls for.
+	private string CurrentIdleClip(Animation anim)
+	{
+		foreach (var idle in new[] { AnimationPrefix + "Idle_Active", AnimationPrefix + "Idle_Inactive" })
+		{
+			if (anim[idle] != null && anim.IsPlaying(idle))
+			{
+				return idle;
+			}
+		}
+		return AnimationPrefix + (IsCompleted() ? "Idle_Active" : "Idle_Inactive");
+	}
+
+	// TEMPORARY: set to false (or delete this and the test block above) once the workshop announce is tested.
+	private const bool TestAnnounceEveryLoad = true;
+
+	private bool m_TestAnnounced;
+
+	private string m_LastAnnounceDiag;
+
+	// TEMPORARY diagnostics: samples the rig for 2 seconds after the announce starts.
+	private IEnumerator TraceAnnounce(Animation anim, string clip)
+	{
+		var chimney = anim.transform.Find("Root/Chimney");
+		var bones = anim.GetComponent<BoneAnimation>();
+		for (var i = 0; i < 10; i++)
+		{
+			var state = anim[clip];
+			var playing = string.Join(",", anim.Cast<AnimationState>().Where(s => anim.IsPlaying(s.name)).Select(s => s.name + "@" + s.time.ToString("0.0") + "x" + s.speed + " w" + s.weight.ToString("0.00")).ToArray());
+			Debug.Log("[Announce] " + name + " t+" + (i * 0.2f).ToString("0.0") + ": animEnabled " + anim.enabled + " bonesEnabled " + (bones != null && bones.enabled) + " playing [" + playing + "] clip time " + state.time.ToString("0.0") + " speed " + state.speed + " enabled " + state.enabled + " chimneyScale " + (chimney != null ? chimney.localScale.ToString() : "NO CHIMNEY") + " visible " + (m_HotspotRenderer != null && m_HotspotRenderer.isVisible) + " cull " + anim.cullingType + " timeScale " + Time.timeScale);
+			yield return new WaitForSecondsRealtime(0.2f);
+		}
+	}
+
+	// TEMPORARY diagnostics: logs "[Announce] <hotspot>: <reason>" whenever the blocking reason changes.
+	private void AnnounceDiag(string reason)
+	{
+		if (!TestAnnounceEveryLoad || reason == m_LastAnnounceDiag || (base.Model != null && IsMerchantShop()))
+		{
+			return;
+		}
+		m_LastAnnounceDiag = reason;
+		Debug.Log("[Announce] " + name + ": " + reason);
+	}
+
+	private Renderer m_HotspotRenderer;
 
 	// The stall's MerchantPig is one of the objects the merchant switches on when it unlocks.
 	private bool FindStallMerchant()
@@ -187,6 +360,10 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 		if (m_UpdateIndikator)
 		{
 			m_UpdateIndikator.SetActive(showUpdate);
+		}
+		if (!showUpdate)
+		{
+			SetStallMerchantCheered(false);
 		}
 		if (m_SoldOutIndicator)
 		{

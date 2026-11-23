@@ -18,6 +18,8 @@ namespace ABH.GameDatas.Battle.Skills
 
 		private int m_SwingCount;
 
+		public int SwingCount => m_SwingCount;
+
 		public override void Init(SkillGameData model)
 		{
 			base.Init(model);
@@ -51,7 +53,8 @@ namespace ABH.GameDatas.Battle.Skills
 						// Back to the focus point between the two sides (where every attack dash starts), then pick the next
 						// target like a fresh attack.
 						yield return new WaitForSeconds(source.CombatantView.PlayGoToFocusPosition());
-						target = enemies[Random.Range(0, enemies.Count)];
+						// A Clockwork combatant rolled this swing's target in advance (ClockworkPlanner).
+						target = ClockworkPlanner.SwingTarget(source, i, enemies) ?? enemies[Random.Range(0, enemies.Count)];
 						source.AttackTarget = target;
 						DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(0f, EffectTriggerType.OnTarget, source, target);
 						DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(0f, EffectTriggerType.BeforeAttack, source, target);
@@ -59,6 +62,10 @@ namespace ABH.GameDatas.Battle.Skills
 					// Not on his own view: it is destroyed if he gets knocked out mid-combo.
 					yield return DIContainerInfrastructure.GetCoreStateMgr().StartCoroutine(base.DoAction(battle, source, target, shared, illusion));
 					source.IsAttacking = false;
+					if (i < m_SwingCount - 1)
+					{
+						ClockworkPlanner.NextSwing(battle, source, i + 1);
+					}
 					var sheltered = source.CombatantView != null ? source.CombatantView.targetSheltered : null;
 					if (sheltered != null && i < m_SwingCount - 1)
 					{

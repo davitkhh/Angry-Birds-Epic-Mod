@@ -82,6 +82,9 @@ public class RageMeterPreview : MonoBehaviour
 
 	private int m_NoInputFrames;
 
+	// Released: no longer tied to the finger, waits for the move's impact (HealthPreviewDirector.Watch)
+	private bool m_Committed;
+
 	private float Now
 	{
 		get { return Time.realtimeSinceStartup; }
@@ -170,6 +173,7 @@ public class RageMeterPreview : MonoBehaviour
 			return false;
 		}
 		m_Showing = true;
+		m_Committed = false;
 		m_StartTime = Now;
 		m_NoInputFrames = 0;
 		Render();
@@ -379,8 +383,18 @@ public class RageMeterPreview : MonoBehaviour
 		}
 	}
 
+	// The move was released on the target: keep showing until its impact
+	public void Commit()
+	{
+		if (m_Showing)
+		{
+			m_Committed = true;
+		}
+	}
+
 	public void Hide()
 	{
+		m_Committed = false;
 		if (!m_Showing)
 		{
 			return;
@@ -427,7 +441,7 @@ public class RageMeterPreview : MonoBehaviour
 			Restore();
 			return;
 		}
-		if (!Input.GetMouseButton(0) && Input.touchCount == 0)
+		if (!m_Committed && !Input.GetMouseButton(0) && Input.touchCount == 0)
 		{
 			if (++m_NoInputFrames > 2)
 			{
@@ -438,6 +452,11 @@ public class RageMeterPreview : MonoBehaviour
 		else
 		{
 			m_NoInputFrames = 0;
+		}
+		HealthPreviewDirector.Watch();
+		if (!m_Showing)
+		{
+			return;
 		}
 		Render();
 	}

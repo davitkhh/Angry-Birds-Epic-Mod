@@ -137,6 +137,7 @@
 		SummonCombatantHealthGated,
 		Stinkeye,
 		SplitDamageAndCounter,
-		SugarRush
+		SugarRush,
+		ReduceDamagePerBlessing
 	}
 }

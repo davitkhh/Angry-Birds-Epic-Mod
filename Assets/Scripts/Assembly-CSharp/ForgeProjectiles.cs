@@ -76,6 +76,15 @@ public static class ForgeProjectiles
 		public float scaleEnd = 1f;
 		public bool fade = true;
 		public float squash;
+		// squash and stretch of a fired component (the Forge's Physics tab, "Squash and stretch")
+		public float stretch;
+		public float afterStretch;
+		public float hopSquash;
+		public float hitSquash;
+		public float bounceSquash;
+		public float squashTime = 0.3f;
+		// a trail's pieces: stretched the way what it follows was going (x its speed), stretch at the start to stretchEnd
+		public float stretchEnd;
 		public float scatter;
 		public float gravity;
 		public float slowScale = 0.3f;
@@ -268,6 +277,16 @@ public class ForgeProjectileRunner : MonoBehaviour
 		public float stopT;
 		public Vector2 stopAt;
 		public float lingerT;
+		// its average flight speed, and where it touches down (for its squash)
+		public float speed;
+		public readonly List<Squash> squashes = new List<Squash>();
+	}
+
+	private class Squash
+	{
+		public float t;
+		public float amt;
+		public float axis;
 	}
 
 	// Anything an air trail can follow: a fired shot, or one piece of another component (an impact spark flying off,
@@ -284,6 +303,9 @@ public class ForgeProjectileRunner : MonoBehaviour
 		public float stopT;
 		public float dir;
 		public float tseed;
+		// a trail piece: the way what it follows was going when it was left (angle, speed / average speed)
+		public Vector2 motion;
+		public float avg = -1f;
 	}
 
 	private struct Shot
@@ -291,6 +313,9 @@ public class ForgeProjectileRunner : MonoBehaviour
 		public Vector2 p;
 		public float rot;
 		public float alpha;
+		// squash and stretch in the world: x' = a x + c y, y' = b x + d y (identity when hasDef is false)
+		public bool hasDef;
+		public Vector4 def;
 	}
 
 	private ForgeProjectiles.Def m_Def;
@@ -627,9 +652,83 @@ public class ForgeProjectileRunner : MonoBehaviour
 			f.stopAt = gone > 0f ? FlightPoint(f, gone) : at;
 			f.events.Add(new Ev { kind = "end", p = f.stopAt, t = f.stopT });
 			f.lingerT = gone > 0f ? 0f : Mathf.Max(0f, Pv(c, "linger", ci, k));
+			// where it touches down: in-flight bounces and bounces after (the ground: squashed from above), and the impact
+			// (squashed along the way it was going)
+			f.speed = speed;
+			foreach (var ev in f.events)
+			{
+				if (ev.kind == "bounce")
+				{
+					AddSquash(f, ev.t <= t0 + T + 1e-6f ? c.hopSquash : c.bounceSquash, ev.t, Mathf.PI / 2f);
+				}
+				else if (ev.kind == "hit")
+				{
+					Vector2 hp0, hv;
+					float hu;
+					FlightAt(f, t0 + T - 0.002f, out hp0, out hv, out hu);
+					AddSquash(f, c.hitSquash, ev.t, Mathf.Atan2(hv.y, hv.x));
+				}
+			}
+			f.squashes.Sort((x, y) => x.t.CompareTo(y.t));
 			outList.Add(f);
 		}
 		return outList;
+	}
+
+	private static void AddSquash(Flight f, float amt, float t, float axis)
+	{
+		if (amt != 0f)
+		{
+			f.squashes.Add(new Squash { t = t, amt = amt, axis = axis });
+		}
+	}
+
+	// k1 along the axis at ang, k2 across it, as a 2x2 matrix (a, b, c, d): x' = a x + c y, y' = b x + d y
+	private static Vector4 AxisDef(float ang, float k1, float k2)
+	{
+		var c = Mathf.Cos(ang);
+		var s = Mathf.Sin(ang);
+		var o = (k1 - k2) * c * s;
+		return new Vector4(k1 * c * c + k2 * s * s, o, o, k1 * s * s + k2 * c * c);
+	}
+
+	private static Vector4 Mul2(Vector4 A, Vector4 B)
+	{
+		return new Vector4(A.x * B.x + A.z * B.y, A.y * B.x + A.w * B.y, A.x * B.z + A.z * B.w, A.y * B.z + A.w * B.w);
+	}
+
+	// Stretched along vel by amount x (speed / its flight speed), keeping its area; then the latest touchdown's squash,
+	// wobbling back over squashTime, always onto where it touched down: a ground bounce flattens it straight down, the
+	// impact along the way it came into the target (the Forge's projectiles.js deform)
+	private static bool Deform(Flight f, float t, Vector2 vel, float speed, float amount, out Vector4 def)
+	{
+		def = new Vector4(1f, 0f, 0f, 1f);
+		var any = false;
+		if (amount > 0f && speed > 0f && f.speed > 0f)
+		{
+			var e = Mathf.Min(3f, amount * speed / f.speed);
+			def = AxisDef(Mathf.Atan2(vel.y, vel.x), 1f + e, 1f / (1f + e));
+			any = true;
+		}
+		var span = Mathf.Max(0.02f, f.c.squashTime);
+		Squash last = null;
+		foreach (var q in f.squashes)
+		{
+			if (q.t <= t && t - q.t <= span)
+			{
+				last = q;
+			}
+		}
+		if (last != null)
+		{
+			var x = (t - last.t) / span;
+			var k = Mathf.Max(0.1f, 1f - last.amt * Mathf.Exp(-5f * x) * Mathf.Cos(14f * x));
+			// onto where it touched down: a ground bounce straight down, the impact along the way it came into the target
+			var s2 = AxisDef(last.axis, k, 1f / k);
+			def = any ? Mul2(s2, def) : s2;
+			any = true;
+		}
+		return any;
 	}
 
 	private static float FlightRot(Flight f, float t, Vector2 vel)
@@ -665,13 +764,23 @@ public class ForgeProjectileRunner : MonoBehaviour
 		float u;
 		if (t <= hitT || f.gone > 0f)
 		{
-			FlightAt(f, Mathf.Min(t, f.stopT), out pos, out vel, out u);
+			var tt = Mathf.Min(t, f.stopT);
+			FlightAt(f, tt, out pos, out vel, out u);
 			var alpha = 1f;
 			if (c.fadeTo > 0f && u > c.fadeFrom)
 			{
 				alpha = Mathf.Max(0f, 1f - (u - c.fadeFrom) / Mathf.Max(0.001f, c.fadeTo - c.fadeFrom));
 			}
-			shot = new Shot { p = pos, rot = FlightRot(f, Mathf.Min(t, f.stopT), vel), alpha = alpha };
+			// its speed now (per second), from where it is a moment later (or earlier, at the end)
+			const float h = 0.004f;
+			var ta = Mathf.Max(f.t0, Mathf.Min(tt, f.stopT - h));
+			Vector2 p1, p2, vv;
+			float uu;
+			FlightAt(f, ta, out p1, out vv, out uu);
+			FlightAt(f, ta + h, out p2, out vv, out uu);
+			var flySpeed = t <= f.stopT ? Vector2.Distance(p1, p2) / h : 0f;
+			shot = new Shot { p = pos, rot = FlightRot(f, tt, vel), alpha = alpha };
+			shot.hasDef = Deform(f, t, vel, flySpeed, c.stretch, out shot.def);
 			return true;
 		}
 		Vector2 hitPos, hitVel;
@@ -679,6 +788,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		var rot0 = FlightRot(f, hitT, hitVel);
 		vel = new Vector2(f.dir, 0f);
 		var a2 = 1f;
+		var bounceSpeed = 0f;
 		if (t <= f.stopT && f.hops.Count > 0)
 		{
 			var hp = f.hops[f.hops.Count - 1];
@@ -693,10 +803,21 @@ public class ForgeProjectileRunner : MonoBehaviour
 			var v = Mathf.Min(1f, (t - hp.t) / hp.dur);
 			pos = new Vector2(Mathf.Lerp(hp.from.x, hp.to.x, v), Mathf.Lerp(hp.from.y, hp.to.y, v) + hp.h * 4f * v * (1f - v));
 			vel = new Vector2(hp.to.x - hp.from.x, hp.h * 4f * (1f - 2f * v));
+			bounceSpeed = vel.magnitude / hp.dur;
 		}
 		else
 		{
 			pos = f.stopAt;
+			// stopped: the way it was going as it came to rest (for its squash)
+			if (f.hops.Count > 0)
+			{
+				var lastHop = f.hops[f.hops.Count - 1];
+				vel = new Vector2(lastHop.to.x - lastHop.from.x, -lastHop.h * 4f);
+			}
+			else
+			{
+				vel = hitVel;
+			}
 			if (f.lingerT > 0f)
 			{
 				a2 = Mathf.Min(1f, 2.5f * (1f - (t - f.stopT) / f.lingerT));
@@ -705,6 +826,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		var spun = f.afterSpin * (Mathf.Min(t, f.stopT) - hitT) * Mathf.Deg2Rad;
 		var rot = c.afterAlign && t <= f.stopT ? Mathf.Atan2(vel.y, vel.x) - Mathf.Atan2(0f, f.dir) + spun : rot0 + spun;
 		shot = new Shot { p = pos, rot = rot, alpha = a2 };
+		shot.hasDef = Deform(f, t, vel, bounceSpeed, c.afterStretch, out shot.def);
 		return true;
 	}
 
@@ -747,7 +869,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 			foreach (var f in TracksOf(c.of, building))
 			{
 				var parent = f;
-				TrailPieces(c, parent, rate, parent.t0, parent.stopT, (s, j, turn) => AddPieceTrack(outList, c, ci, s.p, j / rate, parent.tseed, j, turn, parent.dir));
+				TrailPieces(c, parent, rate, parent.t0, parent.stopT, (s, j, turn, motion) => AddPieceTrack(outList, c, ci, s.p, j / rate, parent.tseed, j, turn, parent.dir, motion));
 			}
 		}
 		else
@@ -778,10 +900,10 @@ public class ForgeProjectileRunner : MonoBehaviour
 		return outList;
 	}
 
-	private void AddPieceTrack(List<Track> list, ForgeProjectiles.Comp c, int ci, Vector2 p, float ts, float seed, float k, float turn, float dir)
+	private void AddPieceTrack(List<Track> list, ForgeProjectiles.Comp c, int ci, Vector2 p, float ts, float seed, float k, float turn, float dir, Vector2 motion = default(Vector2))
 	{
 		var own = Mathf.Max(0.02f, Pick(c, "life", seed, k, 5));
-		list.Add(new Track { pc = c, p = p, seed = seed, k = k, turn = turn, t0 = ts, stopT = ts + own, dir = dir, tseed = seed * 1.37f + k * 0.731f + ci * 17.3f });
+		list.Add(new Track { pc = c, p = p, seed = seed, k = k, turn = turn, t0 = ts, stopT = ts + own, dir = dir, tseed = seed * 1.37f + k * 0.731f + ci * 17.3f, motion = motion });
 	}
 
 	private bool TrackAt(Track tr, float t, out Shot shot)
@@ -802,10 +924,30 @@ public class ForgeProjectileRunner : MonoBehaviour
 	}
 
 	// The pieces an air trail leaves behind what it follows between two times: each one's place, index and turn
-	private void TrailPieces(ForgeProjectiles.Comp c, Track f, float rate, float from, float to, Action<Shot, int, float> fn)
+	// How fast a track goes on average (a fired shot: its flight speed; a piece: from where it starts to where it ends)
+	private float TrackSpeed(Track f)
+	{
+		if (f.avg >= 0f)
+		{
+			return f.avg;
+		}
+		if (f.f != null)
+		{
+			f.avg = f.f.speed;
+			return f.avg;
+		}
+		Shot a, b;
+		var dur = f.stopT - f.t0;
+		f.avg = dur > 0f && TrackAt(f, f.t0, out a) && TrackAt(f, Mathf.Max(f.t0, f.stopT - 0.001f), out b) ? Vector2.Distance(a.p, b.p) / dur : 0f;
+		return f.avg;
+	}
+
+	private void TrailPieces(ForgeProjectiles.Comp c, Track f, float rate, float from, float to, Action<Shot, int, float, Vector2> fn)
 	{
 		var first = Mathf.CeilToInt(from * rate);
 		var last = Mathf.FloorToInt(to * rate);
+		// stretch or squash: they go the way what it follows was going
+		var stretches = c.stretch != 0f || c.stretchEnd != 0f || c.squash != 0f;
 		for (var j = first; j <= last; j++)
 		{
 			Shot s;
@@ -814,7 +956,8 @@ public class ForgeProjectileRunner : MonoBehaviour
 				continue;
 			}
 			var turn = 0f;
-			if (c.trailAlign)
+			var motion = Vector2.zero;
+			if (c.trailAlign || stretches)
 			{
 				Shot s2;
 				if (!TrackAt(f, j / rate + 0.004f, out s2))
@@ -822,9 +965,19 @@ public class ForgeProjectileRunner : MonoBehaviour
 					s2 = s;
 				}
 				var ddx = s2.p.x - s.p.x;
-				turn = Mathf.Atan2(s2.p.y - s.p.y, ddx != 0f ? ddx : f.dir) - Mathf.Atan2(0f, f.dir);
+				var ang = Mathf.Atan2(s2.p.y - s.p.y, ddx != 0f ? ddx : f.dir);
+				if (c.trailAlign)
+				{
+					turn = ang - Mathf.Atan2(0f, f.dir);
+				}
+				if (stretches)
+				{
+					var avg = TrackSpeed(f);
+					// (a ratio above 0 marks the direction as known)
+					motion = new Vector2(ang, Mathf.Max(1e-6f, avg > 0f ? Vector2.Distance(s.p, s2.p) / 0.004f / avg : 0f));
+				}
 			}
-			fn(s, j, turn);
+			fn(s, j, turn, motion);
 		}
 	}
 
@@ -849,6 +1002,13 @@ public class ForgeProjectileRunner : MonoBehaviour
 
 	private void Draw(int ci, Vector2 p, float rot, float sx, float sy, float alpha)
 	{
+		Draw(ci, p, rot, sx, sy, alpha, false, default(Vector4));
+	}
+
+	// Each piece is a holder (placed, and squashed or stretched in the world) with the sprite under it (turned and sized):
+	// the squash is the holder's turn and scale and the sprite's extra turn (the 2x2 matrix split as R(phi) S R(theta)).
+	private void Draw(int ci, Vector2 p, float rot, float sx, float sy, float alpha, bool hasDef, Vector4 def)
+	{
 		var c = m_Def.components[ci];
 		if (c.m_Sprite == null)
 		{
@@ -864,9 +1024,13 @@ public class ForgeProjectileRunner : MonoBehaviour
 		m_Used.TryGetValue(ci, out used);
 		if (used >= pool.Count)
 		{
-			var go = new GameObject(c.name);
+			var holder = new GameObject(c.name);
+			holder.layer = m_Layer;
+			holder.transform.parent = transform;
+			var go = new GameObject("Sprite");
 			go.layer = m_Layer;
-			go.transform.parent = transform;
+			go.transform.parent = holder.transform;
+			go.transform.localPosition = Vector3.zero;
 			var sr = go.AddComponent<SpriteRenderer>();
 			sr.sprite = c.m_Sprite;
 			pool.Add(sr);
@@ -875,27 +1039,62 @@ public class ForgeProjectileRunner : MonoBehaviour
 		m_Used[ci] = used + 1;
 		r.enabled = true;
 		// components further down the list are drawn on top (the Forge draws them in order)
-		r.transform.position = new Vector3(p.x * m_Scale, p.y * m_Scale, m_Z - ci * 0.01f);
-		r.transform.rotation = Quaternion.Euler(0f, 0f, rot * Mathf.Rad2Deg);
+		var phi = 0f;
+		var s1 = 1f;
+		var s2 = 1f;
+		var theta = 0f;
+		if (hasDef)
+		{
+			// def = R(phi) diag(s1, s2) R(theta)
+			var E = (def.x + def.w) / 2f;
+			var F = (def.x - def.w) / 2f;
+			var G = (def.y + def.z) / 2f;
+			var H = (def.y - def.z) / 2f;
+			var Q = Mathf.Sqrt(E * E + H * H);
+			var R = Mathf.Sqrt(F * F + G * G);
+			var a1 = Mathf.Atan2(G, F);
+			var a2 = Mathf.Atan2(H, E);
+			s1 = Q + R;
+			s2 = Q - R;
+			phi = (a2 + a1) / 2f;
+			theta = (a2 - a1) / 2f;
+		}
+		var hold = r.transform.parent;
+		hold.position = new Vector3(p.x * m_Scale, p.y * m_Scale, m_Z - ci * 0.01f);
+		hold.rotation = Quaternion.Euler(0f, 0f, phi * Mathf.Rad2Deg);
+		hold.localScale = new Vector3(s1, s2, 1f);
+		r.transform.localRotation = Quaternion.Euler(0f, 0f, (theta + rot) * Mathf.Rad2Deg);
 		r.transform.localScale = new Vector3(m_RigScale.x * sx, m_RigScale.y * sy, 1f);
 		r.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
 	}
 
-	private void Piece(ForgeProjectiles.Comp c, int ci, Vector2 p, float age, float seed, float k, float turn)
+	private void Piece(ForgeProjectiles.Comp c, int ci, Vector2 p, float age, float seed, float k, float turn, Vector2 motion = default(Vector2))
 	{
 		Vector2 pos;
 		float rot, sx, sy, alpha;
-		if (PieceAt(c, p, age, seed, k, turn, out pos, out rot, out sx, out sy, out alpha))
+		bool hasDef;
+		Vector4 def;
+		if (PieceAt(c, p, age, seed, k, turn, motion, out pos, out rot, out sx, out sy, out alpha, out hasDef, out def))
 		{
-			Draw(ci, pos, rot, sx, sy, alpha);
+			Draw(ci, pos, rot, sx, sy, alpha, hasDef, def);
 		}
 	}
 
 	// Where a piece left at p is when it is age seconds old, and how it looks; false once it is gone
 	private bool PieceAt(ForgeProjectiles.Comp c, Vector2 p, float age, float seed, float k, float turn, out Vector2 pos, out float rot, out float sx, out float sy, out float alpha)
 	{
+		bool hasDef;
+		Vector4 def;
+		return PieceAt(c, p, age, seed, k, turn, Vector2.zero, out pos, out rot, out sx, out sy, out alpha, out hasDef, out def);
+	}
+
+	// motion: for a trail piece, the way what it follows was going when it was left (angle, speed / average speed)
+	private bool PieceAt(ForgeProjectiles.Comp c, Vector2 p, float age, float seed, float k, float turn, Vector2 motion, out Vector2 pos, out float rot, out float sx, out float sy, out float alpha, out bool hasDef, out Vector4 def)
+	{
 		pos = p;
 		rot = sx = sy = alpha = 0f;
+		hasDef = false;
+		def = new Vector4(1f, 0f, 0f, 1f);
 		var own = Mathf.Max(0.02f, Pick(c, "life", seed, k, 5));
 		if (age > own || age < 0f)
 		{
@@ -914,6 +1113,29 @@ public class ForgeProjectileRunner : MonoBehaviour
 		sx = sc * (1f + q);
 		sy = sc * (1f - q);
 		alpha = c.fade ? 1f - a : 1f;
+		// a trail piece: stretched the way what it follows was going, easing from stretch to stretchEnd over its life
+		if (motion.y > 0f && (c.stretch != 0f || c.stretchEnd != 0f))
+		{
+			var e = Mathf.Clamp(Mathf.Lerp(c.stretch, c.stretchEnd, a) * motion.y, 0f, 3f);
+			if (e > 0f)
+			{
+				def = AxisDef(motion.x, 1f + e, 1f / (1f + e));
+				hasDef = true;
+			}
+		}
+		// the squash goes along the way it moves (its own scatter and fall, else what a trail piece followed); a piece
+		// that doesn't move keeps it across its art
+		var vx = Mathf.Cos(ang) * sp;
+		var vy = Mathf.Sin(ang) * sp - Pick(c, "gravity", seed, k, 7) * age;
+		var moving = vx * vx + vy * vy > 1e-6f;
+		if (q != 0f && (moving || motion.y > 0f))
+		{
+			var kq = Mathf.Max(0.1f, 1f - q);
+			var s2 = AxisDef(moving ? Mathf.Atan2(vy, vx) : motion.x, kq, 1f / kq);
+			def = hasDef ? Mul2(s2, def) : s2;
+			hasDef = true;
+			sx = sy = sc;
+		}
 		return true;
 	}
 
@@ -948,7 +1170,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 					Shot s;
 					if (ShotAt(f, t, out s))
 					{
-						Draw(ci, s.p, s.rot, 1f, 1f, s.alpha);
+						Draw(ci, s.p, s.rot, 1f, 1f, s.alpha, s.hasDef, s.def);
 					}
 				}
 				continue;
@@ -976,7 +1198,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 				{
 					m_Over = Mathf.Max(m_Over, f.stopT + life);
 					var tseed = f.tseed;
-					TrailPieces(c, f, rate, Mathf.Max(f.t0, t - life), Mathf.Min(f.stopT, t), (s, j, turn) => Piece(c, ci, s.p, t - j / rate, tseed, j, turn));
+					TrailPieces(c, f, rate, Mathf.Max(f.t0, t - life), Mathf.Min(f.stopT, t), (s, j, turn, motion) => Piece(c, ci, s.p, t - j / rate, tseed, j, turn, motion));
 				}
 				continue;
 			}

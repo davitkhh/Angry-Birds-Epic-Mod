@@ -372,6 +372,10 @@ namespace ABH.GameDatas.Battle.Skills
 
 		public override string GetLocalizedName()
 		{
+			if (!string.IsNullOrEmpty(base.Model.LocalizedNameOverride))
+			{
+				return base.Model.LocalizedNameOverride;
+			}
 			return DIContainerInfrastructure.GetLocaService().GetSkillName(base.Model.SkillDescription, new Dictionary<string, string>());
 		}
 	}

@@ -1,7 +1,4 @@
 {
- "kind": "projectile",
- "id": "volleyball_nobounce",
- "name": "Volleyballl_noBounce",
  "rig": "__projectile",
  "components": [
   {
@@ -25,7 +22,7 @@
     "fadeTo": 0,
     "bounces": 0,
     "bounceArc": 50,
-    "bounceDistance": 300,
+    "bounceDistance": 350,
     "bounceDecay": 0.9,
     "afterSpeed": 1,
     "afterDirection": "onward",
@@ -42,18 +39,23 @@
     "gravity": 0,
     "trailAlign": false,
     "randomTurn": false,
-    "accel": 0,
-    "afterAccel": 0,
-    "style": "pieces",
-    "textureMode": "stretch",
-    "alphaKeys": null,
     "vary": {
      "bounceDistance": 50,
      "spin": 60,
-     "afterSpin": 60,
+     "afterSpin": 20,
      "hops": 1,
      "bounceArc": 10
-    }
+    },
+    "accel": -1,
+    "afterAccel": -1,
+    "style": "pieces",
+    "textureMode": "stretch",
+    "alphaKeys": null,
+    "stretch": 0.001,
+    "afterStretch": 0,
+    "hitSquash": 0.3,
+    "bounceSquash": 0.2,
+    "squashTime": 0
    }
   },
   {
@@ -94,6 +96,7 @@
     "gravity": 0,
     "trailAlign": false,
     "randomTurn": false,
+    "vary": {},
     "accel": 0,
     "afterAccel": 0,
     "style": "ribbon",
@@ -139,6 +142,7 @@
     "gravity": 0,
     "trailAlign": false,
     "randomTurn": true,
+    "vary": {},
     "accel": 0,
     "afterAccel": 0,
     "style": "pieces",
@@ -184,6 +188,7 @@
     "gravity": 0,
     "trailAlign": false,
     "randomTurn": true,
+    "vary": {},
     "accel": 0,
     "afterAccel": 0,
     "style": "pieces",
@@ -229,14 +234,14 @@
     "gravity": 10,
     "trailAlign": false,
     "randomTurn": false,
+    "vary": {
+     "scaleEnd": 0.2
+    },
     "accel": 0,
     "afterAccel": 0,
     "style": "pieces",
     "textureMode": "stretch",
-    "alphaKeys": null,
-    "vary": {
-     "scaleEnd": 0.2
-    }
+    "alphaKeys": null
    }
   }
  ],
@@ -366,6 +371,149 @@
  "stats": {},
  "weapon": {},
  "variant": "",
+ "kind": "projectile",
+ "id": "volleyball_nobounce",
+ "name": "Volleyballl_noBounce",
  "published": "ForgeProjectile_volleyball_nobounce",
- "publishedAt": "2026-11-12 23:58"
+ "publishedAt": "2026-11-21 13:03",
+ "variantOf": "volleyball",
+ "overrides": {
+  "physics": {
+   "nrv7w2lb": {
+    "spread": 0,
+    "bounces": 0,
+    "bounceDecay": 0.9,
+    "afterSpeed": 1,
+    "vary": {
+     "bounceDistance": 50,
+     "spin": 60,
+     "afterSpin": 20,
+     "hops": 1,
+     "bounceArc": 10
+    }
+   }
+  },
+  "slots": {
+   "nrv7w2lb": {
+    "layers": [
+     {
+      "uid": "qtqjtid0",
+      "src": "0518def0e8eeb544aaa9b87aea6d90db:MainHand_SportsmanA",
+      "name": "MainHand_SportsmanA",
+      "item": "MainHand_SportsmanA",
+      "w": 82,
+      "h": 78,
+      "pivot": [
+       -0.33214286,
+       -0.26188186
+      ],
+      "tx": 0,
+      "ty": -18,
+      "rot": 0,
+      "sx": 1,
+      "sy": 1,
+      "shear": 0
+     }
+    ],
+    "hidden": false,
+    "active": "qtqjtid0"
+   },
+   "bmh23u1q": {
+    "layers": [
+     {
+      "uid": "gd2aerts",
+      "src": "fx:tex:16f0bc13f71e28d45a369c5009efed98:1x1",
+      "name": "BodyAirstream",
+      "item": "BodyAirstream",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+       0,
+       0
+      ],
+      "tx": 0,
+      "ty": 0,
+      "rot": 0,
+      "sx": 1,
+      "sy": 1,
+      "shear": 0
+     }
+    ],
+    "hidden": false,
+    "active": "gd2aerts"
+   },
+   "xx5dxrg6": {
+    "layers": [
+     {
+      "uid": "jkdstwjk",
+      "src": "fx:mesh:4baa6e4dac84df14b97361d5d648c54e:fb61f339834f3d24489de2f637fc357e",
+      "name": "Hit_ChainAttack · Center",
+      "item": "Hit_ChainAttack · Center",
+      "w": 148.88,
+      "h": 135.48,
+      "pivot": [
+       0.02679,
+       0.04511
+      ],
+      "tx": 0,
+      "ty": 0,
+      "rot": 0,
+      "sx": 1,
+      "sy": 1,
+      "shear": 0
+     }
+    ],
+    "hidden": false,
+    "active": "jkdstwjk"
+   },
+   "j1gz5cc0": {
+    "layers": [
+     {
+      "uid": "ji43374i",
+      "src": "fx:mesh:4baa6e4dac84df14b97361d5d648c54e:fb61f339834f3d24489de2f637fc357e",
+      "name": "Hit_ChainAttack · Center",
+      "item": "Hit_ChainAttack · Center",
+      "w": 148.88,
+      "h": 135.48,
+      "pivot": [
+       0.02679,
+       0.04511
+      ],
+      "tx": 0,
+      "ty": 0,
+      "rot": 0,
+      "sx": 1,
+      "sy": 1,
+      "shear": 0
+     }
+    ],
+    "hidden": false,
+    "active": "ji43374i"
+   },
+   "3yhmje78": {
+    "layers": [
+     {
+      "uid": "p9jowdoq",
+      "src": "fx:mesh:bd67b55b89eced040b9c3a0023d12342:a73e57eb5d6aa8e46a00d4baf966f5bb",
+      "name": "GroundImpact_Dust_Medium · Smoke_3",
+      "item": "GroundImpact_Dust_Medium · Smoke_3",
+      "w": 114.09,
+      "h": 94.92,
+      "pivot": [
+       0,
+       0
+      ],
+      "tx": 0,
+      "ty": 0,
+      "rot": 0,
+      "sx": 1,
+      "sy": 1,
+      "shear": 0
+     }
+    ],
+    "hidden": false,
+    "active": "p9jowdoq"
+   }
+  }
+ }
 }

@@ -377,6 +377,7 @@ namespace ABH.Services.Logic
 			AddOnAddAction(InventoryItemType.Points.ToString().ToLower(), OnAddAnything);
 			AddOnAddAction(InventoryItemType.CollectionComponent.ToString().ToLower(), OnAddCollectionComponentItem);
 			AddOnAddAction(InventoryItemType.Trophy.ToString().ToLower(), OnAddAnything);
+			AddOnAddAction(InventoryItemType.Trinket.ToString().ToLower(), OnAddAnything);
 			AddOnAddAction(InventoryItemType.Skin.ToString().ToLower(), OnAddSkinItem);
 			AddOnAddAction("OnEachAdd", OnEachAdd);
 		}
@@ -1346,6 +1347,7 @@ namespace ABH.Services.Logic
 			AddOnRemoveAction(InventoryItemType.Resources.ToString().ToLower(), OnRemoveResources);
 			AddOnRemoveAction(InventoryItemType.Story.ToString().ToLower(), OnRemoveResources);
 			AddOnRemoveAction(InventoryItemType.Trophy.ToString().ToLower(), OnRemoveResources);
+			AddOnRemoveAction(InventoryItemType.Trinket.ToString().ToLower(), OnRemoveResources);
 			AddOnRemoveAction(InventoryItemType.Premium.ToString().ToLower(), OnRemoveResources);
 			AddOnRemoveAction(InventoryItemType.OffHandEquipment.ToString().ToLower(), OnRemoveEquipment);
 			AddOnRemoveAction(InventoryItemType.MainHandEquipment.ToString().ToLower(), OnRemoveEquipment);

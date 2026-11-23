@@ -2448,6 +2448,25 @@ function syncTongues() {
   }
   for (let i = used; i < tongues.length; i++) tongues[i].hidden = true;
 }
+// The tongues move with the abilities as they scroll, in the same frame: the browser scrolls the panel on its own,
+// ahead of the page, which left them a frame behind. So the wheel scrolls the panel here and places them at once, and
+// any other scrolling (the scrollbar, keys) places them as soon as it happens.
+{
+  const tab = $('tab-abilities');
+  tab.addEventListener('scroll', () => syncTongues(), { passive: true });
+  tab.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.defaultPrevented || !e.deltaY || S.mode === 'projectile') return;
+    // something inside that can still scroll that way (the Turn Plan, a list) takes it first
+    for (let el = e.target; el && el !== tab; el = el.parentElement) {
+      if (el.scrollHeight <= el.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+      if (e.deltaY > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return;
+    }
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? tab.clientHeight : 1;
+    const before = tab.scrollTop;
+    tab.scrollTop = before + e.deltaY * k;
+    if (tab.scrollTop !== before) { e.preventDefault(); syncTongues(); }
+  }, { passive: false });
+}
 function tick(real) {
   const scale = timeScale(real);
   const now = vnow(real);
@@ -3903,7 +3922,7 @@ function effectsSection(a) {
         h('label', {}, 'Turns with', sel(turnOptions(), e.turnWith === 'bone' ? 'bone:' + (e.bone || '') : (e.turnWith || 'anchor'), 'What it turns with',
           v => edit(l => { if (v.startsWith('bone:')) { l[i].turnWith = 'bone'; l[i].bone = v.slice(5); } else { l[i].turnWith = v; delete l[i].bone; } })))]),
       h('button', { class: 'iconBtn', title: 'Copy this effect (paste it into any ability)', 'aria-label': 'Copy effect', onclick: () => setFxClip([e]) }, '⧉'),
-      h('button', { class: 'iconBtn', title: 'Remove this effect', 'aria-label': 'Remove effect', onclick: () => { S.fxPlace = null; edit(l => l.splice(i, 1)); } }, '✕')),
+      h('button', { class: 'deleteBtn', title: 'Remove this effect', 'aria-label': 'Delete effect', onclick: () => { S.fxPlace = null; edit(l => l.splice(i, 1)); } }, 'Delete ✕')),
     fxExtraFields(e, i, edit)));
   const own = !!a.effects;
   const usual = S.allFx ? (S.allFx.skills[a.nameId || a.source || ''] || S.allFx.assets[abilityAsset(a)] || []) : loadAbilityFx(a).list;
@@ -5123,7 +5142,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (t.matches && t.matches('input, textarea, select')) return;
-  if (e.code === 'Space') { e.preventDefault(); $('playBtn').click(); }
+  if (e.code === 'Space') { e.preventDefault(); (S.mode === 'projectile' && !$('tab-pphysics').hidden ? $('firePause') : $('playBtn')).click(); }
   const s = activeLayer(S.selected);
   if (!s) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { removeLayer(S.selected, s); return; }

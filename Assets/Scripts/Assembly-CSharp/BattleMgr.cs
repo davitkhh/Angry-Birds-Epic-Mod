@@ -81,6 +81,11 @@ public class BattleMgr : BattleMgrBase
 	
 	public void Update()
 	{
+		if (m_isInitialized)
+		{
+			ABH.GameDatas.Battle.Skills.ClockworkPlanner.Tick(this);
+			ABH.GameDatas.Battle.Skills.DictateAllyMove.Tick(this);
+		}
 		if (m_wp8_battlePaused)
 		{
 			m_wp8_battlePaused = false;
@@ -1493,6 +1498,8 @@ public class BattleMgr : BattleMgrBase
 			else
 			{
 				yield return StartCoroutine(combatant.CombatantView.DoTurn(base.Model.m_CurrentTurn));
+				// Clockwork: the next move is planned (and its cog shown) as soon as this one is done.
+				ABH.GameDatas.Battle.Skills.ClockworkPlanner.OnTurnDone(base.Model, combatant);
 				var j = base.Model.m_CombatantsByInitiative.Count - 1;
 				while (j >= 0 && base.Model.m_CombatantsByInitiative.Count > j)
 				{

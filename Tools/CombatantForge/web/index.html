@@ -23,6 +23,7 @@
       <button id="exportBtn" role="menuitem" title="Save this combatant and its art as a .forge file">Export</button>
       <button id="duplicateBtn" role="menuitem" title="Make a new combatant that starts as a copy of this game combatant" hidden>Duplicate</button>
       <button id="variantBtn" role="menuitem" title="Add a variant of this game combatant (like its bird3 or boss)" hidden>Add variant…</button>
+      <button id="projVariantBtn" role="menuitem" class="projOnly" title="A new projectile that follows this one, changing only what you change in it">Make variant</button>
       <button id="deleteBtn" role="menuitem" class="danger">Delete…</button>
     </div>
   </div>
@@ -74,7 +75,12 @@
       <span id="frameLabel" class="mono dim combatOnly"></span>
       <span class="projOnly row" id="projTools">
         <button id="fireBtn" class="primary" title="Fire the projectile from the launcher at the targets (Physics tab)">Fire</button>
-        <label class="check"><input type="checkbox" id="fireLoop" checked> Keep firing</label>
+        <button id="firePause" class="iconBtn playIcon" title="Pause the shot (Space)" aria-label="Pause the shot"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="0.6" fill="currentColor"/><rect x="8.5" y="2" width="3" height="10" rx="0.6" fill="currentColor"/></svg></button>
+        <label title="When it fires by itself">Firing <select id="fireMode">
+          <option value="loop">Keep firing</option>
+          <option value="change">When something changes</option>
+          <option value="manual">Only with Fire</option>
+        </select></label>
         <span class="dim" id="projHint">Drag the launcher and the targets to aim</span>
       </span>
     </div>
@@ -106,6 +112,7 @@
       <span id="variantLabel" class="grow"></span>
       <button id="variantNext" class="iconBtn" aria-label="Next variant">▶</button>
     </div>
+    <div id="projUsedIn" class="projOnly usedIn"></div>
     <div class="tabs" id="sideNav">
       <button data-tab="slots" class="on">Slots</button>
       <button data-tab="abilities" class="combatOnly">Abilities</button>

@@ -143,13 +143,16 @@ def parse_atlas(guid):
 
 
 def _image(path):
+    # by path and when it was written: an atlas the Forge rewrites (an update repacks it) is read again, never cut with
+    # the new sprite rects out of the old picture (that blanked half of a pig's gear after two updates in a row)
+    key = (path, os.path.getmtime(path))
     with _lock:
-        im = _images.get(path)
+        im = _images.get(key)
         if im is None:
             im = Image.open(path).convert('RGBA')
             if len(_images) > 40:
                 _images.clear()
-            _images[path] = im
+            _images[key] = im
         return im
 
 

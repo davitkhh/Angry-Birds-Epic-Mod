@@ -351,6 +351,10 @@ public static class HealthPreviewCalculator
 			{
 				continue;
 			}
+			if (ABH.Services.Logic.BattleService.IsChiliDrainHealBlockedAtFullHealth(p, source))
+			{
+				continue;
+			}
 			var percent = p.PerkValue + PerkEffectSum(source, EffectTriggerType.OnApplyPerk, BattleEffectType.ModifyHocusPokus);
 			var healChance = Mathf.Clamp01(p.ProbablityInPercent / 100f) * chance;
 			// Foolish Wand: the same proc also empties the attacker's chili by PerkValue2 per hit
@@ -620,6 +624,9 @@ public static class HealthPreviewCalculator
 					break;
 				case BattleEffectType.ReduceDamageReceived:
 					param = Math.Max(param - v0 / 100f, 0f);
+					break;
+				case BattleEffectType.ReduceDamagePerBlessing:
+					param = Math.Max(param - BattleService.CountBlessings(target) * v0 / 100f, 0f);
 					break;
 				case BattleEffectType.ChanceToReduceDamage:
 					if (effect.Values.Count > 1 && param > 0f)

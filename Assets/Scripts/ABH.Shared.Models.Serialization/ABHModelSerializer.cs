@@ -3169,6 +3169,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -3375,6 +3378,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num5);
@@ -8324,6 +8330,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -8575,6 +8584,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -9001,6 +9013,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -9148,6 +9163,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -9350,6 +9368,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -9541,6 +9562,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -17638,6 +17662,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -17752,6 +17779,9 @@ public sealed class ABHModelSerializer : TypeModel
       case InventoryItemType.Skin:
         ProtoWriter.WriteInt32(23, _param1);
         break;
+      case InventoryItemType.Trinket:
+        ProtoWriter.WriteInt32(24, _param1);
+        break;
       default:
         ProtoWriter.ThrowEnumException(_param1, (object) enumValue1);
         break;
@@ -17863,6 +17893,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -18019,6 +18052,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num4);
@@ -19530,6 +19566,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -19663,6 +19702,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -19826,6 +19868,9 @@ public sealed class ABHModelSerializer : TypeModel
           break;
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
+          break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
           break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
@@ -20004,6 +20049,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -20271,6 +20319,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -20533,6 +20584,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -20995,6 +21049,9 @@ public sealed class ABHModelSerializer : TypeModel
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
           break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -21148,6 +21205,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -21354,6 +21414,9 @@ public sealed class ABHModelSerializer : TypeModel
           break;
         case InventoryItemType.Skin:
           ProtoWriter.WriteInt32(23, _param1);
+          break;
+        case InventoryItemType.Trinket:
+          ProtoWriter.WriteInt32(24, _param1);
           break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
@@ -21644,6 +21707,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 23:
               inventoryItemType = InventoryItemType.Skin;
+              break;
+            case 24:
+              inventoryItemType = InventoryItemType.Trinket;
               break;
             default:
               _param1.ThrowEnumException(typeof (InventoryItemType), num2);
@@ -38515,6 +38581,9 @@ public sealed class ABHModelSerializer : TypeModel
       case InventoryItemType.Skin:
         ProtoWriter.WriteInt32(23, _param1);
         break;
+      case InventoryItemType.Trinket:
+        ProtoWriter.WriteInt32(24, _param1);
+        break;
       default:
         ProtoWriter.ThrowEnumException(_param1, (object) _param0);
         break;
@@ -38598,6 +38667,9 @@ public sealed class ABHModelSerializer : TypeModel
         break;
       case 23:
         inventoryItemType = InventoryItemType.Skin;
+        break;
+      case 24:
+        inventoryItemType = InventoryItemType.Trinket;
         break;
       default:
         _param1.ThrowEnumException(typeof (InventoryItemType), num);

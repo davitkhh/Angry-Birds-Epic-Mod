@@ -153,7 +153,8 @@
      "onHitPrefix": "",
      "raw": {}
     }
-   ]
+   ],
+   "nameId": "pig_attack_forge_pig_minion_sportsman_a__e0_battering_volley"
   },
   {
    "uid": "a1_ca915",
@@ -161,7 +162,7 @@
    "type": "Attack",
    "source": "pig_attack_forge_pig_minion_sportsman_a__e0_serve",
    "name": "Serve",
-   "desc": "Deals [ff0000]{value_1}[-] damage, empties the rage chili by [ff0000]{value_3}%[-], and bounces to other targets up to [ff0000]{value_7}[-] times. Every bounce loses [ff0000]{value_5}%[-] damage.",
+   "desc": "Deals [ff0000]{value_1}[-] damage, empties the rage chili by [ff0000]{value_3}%[-], and bounces  up to [ff0000]{value_7}[-] other targets. Every bounce loses [ff0000]{value_5}%[-] damage.",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "AttackCurse",
@@ -188,6 +189,9 @@
     "{value_5}": {
      "expr": "((p(\"chain_reduction\")))"
     },
+    "{value_6}": {
+     "expr": "(((p(\"damage_in_percent\")) / 100) * A * (100 - (p(\"chain_reduction\"))) / 100)"
+    },
     "{value_4}": {
      "expr": "(p(\"attack_count\"))"
     },
@@ -213,7 +217,8 @@
      "onHit": false,
      "onHitPrefix": ""
     }
-   ]
+   ],
+   "nameId": "pig_attack_forge_pig_minion_sportsman_a__e0_serve"
   },
   {
    "uid": "a2_0f99c",
@@ -263,18 +268,18 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_sportsman_a",
-  "fingerprint": "88bf2be83da80184e4eca74edc310b0b59d0eae7",
+  "fingerprint": "6a063298b878a0fddd1629f9cefc3a56b20898fd",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 50,
+    "Percentage": 50.0,
     "ComboChain": [
      "pig_attack_forge_pig_minion_sportsman_a__e0_battering_volley"
     ]
    },
    {
-    "Percentage": 50,
+    "Percentage": 50.0,
     "ComboChain": [
      "pig_attack_forge_pig_minion_sportsman_a__e0_serve"
     ]
@@ -417,7 +422,45 @@
      },
      "template": "AttackWithIncreaseDamageReceived",
      "duration": 3,
-     "design": ""
+     "design": "",
+     "effects": [
+      {
+       "raw": {},
+       "timing": "Impact",
+       "delay": 0.5,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_Generic_Aura_Curse",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": ""
+      },
+      {
+       "raw": {
+        "Type": 1
+       },
+       "timing": "Affected",
+       "delay": 0.5,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_Curse_LowerDefense",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": ""
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SkillFX_Hit_Impact_Top",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {}
+      }
+     ],
+     "nameId": "pig_attack_forge_pig_minion_sportsman_a__e0_battering_volley"
     },
     {
      "uid": "a1_ca915",
@@ -425,7 +468,7 @@
      "type": "Attack",
      "source": "pig_attack_forge_pig_minion_sportsman_a__e0_serve",
      "name": "Serve",
-     "desc": "Deals [ff0000]{value_1}[-] damage, empties the rage chili by [ff0000]{value_3}%[-], and bounces to other targets up to [ff0000]{value_7}[-] times. Every bounce loses [ff0000]{value_5}%[-] damage.",
+     "desc": "Deals [ff0000]{value_1}[-] damage, empties the rage chili by [ff0000]{value_3}%[-], and bounces  up to [ff0000]{value_7}[-] other targets. Every bounce loses [ff0000]{value_5}%[-] damage.",
      "color": "E55B5B",
      "atlas": "Skills_Pigs_01",
      "icon": "AttackCurse",
@@ -452,6 +495,9 @@
       "{value_5}": {
        "expr": "((p(\"chain_reduction\")))"
       },
+      "{value_6}": {
+       "expr": "(((p(\"damage_in_percent\")) / 100) * A * (100 - (p(\"chain_reduction\"))) / 100)"
+      },
       "{value_4}": {
        "expr": "(p(\"attack_count\"))"
       },
@@ -464,7 +510,21 @@
      },
      "template": "AttackWithChainSkill",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "effects": [
+      {
+       "raw": {},
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SkillFX_Hit_Tickle",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": ""
+      }
+     ],
+     "nameId": "pig_attack_forge_pig_minion_sportsman_a__e0_serve"
     },
     {
      "uid": "a2_0f99c",
@@ -492,5 +552,5 @@
    ]
   }
  },
- "publishedAt": "2026-11-13 01:17"
+ "publishedAt": "2026-11-21 13:07"
 }

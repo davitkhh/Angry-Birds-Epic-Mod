@@ -49,6 +49,16 @@ namespace ABH.GameDatas.Battle.Skills
 				m_Source.CombatantView.targetSheltered = null;
 				yield break;
 			}
+			yield return source.CombatantView.m_BattleMgr.StartCoroutine(SummonWave(battle, source, false));
+		}
+
+		// The summon itself, without the charge. StrongestWaveSkill runs it straight away on every pirate captain
+		// (strongest = the table of the longest charge that has one, whatever was rolled); the captain's own charge, if
+		// any, is left alone.
+		public IEnumerator SummonWave(BattleGameData battle, ICombatant source, bool strongest)
+		{
+			m_Source = source;
+			m_Targets = new List<ICombatant>();
 			SpawnVisualEffects(VisualEffectSpawnTiming.Start, m_VisualEffectSetting);
 			yield return new WaitForSeconds(source.CombatantView.PlaySupportAnimation());
 			var waveBalancing = DIContainerBalancing.Service.GetBalancingData<BattleParticipantTableBalancingData>(m_TableKey);
@@ -56,6 +66,17 @@ namespace ABH.GameDatas.Battle.Skills
 			// charge as rolled when table_by_queued_charge is 1, otherwise what it took after being shortened/delayed.
 			var chargeTurns = m_TableByQueuedCharge ? QueuedChargeDuration : FiredChargeDuration;
 			BattleParticipantTableBalancingData chargeTable;
+			if (strongest && m_ChargeMin > 0f)
+			{
+				for (var turns = Mathf.Max((int)m_ChargeTurns, (int)m_ChargeMin); turns >= 1; turns--)
+				{
+					if (DIContainerBalancing.Service.TryGetBalancingData<BattleParticipantTableBalancingData>(m_TableKey + "_charge" + turns, out chargeTable))
+					{
+						chargeTurns = turns;
+						break;
+					}
+				}
+			}
 			if (m_ChargeMin > 0f && DIContainerBalancing.Service.TryGetBalancingData<BattleParticipantTableBalancingData>(m_TableKey + "_charge" + chargeTurns, out chargeTable))
 			{
 				waveBalancing = chargeTable;

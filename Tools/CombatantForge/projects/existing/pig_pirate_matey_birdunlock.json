@@ -1,0 +1,179 @@
+{
+ "kind": "existing",
+ "id": "pig_pirate_matey_birdunlock",
+ "name": "Matey",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "03d66405acdb9b940b9c794b5691985a:MainHand_Matey",
+     "name": "MainHand_Matey",
+     "item": "MainHand_Matey",
+     "w": 145,
+     "h": 70,
+     "pivot": [
+      -0.40714288,
+      -0.1116173
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_0dc54",
+   "origin": "pig_attack_pirate_matey",
+   "type": "Attack",
+   "source": "pig_attack_pirate_matey",
+   "name": "Punch",
+   "desc": "Deals [ff0000]{value_1}[-] damage.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 90
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"charge\")"
+    }
+   },
+   "template": "SimpleAttackSkill",
+   "duration": 0,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 2,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 5,
+  "attack": 2,
+  "sizeType": "Medium",
+  "sizeScale": 0.8,
+  "strength": 2,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {}
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_pirate_matey_birdunlock",
+  "fingerprint": "f6b3a7d9e89170f1d05ba65dac9a176509983bdb",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_attack_pirate_matey"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Matey",
+   "rig": "PigPirate",
+   "variant": "",
+   "slots": {
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "03d66405acdb9b940b9c794b5691985a:MainHand_Matey",
+       "name": "MainHand_Matey",
+       "item": "MainHand_Matey",
+       "w": 145,
+       "h": 70,
+       "pivot": [
+        -0.40714288,
+        -0.1116173
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 2,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 5,
+    "attack": 2,
+    "sizeType": "Medium",
+    "sizeScale": 0.8,
+    "strength": 2,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {}
+   },
+   "abilities": [
+    {
+     "uid": "a0_0dc54",
+     "origin": "pig_attack_pirate_matey",
+     "type": "Attack",
+     "source": "pig_attack_pirate_matey",
+     "name": "Punch",
+     "desc": "Deals [ff0000]{value_1}[-] damage.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 90
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_3}": {
+       "expr": "p(\"charge\")"
+      }
+     },
+     "template": "SimpleAttackSkill",
+     "duration": 0,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

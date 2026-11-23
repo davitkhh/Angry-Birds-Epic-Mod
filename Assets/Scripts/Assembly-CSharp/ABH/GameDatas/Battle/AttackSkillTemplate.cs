@@ -108,6 +108,11 @@ namespace ABH.GameDatas.Battle
 			{
 				return false;
 			}
+			// at full health it doesn't proc, and doesn't use up the attack's shared roll either
+			if (ABH.Services.Logic.BattleService.IsChiliDrainHealBlockedAtFullHealth(perk, source))
+			{
+				return false;
+			}
 			var triggered = DIContainerLogic.GetBattleService().ApplyDelayedPerk(perk, source, target, battle, ref effectedParam, shared && m_CalmingWavesRoll == true);
 			if (shared && m_CalmingWavesRoll == null)
 			{
@@ -220,10 +225,16 @@ namespace ABH.GameDatas.Battle
 					{
 						modifier += extra;
 					}
-					hit = ctx.AddHit(skillTarget, ctx.Source.ModifiedAttack * (modifier / 100f), hits, m_ApplyPerks, GetPreviewTargetChance(ctx, skillTarget, targets));
+					hit = ctx.AddHit(skillTarget, ctx.Source.ModifiedAttack * (modifier / 100f) * GetPreviewDamageMultiplier(ctx, skillTarget), hits, m_ApplyPerks, GetPreviewTargetChance(ctx, skillTarget, targets));
 				}
 				PreviewAfterHit(ctx, skillTarget, hit, GetPreviewTargetChance(ctx, skillTarget, targets));
 			}
+		}
+
+		// Preview mirror of a subclass's ModificationsOnDamageCalculation for this target (1 = unchanged).
+		protected virtual float GetPreviewDamageMultiplier(HealthPreviewContext ctx, ICombatant target)
+		{
+			return 1f;
 		}
 
 		// Who DoAction would hit (before its per-skill target overrides, which subclasses mirror here).

@@ -40,7 +40,7 @@ def save_project(project):
     if project.get('kind') == 'existing':
         return existing.save(project)
     if project.get('kind') == 'projectile':
-        return projectiles.save(project)
+        return projectiles.save_project(project)
     os.makedirs(PROJECTS, exist_ok=True)
     tmp = project_path(project['id']) + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
@@ -171,11 +171,13 @@ class Handler(BaseHTTPRequestHandler):
             if what == 'projectiles_list':
                 return self.send(projectiles.listing())
             if what == 'projectile_project':
-                return self.send(projectiles.load(parts[2]))
+                return self.send(projectiles.resolved(projectiles.load(parts[2])))
             if what == 'projectile_uploaded':
                 return self.send(projectiles.from_uploaded(parts[2]))
             if what == 'projectile_from_game':
                 return self.send(projectiles.from_game(parts[2]))
+            if what == 'projectile_users':
+                return self.send(projectiles.users(parts[2]))
             if what == 'projectile_layers':
                 return self.send(projectiles.game_layers(parts[2]))
             if what == 'projectile_export':
@@ -271,6 +273,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'saved': saved, 'library': g.library()})
             if what == 'save':
                 renamed_from = body.pop('renamedFrom', None)
+                if body.get('kind') == 'projectile' and renamed_from and renamed_from != body.get('id'):
+                    # its variants follow it to its new id
+                    for v in projectiles.variants_of(renamed_from):
+                        v['variantOf'] = body['id']
+                        projectiles.save(v)
                 save_project(body)
                 if body.get('kind') == 'existing':
                     return self.send({'ok': True})
@@ -296,13 +303,29 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send({'job': start_job(work)})
                 return self.send({'trashed': trash_project(pid)})
             if what == 'projectile_duplicate':
+                body.pop('variantParent', None)
                 copy_ = projectiles.duplicate(body)
-                projectiles.save(copy_)
-                return self.send(copy_)
+                return self.send(projectiles.resolved(projectiles.save_project(copy_)))
+            if what == 'projectile_variant':
+                return self.send(projectiles.make_variant(projectiles.resolved(projectiles.load(body['id']))))
             if what == 'projectile_publish':
                 project = projectiles.load(body['id'])
-                return self.send({'name': projectiles.publish(project), 'project': project})
+                name = projectiles.publish(project)
+                # its variants already in the game get its changes too
+                also = []
+                todo, seen = [project['id']], set()
+                while todo:
+                    pid = todo.pop()
+                    if pid in seen:
+                        continue
+                    seen.add(pid)
+                    for v in projectiles.variants_of(pid):
+                        todo.append(v['id'])
+                        if v.get('published'):
+                            also.append(projectiles.publish(v))
+                return self.send({'name': name, 'project': project, 'variants': also})
             if what == 'projectile_delete':
+                projectiles.unlink_variants(body['id'])
                 return self.send({'trashed': projectiles.trash(body['id'])})
             if what == 'projectile_import':
                 project = projectiles.import_bytes(base64.b64decode(body['data'].split(',', 1)[-1]))

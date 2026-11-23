@@ -156,7 +156,13 @@ namespace ABH.GameDatas.Battle.Skills
 			}
 			var service = DIContainerLogic.GetBattleService();
 			var previousTarget = actor.AttackTarget;
-			if (!service.GetNextTarget(battle, actor, copy.Model, actor.CombatantFaction) && !service.GetRandomTarget(battle, actor, copy.Model, actor.CombatantFaction))
+			// A Clockwork actor attacks its cog's target (ClockworkPlanner), then plans its next move again.
+			var cogTarget = copy.Model.Balancing.TargetType == SkillTargetTypes.Attack ? ClockworkPlanner.RandomAttackTarget(battle, actor, battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction != actor.CombatantFaction && c.IsParticipating).ToList()) : null;
+			if (cogTarget != null)
+			{
+				actor.AttackTarget = cogTarget;
+			}
+			else if (!service.GetNextTarget(battle, actor, copy.Model, actor.CombatantFaction) && !service.GetRandomTarget(battle, actor, copy.Model, actor.CombatantFaction))
 			{
 				actor.AttackTarget = previousTarget;
 				yield break;
@@ -185,6 +191,10 @@ namespace ABH.GameDatas.Battle.Skills
 			finally
 			{
 				Ammo.OnSkillFinished(actor, move);
+				if (cogTarget != null)
+				{
+					ClockworkPlanner.RandomAttackDone(battle, actor);
+				}
 				if (boneAnimation != null)
 				{
 					boneAnimation.UnregisterUserTriggerDelegate(copy.BoneAnimationUserTrigger);

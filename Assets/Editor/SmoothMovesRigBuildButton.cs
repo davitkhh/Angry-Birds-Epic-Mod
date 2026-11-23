@@ -151,6 +151,17 @@ public static class SmoothMovesRigBuildButton
 		var high = candidates.Where(p => Path.GetFileNameWithoutExtension(p) == name)
 			.OrderByDescending(p => File.Exists(Path.Combine(Path.GetDirectoryName(p), name + "_low.prefab")))
 			.ThenBy(p => p.Contains("/MyPrefabs/")).FirstOrDefault();
+		// Rigs outside the characters folder (the world map workshop, Prefab/WorkshopHotspot.prefab): the selected prefab
+		// itself, or for a selected data asset a same-named prefab anywhere in the project.
+		if (high == null)
+		{
+			high = path.EndsWith(".prefab") ? path.Replace("_low.prefab", ".prefab") : AssetDatabase.FindAssets(rig + " t:Prefab", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath)
+				.FirstOrDefault(p => Path.GetFileNameWithoutExtension(p) == name);
+			if (high != null && !File.Exists(high))
+			{
+				high = null;
+			}
+		}
 		var low = high == null ? null : Path.Combine(Path.GetDirectoryName(high), rig + "_low.prefab").Replace('\\', '/');
 		if (high != null)
 		{
@@ -162,7 +173,7 @@ public static class SmoothMovesRigBuildButton
 		}
 		if (prefabs.Count == 0)
 		{
-			problem = "No " + rig + ".prefab under " + PrefabRoot + ".";
+			problem = "No " + rig + ".prefab found in the project.";
 			return false;
 		}
 		data = selected.GetType().Name == "BoneAnimationData" ? selected : null;
