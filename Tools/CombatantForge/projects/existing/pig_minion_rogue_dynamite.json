@@ -74,16 +74,41 @@
      "sx": 1,
      "sy": 1,
      "shear": 0
+    },
+    {
+     "uid": "l749ub03",
+     "kind": "spark",
+     "src": "spark:icon",
+     "name": "Fuse spark",
+     "w": 120,
+     "h": 120,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "follow": "g1f9cdfc",
+     "tip": [
+      2.3,
+      66.5
+     ],
+     "scale": 0.42,
+     "hidden": true
     }
    ],
    "hidden": false,
-   "active": "g1f9cdfc"
+   "active": "l749ub03"
   }
  },
  "abilities": [
   {
    "uid": "a0_e0b7f",
-   "origin": "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey",
+   "origin": "forge_attack_rogue_dynamite_kablowey",
    "type": "Attack",
    "source": "pig_attack_minion_rogue_dynamite",
    "name": "Kablowey",
@@ -129,7 +154,8 @@
      "doNotMirror": false,
      "onHit": false,
      "onHitPrefix": "",
-     "raw": {}
+     "raw": {},
+     "randomTurn": true
     },
     {
      "timing": "Impact",
@@ -154,8 +180,8 @@
      "raw": {}
     }
    ],
-   "anim": "",
-   "nameId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey"
+   "anim": "Action_Attack_2",
+   "nameId": "forge_attack_rogue_dynamite_kablowey"
   },
   {
    "uid": "48ru1bfu",
@@ -167,7 +193,8 @@
    "atlas": "Skills_Pigs_01",
    "icon": "Sneer",
    "params": {
-    "laugh": 100
+    "laugh": 100,
+    "charge": 2
    },
    "values": {
     "{value_2}": {
@@ -180,11 +207,8 @@
    "template": "DoNothingSkill",
    "duration": 0,
    "design": "",
-   "paramEdits": {
-    "charge": 2
-   },
-   "nameId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer",
-   "origin": "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer"
+   "nameId": "forge_attack_rogue_dynamite_sneer",
+   "origin": "forge_attack_rogue_dynamite_sneer"
   }
  ],
  "weapon": {
@@ -211,20 +235,20 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_rogue_dynamite",
-  "fingerprint": "716968a6d33e61f748d1b04075b812165f92863d",
+  "fingerprint": "f7e0d502c4fbf50149305ad9c0bdb999a986d307",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 80.0,
+    "Percentage": 80,
     "ComboChain": [
-     "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey"
+     "forge_attack_rogue_dynamite_kablowey"
     ]
    },
    {
-    "Percentage": 20.0,
+    "Percentage": 20,
     "ComboChain": [
-     "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer"
+     "forge_attack_rogue_dynamite_sneer"
     ]
    }
   ],
@@ -332,7 +356,7 @@
    "abilities": [
     {
      "uid": "a0_e0b7f",
-     "origin": "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey",
+     "origin": "forge_attack_rogue_dynamite_kablowey",
      "type": "Attack",
      "source": "pig_attack_minion_rogue_dynamite",
      "name": "Kablowey",
@@ -404,7 +428,7 @@
       }
      ],
      "anim": "",
-     "nameId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey"
+     "nameId": "forge_attack_rogue_dynamite_kablowey"
     },
     {
      "uid": "48ru1bfu",
@@ -432,8 +456,8 @@
      "paramEdits": {
       "charge": 2
      },
-     "nameId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer",
-     "origin": "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer"
+     "nameId": "forge_attack_rogue_dynamite_sneer",
+     "origin": "forge_attack_rogue_dynamite_sneer"
     }
    ]
   }

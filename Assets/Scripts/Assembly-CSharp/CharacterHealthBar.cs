@@ -28,6 +28,23 @@ public class CharacterHealthBar : MonoBehaviour
 	[SerializeField]
 	private Transform m_SpacerParent;
 
+	// HealthBarStyle: the battle view this bar hangs under (null outside battle), the Minimized floor its lines were
+	// built on, and a line rebuild asked for while the bar was inactive
+	private CharacterControllerBattleGroundBase m_BattleView;
+
+	private int m_SpacerFloor = -1;
+
+	private bool m_SpacersPending;
+
+	private int m_SpacerBuild;
+
+	private int m_SpacerStyle = -1;
+
+	public int SpacerFloor
+	{
+		get { return m_SpacerFloor; }
+	}
+
 	// For the hover health preview (HealthBarPreview)
 	public UISprite CurrentBar
 	{
@@ -65,10 +82,48 @@ public class CharacterHealthBar : MonoBehaviour
 				m_BossLevel.text = DIContainerInfrastructure.GetCurrentPlayer().Data.WorldBoss.DeathCount.ToString();
 			}
 		}
-		if (m_SpacerPrefab != null)
+		m_BattleView = GetComponentInParent<CharacterControllerBattleGroundBase>();
+		if (m_BattleView != null && GetComponent<HealthBarHider>() == null)
 		{
-			StartCoroutine(SetHealthBarSpacer());
+			gameObject.AddComponent<HealthBarHider>();
 		}
+		RefreshSpacers();
+	}
+
+	// Rebuilds the chunk lines (the health bar style or the battle's weakest combatant changed).
+	public void RefreshSpacers()
+	{
+		if (m_SpacerPrefab == null || m_SpacerParent == null || m_Model == null)
+		{
+			return;
+		}
+		if (!gameObject.activeInHierarchy)
+		{
+			m_SpacersPending = true;
+			return;
+		}
+		m_SpacersPending = false;
+		StartCoroutine(SetHealthBarSpacer());
+	}
+
+	protected virtual void OnEnable()
+	{
+		HealthBarStyle.Changed += OnHealthBarStyleChanged;
+		// also catches a style picked in the pause menu while this bar was switched off
+		if (m_SpacersPending || (m_SpacerStyle >= 0 && m_SpacerStyle != (int)HealthBarStyle.Current))
+		{
+			RefreshSpacers();
+		}
+	}
+
+	protected virtual void OnDisable()
+	{
+		HealthBarStyle.Changed -= OnHealthBarStyleChanged;
+	}
+
+	private void OnHealthBarStyleChanged()
+	{
+		RefreshSpacers();
 	}
 
 	public void RefreshInitative()
@@ -203,12 +258,32 @@ public class CharacterHealthBar : MonoBehaviour
 
 	private IEnumerator SetHealthBarSpacer()
 	{
+		var build = ++m_SpacerBuild;
 		foreach (Transform spacer in m_SpacerParent.transform)
 		{
 			Object.Destroy(spacer.gameObject);
 		}
 		yield return new WaitForEndOfFrame();
-		var amountOfSpacers = GetSpacerAmount();
+		if (build != m_SpacerBuild)
+		{
+			yield break; // a newer rebuild took over
+		}
+		int amountOfSpacers;
+		m_SpacerStyle = (int)HealthBarStyle.Current;
+		if (m_BattleView != null)
+		{
+			amountOfSpacers = HealthBarStyle.SpacerAmount(m_BattleView, m_Model.ModifiedHealth, out var floor);
+			var floorChanged = floor != m_SpacerFloor;
+			m_SpacerFloor = floor;
+			if (floorChanged)
+			{
+				HealthBarStyle.RebalanceOthers(m_BattleView, this, floor);
+			}
+		}
+		else
+		{
+			amountOfSpacers = ClassicSpacerAmount(m_Model.ModifiedHealth);
+		}
 		if (amountOfSpacers != 0)
 		{
 			for (var i = 1; i <= amountOfSpacers; i++)
@@ -223,9 +298,10 @@ public class CharacterHealthBar : MonoBehaviour
 		}
 	}
 
-	private int GetSpacerAmount()
+	// The original chunk lines: none up to HPChunksLowest max HP, one more per HPChunkSteps multiple, MaxHPChunks past
+	// HPChunksHighest.
+	public static int ClassicSpacerAmount(float modifiedHealth)
 	{
-		var modifiedHealth = m_Model.ModifiedHealth;
 		var balancingData = DIContainerBalancing.GameConstantsBalancingDataProvider;
 		var maxHPChunks = balancingData.MaxHPChunks;
 		var hPChunkSteps = balancingData.HPChunkSteps;

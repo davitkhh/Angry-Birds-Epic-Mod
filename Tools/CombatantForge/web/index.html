@@ -22,7 +22,7 @@
       <button id="importBtn" role="menuitem" title="Open a .forge file">Import</button>
       <button id="exportBtn" role="menuitem" title="Save this combatant and its art as a .forge file">Export</button>
       <button id="duplicateBtn" role="menuitem" title="Make a new combatant that starts as a copy of this game combatant" hidden>Duplicate</button>
-      <button id="variantBtn" role="menuitem" title="Add a variant of this game combatant (like its bird3 or boss)" hidden>Add variant…</button>
+      <button id="variantBtn" role="menuitem" title="Add a variant of this game combatant (like its boss)" hidden>Add variant…</button>
       <button id="projVariantBtn" role="menuitem" class="projOnly" title="A new projectile that follows this one, changing only what you change in it">Make variant</button>
       <button id="deleteBtn" role="menuitem" class="danger">Delete…</button>
     </div>
@@ -58,7 +58,7 @@
       <span>Drop PNGs here or click. Name a back layer <code>x_Back.png</code>.</span>
       <div class="row">
         <select id="uploadSide"><option value="pig">Pigs</option><option value="bird">Birds</option></select>
-        <select id="uploadCat"><option>Headgear</option><option>MainHand</option><option>OffHand</option><option value="Feature">Feature</option></select>
+        <select id="uploadCat"><option>Headgear</option><option>MainHand</option><option>OffHand</option><option value="Feature">Feature</option><option value="ProjectileSprite">Projectile sprite</option></select>
       </div>
       <input id="fileInput" type="file" accept="image/png" multiple hidden>
     </div>
@@ -73,12 +73,13 @@
       <button id="playBtn" class="combatOnly" title="Play or pause (Space)">Pause</button>
       <input id="scrub" class="combatOnly" type="range" min="0" max="1000" value="0" aria-label="Animation position">
       <span id="frameLabel" class="mono dim combatOnly"></span>
+      <span id="abilityPlays" class="row combatOnly" hidden></span>
       <span class="projOnly row" id="projTools">
         <button id="fireBtn" class="primary" title="Fire the projectile from the launcher at the targets (Physics tab)">Fire</button>
         <button id="firePause" class="iconBtn playIcon" title="Pause the shot (Space)" aria-label="Pause the shot"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="0.6" fill="currentColor"/><rect x="8.5" y="2" width="3" height="10" rx="0.6" fill="currentColor"/></svg></button>
         <label title="When it fires by itself">Firing <select id="fireMode">
           <option value="loop">Keep firing</option>
-          <option value="change">When something changes</option>
+          <option value="change" selected>When something changes</option>
           <option value="manual">Only with Fire</option>
         </select></label>
         <span class="dim" id="projHint">Drag the launcher and the targets to aim</span>
@@ -86,7 +87,7 @@
     </div>
     <div class="toolbar sub">
       <label>Speed <select id="speedSelect"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
-      <label class="check"><input type="checkbox" id="loopCheck" checked> Loop</label>
+      <label class="check"><input type="checkbox" id="loopCheck"> Loop</label>
       <label class="check combatOnly"><input type="checkbox" id="showGear" checked> Show equipment</label>
       <label class="check combatOnly"><input type="checkbox" id="showFeatures" checked> Show swapped features</label>
       <label class="check combatOnly"><input type="checkbox" id="showSlots"> Slot labels</label>

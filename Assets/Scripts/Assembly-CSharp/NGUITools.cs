@@ -98,7 +98,7 @@ static public class NGUITools
 
 		mLastClip = clip;
 		mLastTimestamp = time;
-		volume *= soundVolume;
+		volume *= soundVolume * AudioVolume.Get(AudioVolume.SoundChannel); // the game's sound volume setting
 
 		if (clip != null && volume > 0.01f)
 		{

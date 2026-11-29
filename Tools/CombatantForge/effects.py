@@ -66,7 +66,7 @@ def extras(raw):
             out['after'] = {k: data[k] for k in ('duration', 'interval', 'life', 'opacity', 'tint', 'behind', 'spread', 'driftX', 'driftY', 'grow') if k in data}
         elif 'text' in data:
             out['text'] = {k: data[k] for k in ('text', 'color', 'outline', 'size', 'rotation', 'arc') if k in data}
-        for k in ('turn', 'turnWith', 'bone', 'offsetX', 'offsetY', 'attach', 'attachX', 'attachY'):
+        for k in ('turn', 'randomTurn', 'turnMin', 'turnMax', 'randomScale', 'scaleMin', 'scaleMax', 'turnWith', 'bone', 'offsetX', 'offsetY', 'attach', 'attachX', 'attachY'):
             if k in data:
                 out[k] = data[k]
         if data.get('word'):

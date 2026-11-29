@@ -1,0 +1,13 @@
+{
+  "_readme": "Battle music themes. Each theme's names are built from its Suffix with the patterns below ({Suffix} is replaced). Key is permanent: never change it, it is how a renamed theme is found again. Change a Suffix (or a pattern) and save: Unity renames the song file, the Root.unity audio asset + sound cue, and every balancing reference (e.g. battle SoundAssetId), then re-encodes. To add a theme, drop <Folder>/<FilePattern>.ogg and add a row. Manual run: Tools > Battle Themes > Apply Sheet.",
+  "Folder": "Assets/Resources/Sound/Music",
+  "FilePattern": "Battle{Suffix}",
+  "AssetPattern": "Battle{Suffix}",
+  "CuePattern": "Music_Combat_{Suffix}",
+  "TemplateCue": "Music_Combat_Special",
+  "Themes": [
+    { "Key": "super", "Suffix": "Secret" },
+    { "Key": "extra", "Suffix": "Extra" },
+    { "Key": "jungle", "Suffix": "Jungle" }
+  ]
+}

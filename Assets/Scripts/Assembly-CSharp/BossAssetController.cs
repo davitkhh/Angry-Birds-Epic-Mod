@@ -46,13 +46,13 @@ public class BossAssetController : CharacterAssetController
 	public override void PlayAttackAnim(bool useOffhand)
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Action_Attack_1"));
+		Invoke("PlayIdle", PlayClip("Action_Attack_1"));
 	}
 
 	public void PlayPassiveAnim()
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Action_Passive_1"));
+		Invoke("PlayIdle", PlayClip("Action_Passive_1"));
 	}
 
 	private void PlayIdle()
@@ -74,7 +74,7 @@ public class BossAssetController : CharacterAssetController
 		{
 			m_playingDefeat = true;
 			CancelInvoke("PlayIdle");
-			base.gameObject.StopAnimationOrAnimatorState(new List<string> { "Idle", "Hit" }, this);
+			StopClips(new List<string> { "Idle", "Hit" });
 			PlayAnimation("Defeated");
 			SpawnBossReviveTimer();
 		}
@@ -86,7 +86,7 @@ public class BossAssetController : CharacterAssetController
 		{
 			m_playingCustom = true;
 			CancelInvoke("PlayIdle");
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Hit"));
+			Invoke("PlayIdle", PlayClip("Hit"));
 		}
 	}
 
@@ -95,45 +95,45 @@ public class BossAssetController : CharacterAssetController
 		if (!m_playingDefeat)
 		{
 			CancelInvoke("PlayIdle");
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Affected"));
+			Invoke("PlayIdle", PlayClip("Affected"));
 		}
 	}
 
 	public override void PlaySupportAnim()
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Action_Support_1"));
+		Invoke("PlayIdle", PlayClip("Action_Support_1"));
 	}
 
 	public override void PlayMournAnim()
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Mourn"));
+		Invoke("PlayIdle", PlayClip("Mourn"));
 	}
 
 	public override void PlayCheerAnim()
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Cheer"));
+		Invoke("PlayIdle", PlayClip("Cheer"));
 	}
 
 	public void PlayMoveAnim()
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Move_Once"));
+		Invoke("PlayIdle", PlayClip("Move_Once"));
 	}
 
 	public override void PlayAffectedAnimQueued(string returnAnimation = "Idle")
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayAffectedAnim", base.gameObject.GetAnimationOrAnimatorStateLength("Hit"));
+		Invoke("PlayAffectedAnim", ClipLength("Hit"));
 	}
 
 	public void PlayCustomReactionAnimation()
 	{
 		if (!m_playingDefeat && !m_playingCustom)
 		{
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Reaction"));
+			Invoke("PlayIdle", PlayClip("Reaction"));
 		}
 	}
 
@@ -227,7 +227,7 @@ public class BossAssetController : CharacterAssetController
 	internal void SetDefeatState()
 	{
 		CancelInvoke("PlayIdle");
-		base.gameObject.StopAnimationOrAnimatorState(new List<string> { "Idle", "Hit" }, this);
+		StopClips(new List<string> { "Idle", "Hit" });
 		PlayAnimation("SetDefeated");
 		SpawnBossReviveTimer();
 	}

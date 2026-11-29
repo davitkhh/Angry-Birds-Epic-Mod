@@ -11,6 +11,9 @@ namespace ABH.GameDatas.Battle.Skills
 	// Shelters random allies, but only on every Nth attack against each of them: the shelterer takes the
 	// first hit, lets the next (hit_interval - 1) hits through, then takes one again. The counting lives in
 	// the Sheltered handler in BattleService (4-value Sheltered effect).
+	// Optional counter_damage (% of the ally's damage): when the shelterer takes a hit for an ally, that ally
+	// counters the attacker with its first skill (5th Sheltered value).
+	// Optional counter_all (> 0): every ally protected by this cast counters instead of only the one hit (6th value).
 	public class ProtectAllyEveryNthHitSkill : SkillBattleDataBase
 	{
 		private int m_BuffDuration;
@@ -19,11 +22,17 @@ namespace ABH.GameDatas.Battle.Skills
 
 		private float m_HitInterval = 2f;
 
+		private float m_CounterDamage;
+
+		private float m_CounterAll;
+
 		public override void Init(SkillGameData model)
 		{
 			base.Init(model);
 			base.Model.SkillParameters.TryGetValue("amount_of_targets", out m_AmountOfAllies);
 			base.Model.SkillParameters.TryGetValue("hit_interval", out m_HitInterval);
+			base.Model.SkillParameters.TryGetValue("counter_damage", out m_CounterDamage);
+			base.Model.SkillParameters.TryGetValue("counter_all", out m_CounterAll);
 			if (m_AmountOfAllies < 1f)
 			{
 				m_AmountOfAllies = 1f;
@@ -52,8 +61,16 @@ namespace ABH.GameDatas.Battle.Skills
 			}
 			foreach (var protectTarget in m_Targets)
 			{
-				// [unused, chance to protect, hit interval, hits left to skip]
+				// [unused, chance to protect, hit interval, hits left to skip, (ally counter damage %), (all protected counter)]
 				var valueList = new List<float> { 0f, 100f, m_HitInterval, 0f };
+				if (m_CounterDamage > 0f)
+				{
+					valueList.Add(m_CounterDamage);
+					if (m_CounterAll > 0f)
+					{
+						valueList.Add(1f);
+					}
+				}
 				var effect = new BattleEffectGameData(source, protectTarget, new List<BattleEffect>
 				{
 					new BattleEffect
@@ -78,6 +95,7 @@ namespace ABH.GameDatas.Battle.Skills
 			dictionary.Add("{value_1}", string.Empty + m_HitInterval);
 			dictionary.Add("{value_2}", string.Empty + m_BuffDuration);
 			dictionary.Add("{value_3}", string.Empty + m_AmountOfAllies);
+			dictionary.Add("{value_4}", string.Empty + m_CounterDamage);
 			return DIContainerInfrastructure.GetLocaService().GetSkillDescriptions(base.Model.SkillDescription, dictionary);
 		}
 

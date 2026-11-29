@@ -17,8 +17,8 @@
   const refire = (now = performance.now()) => { P.t0 = now; P.seed = Math.floor(Math.random() * 100000); P.fired = true; setPaused(false); };
   // Firing mode: keep firing, fire again whenever something changes (or the tab opens), or only with the Fire button.
   const fireMode = () => $('fireMode').value;
-  try { const m = localStorage.getItem('forge.fireMode'); if (m) $('fireMode').value = m; } catch (e) { /* optional */ }
-  $('fireMode').addEventListener('change', () => { try { localStorage.setItem('forge.fireMode', fireMode()); } catch (e) { /* optional */ } });
+  try { const m = localStorage.getItem('forge.fireMode2'); if (m) $('fireMode').value = m; } catch (e) { /* optional */ }
+  $('fireMode').addEventListener('change', () => { try { localStorage.setItem('forge.fireMode2', fireMode()); } catch (e) { /* optional */ } });
   // A change, or opening the tab: the shot starts over, unless it only fires with the button.
   const autoFire = () => { if (fireMode() !== 'manual') { P.t0 = performance.now(); P.fired = true; } };
   const PAUSE_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="2" width="3" height="10" rx="0.6" fill="currentColor"/><rect x="8.5" y="2" width="3" height="10" rx="0.6" fill="currentColor"/></svg>';
@@ -61,6 +61,7 @@
     S.rig = projectileRig(S.project);
     if (!S.rig.slotByKey[S.selected]) S.selected = (S.project.components.find(c => c.type === 'body') || S.project.components[0] || {}).uid || null;
   }
+  window.rebuildProjectile = rebuild;  // pasting a slot's contents (app.js pasteSlot)
   const comp = uid => S.project.components.find(c => c.uid === uid);
 
   /* ---------------------------------------------------------------- opening, saving, switching sections */
@@ -77,7 +78,7 @@
     // An unsaved copy (from the game, an import) takes its id from its name until saved, like a new combatant.
     S.idTouched = saved;
     S.selected = (project.components.find(c => c.type === 'body') || project.components[0] || {}).uid || null;
-    S.clip = 0; S.time = 0;
+    S.clip = 0; S.time = 0; S.abilityClip = -1;
     $('nameInput').value = project.name || '';
     $('idInput').value = project.id || '';
     $('idInput').disabled = false;
@@ -122,7 +123,7 @@
     box.replaceChildren(h('b', {}, prefix + ' '), ...list.map(chip));
   }
   // Upload to game: the projectile goes to Resources/ForgeProjectiles (ForgeProjectiles.cs flies it), and combatant
-  // attacks can pick it from the library's Projectiles like the game's own.
+  // attacks can pick it from View existing → Projectiles like the game's own.
   function uploadLabel() {
     const up = !!S.project.published;
     $('uploadBtn').disabled = false;
@@ -143,10 +144,10 @@
       P.uploaded = Date.now();
       if (typeof projectileInfo !== 'undefined') projectileInfo.delete(result.name);
       S.projectiles = await api('/api/projectiles');
-      if (S.cat === 'Projectile') renderLibrary();
+      if (S.side === 'game' && S.gameFilter === 'projectiles') renderLibrary();
       $('saveState').textContent = `Saved · uploaded ${S.project.publishedAt}`;
       renderUsedIn(true);
-      toast(`Uploaded as ${result.name}${result.variants && result.variants.length ? ` (and its variant${result.variants.length > 1 ? 's' : ''} ${result.variants.join(', ')})` : ''}: combatant attacks can now fire it (library → Projectiles). Unity picks it up when it next refreshes.`);
+      toast(`Uploaded as ${result.name}${result.variants && result.variants.length ? ` (and its variant${result.variants.length > 1 ? 's' : ''} ${result.variants.join(', ')})` : ''}: combatant attacks can now fire it (View existing → Projectiles). Unity picks it up when it next refreshes.`);
     } catch (err) { toast(err.message); }
     uploadLabel();
   }, true);
@@ -178,6 +179,7 @@
       setTab('slots');
       await openProject(P.combatant || blankProject('MinionPig'));
     }
+    renderLibrary();  // the projectile cards have an Open button only in this section
   }
   document.querySelectorAll('#modeTabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
@@ -210,7 +212,8 @@
   });
   // While firing (Physics tab) the side-by-side edit layout is replaced by the shot.
   wrap('collectDraw', (orig, ...args) => {
-    if (isProj() && !$('tab-pphysics').hidden) { S.anchors = []; return []; }
+    // (add-ons are drawn on the shot's pieces then, not from the edit layout's lists)
+    if (isProj() && !$('tab-pphysics').hidden) { S.anchors = []; S.beamDraw = []; S.bellDraw = []; S.sparkDraw = []; return []; }
     return orig(...args);
   });
   wrap('fitView', (orig, ...args) => {
@@ -255,6 +258,7 @@
         h('div', {}, h('input', { value: c.name, 'aria-label': 'Component name', onclick: ev => ev.stopPropagation(), oninput: ev => { c.name = ev.target.value; touch(); renderPhysics(); } }),
           h('div', { class: 'kind' }, `${KINDS[c.type] || c.type} · ${slot.layers.length ? slot.layers.length + ' layer' + (slot.layers.length > 1 ? 's' : '') : 'no art yet: drop some here'}`)),
         h('div', { class: 'slotActions' },
+          ...slotClipButtons(c.uid, slot.layers),
           h('button', { title: 'Move up', disabled: i === 0, onclick: ev => { ev.stopPropagation(); list.splice(i - 1, 0, list.splice(i, 1)[0]); rebuild(); touch(); renderSlots(); renderPhysics(); } }, '↑'),
           h('button', { title: slot.hidden ? 'Show it' : 'Hide it (it isn\'t drawn or fired)', onclick: ev => { ev.stopPropagation(); slot.hidden = !slot.hidden; touch(); renderSlots(); renderInspector(); } }, slot.hidden ? 'Show' : 'Hide'),
           list.length > 1 ? h('button', { class: 'danger', title: 'Remove this component', onclick: ev => {
@@ -275,7 +279,7 @@
   const DEFAULT_PHYSICS = { spawn: 'fire', of: '', count: 1, interval: 0.08, spread: 0, flightTime: 0.25, easing: 'even', arc: 0, hops: 0, hopHeight: 30,
     align: false, spin: 0, fadeFrom: 0, fadeTo: 0, bounces: 0, bounceArc: 60, bounceDistance: 140, bounceDecay: 0.6, afterSpeed: 1, afterDirection: 'onward',
     afterAlign: false, afterSpin: 0, linger: 0, rate: 30, life: 0.4, scaleStart: 1, scaleEnd: 1, fade: true, squash: 0, scatter: 0, gravity: 0,
-    trailAlign: false, randomTurn: false, accel: 0, afterAccel: 0, style: 'pieces', textureMode: 'stretch', alphaKeys: null,
+    trailAlign: false, randomTurn: false, turnMin: 0, turnMax: 360, accel: 0, afterAccel: 0, style: 'pieces', textureMode: 'stretch', alphaKeys: null,
     slowScale: 0.3, slowDuration: 0.5, slowEase: 0.1, slowEaseOut: 0.1, slowScope: 'game',
     stretch: 0, afterStretch: 0, hopSquash: 0, hitSquash: 0, bounceSquash: 0, squashTime: 0.3, stretchEnd: 0 };
   function defaultPhysics() { return { ...DEFAULT_PHYSICS }; }
@@ -307,13 +311,13 @@
     ribbon: [[null, [['style', 'Look', STYLES], ['life', 'Lasts s', 0.05], ['scaleStart', 'Width at the shot ×', 0.05], ['scaleEnd', 'Width at the tail ×', 0.05],
       ['fade', 'Fades out', 'check'], ['textureMode', 'Texture', TEXMODES]]]],
     trail: [[null, [['style', 'Look', STYLES], ['rate', 'Per second', 1], ['life', 'Lasts s', 0.05], ['scaleStart', 'Start size', 0.05], ['scaleEnd', 'End size', 0.05], ['fade', 'Fades out', 'check'],
-      ['trailAlign', 'Turns along the path', 'check'], ['randomTurn', 'Random rotation', 'check'], ['scatter', 'Scatter', 1], ['gravity', 'Gravity', 10], ['spin', 'Spin °/s', 10]]],
+      ['trailAlign', 'Turns along the path', 'check'], ['randomTurn', 'Random rotation', 'check'], ['turnMin', 'Rotation from °', 5], ['turnMax', 'Rotation to °', 5], ['scatter', 'Scatter', 1], ['gravity', 'Gravity', 10], ['spin', 'Spin °/s', 10]]],
       // stretched the way what it follows was going, by how fast (× its speed / its average speed), easing from the start
       // amount to the end amount over the piece's life; squash: flattened as it appears, springing back with a wobble
       ['Squash and stretch', [['stretch', 'Stretch along the path at start (× speed)', 0.05], ['stretchEnd', 'Stretch at the end (× speed)', 0.05],
         ['squash', 'Squash (0-1)', 0.05]]]],
     spawned: [[null, [['count', 'How many', 1], ['life', 'Lasts s', 0.05], ['scaleStart', 'Start size', 0.05], ['scaleEnd', 'End size', 0.05], ['fade', 'Fades out', 'check'],
-      ['squash', 'Squash (0-1)', 0.05], ['randomTurn', 'Random rotation', 'check'], ['scatter', 'Scatter', 1], ['gravity', 'Gravity', 10], ['spin', 'Spin °/s', 10]]]],
+      ['squash', 'Squash (0-1)', 0.05], ['randomTurn', 'Random rotation', 'check'], ['turnMin', 'Rotation from °', 5], ['turnMax', 'Rotation to °', 5], ['scatter', 'Scatter', 1], ['gravity', 'Gravity', 10], ['spin', 'Spin °/s', 10]]]],
   };
   // Values that can vary between shots (and between bounces / particles): a ± range beside the value.
   const VARY = new Set(['flightTime', 'arc', 'hops', 'hopHeight', 'spin', 'spread', 'bounces', 'bounceArc', 'bounceDistance', 'bounceDecay',
@@ -360,7 +364,7 @@
           ...sources.map(f => h('option', { value: f.uid, selected: p.of === f.uid }, f.name + (p.spawn === 'trail' && f.physics.spawn !== 'fire' ? ' (each piece)' : ''))));
         const field = spec => mark(rawField(spec), spec[0]);
         const rawField = ([key, label, step]) => step === 'check'
-          ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!p[key], onchange: ev => { p[key] = ev.target.checked; changed(); if (vp) renderPhysics(); } }), ' ' + label)
+          ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!p[key], onchange: ev => { p[key] = ev.target.checked; changed(); if (vp || key === 'randomTurn') renderPhysics(); } }), ' ' + label)
           : Array.isArray(step)
             ? h('label', {}, label, h('select', { onchange: ev => { p[key] = ev.target.value; changed(); if (key === 'style' || vp) renderPhysics(); } }, ...step.map(([v, l]) => h('option', { value: v, selected: (p[key] || step[0][0]) === v }, l))))
             : h('label', {}, label, h('span', { class: 'varyRow' },
@@ -372,7 +376,7 @@
           h('h3', {}, c.name, h('span', { class: 'dim' }, KINDS[c.type] || c.type), vp && !theirs ? h('span', { class: 'ownTag' }, 'only in this variant') : null),
           h('div', { class: 'row wrap' }, spawnSel, ofSel),
           p.spawn !== 'fire' && !p.of ? h('span', { class: 'warnNote' }, p.spawn === 'trail' ? 'Pick which component it trails behind.' : 'Pick which fired component it comes from.') : null,
-          ...groups.flatMap(([title, list]) => [title ? h('h4', { class: 'physGroup' }, title) : null, h('div', { class: 'fields' }, ...list.map(field))]));
+          ...groups.flatMap(([title, list]) => [title ? h('h4', { class: 'physGroup' }, title) : null, h('div', { class: 'fields' }, ...list.filter(([k]) => (k !== 'turnMin' && k !== 'turnMax') || p.randomTurn).map(field))]));
       }));
   }
 
@@ -585,7 +589,8 @@
     // squash: flattened as it appears, then springing back with a wobble; along the way it moves (its own scatter and
     // fall, else for a trail piece the way what it follows was going), or across its art when it doesn't move
     const q = (p.squash || 0) * Math.exp(-5 * a) * Math.cos(14 * a);
-    const randomTurn = p.randomTurn ? rand(seed, k, 3) * Math.PI * 2 : 0;
+    // a random turn between turnMin and turnMax (degrees; 0-360 by default)
+    const randomTurn = p.randomTurn ? ((p.turnMin ?? 0) + rand(seed, k, 3) * ((p.turnMax ?? 360) - (p.turnMin ?? 0))) * Math.PI / 180 : 0;
     const vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp - pickOf(p, 'gravity', seed, k, 7) * age;
     const moveAng = Math.hypot(vx, vy) > 1e-3 ? Math.atan2(vy, vx) : motion ? motion.ang : null;
     let def = null;
@@ -690,7 +695,8 @@
         for (const f of shots[c.uid]) {
           over = Math.max(over, f.stopT + f.lingerT);
           const s = shotAt(f, t);
-          if (s) draws.push({ c, ...s });
+          // age and its hits / bounces so far: what its eye beams flash on
+          if (s) draws.push({ c, ...s, pid: `${c.uid}:${f.k}`, age: t - f.t0, moments: f.events.filter(ev => ev.t <= t).map(ev => ({ kind: ev.kind, ago: t - ev.t })) });
         }
         continue;
       }
@@ -707,7 +713,7 @@
       const life = Math.max(0.02, (p.life || 0.4) + (vr.life || 0));  // the longest a piece can last
       const piece = (x, y, age, seed, k, turn = 0, motion = null) => {
         const s = pieceAt(p, x, y, age, seed, k, turn, motion);
-        if (s) draws.push({ c, ...s });
+        if (s) draws.push({ c, ...s, age, pid: `${c.uid}:${Math.round(seed * 1000)}:${k}` });
       };
       // an air trail follows any component: a fired shot, or each piece of another component
       const followed = p.spawn === 'trail' ? tracksOf(p.of) : [];
@@ -893,15 +899,80 @@
     if (d.def) m = mul(m, [...d.def, 0, 0]);  // squash and stretch, in the world (not turned with it)
     m = mul(m, [c * d.sx, s * d.sx, -s * d.sy, c * d.sy, 0, 0]);
     if (d.mirror) m = mul(m, [-1, 0, 0, 1, 0, 0]);  // drawn for the shooter's facing, as the game scales it
-    ctx.globalAlpha = Math.max(0, Math.min(1, d.alpha));
-    for (const layer of slot.layers) {
-      if (layer.hidden) continue;
+    const alpha = Math.max(0, Math.min(1, d.alpha));
+    ctx.globalAlpha = alpha;
+    const art = slot.random ? slot.layers.filter(l => !l.hidden && !isOverlay(l)) : [];
+    // a random component: each piece shows one of its art layers, steady through its life and new each firing
+    const shown = art.length > 1 ? pickedLayers(slot.layers.filter(l => !l.hidden), art[Math.floor(roll01(`${d.pid}:${P.t0 || 0}`) * art.length)]) : slot.layers;
+    for (const layer of shown) {
+      if (layer.hidden || isOverlay(layer)) continue;
       const image = img(layer.src);
       if (!image.complete || !image.naturalWidth) continue;
       ctx.setTransform(...mul(base, mul(mul(m, slotMatrix(layer)), [1, 0, 0, -1, 0, 0])));
       ctx.drawImage(image, -layer.w / 2, -layer.h / 2, layer.w, layer.h);
     }
+    drawPieceAddons(d, shown === slot.layers ? slot : { ...slot, layers: shown }, m, base, alpha);
     ctx.globalAlpha = 1;
+  }
+  // 0-1 from a string, the same every time
+  function roll01(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 100000) / 100000;
+  }
+  // A piece's spark and eye beams (as ForgeProjectileAddons.cs draws them): over its art, with its art layers above each
+  // one drawn back over it. m is the piece's matrix on screen, so they're drawn with an identity view.
+  const ID = [1, 0, 0, 1, 0, 0];
+  function drawPieceAddons(d, slot, m, base, alpha) {
+    const layers = slot.layers.filter(l => !l.hidden);
+    if (!layers.some(isOverlay)) return;
+    const above = i => layers.slice(i + 1).filter(l => !isOverlay(l)).map(l => ({ image: img(l.src), M: m, local: slotMatrix(l), w: l.w, h: l.h }));
+    const now = vnow();
+    layers.forEach((L, i) => {
+      if (isSpark(L)) {
+        ctx.save(); ctx.globalAlpha = alpha;
+        drawSparkOne({ layer: L, slot, M: m, above: above(i), key: `${d.c.uid}#${L.uid}` }, ID, base, now);
+        ctx.restore();
+      } else if (isBeams(L)) {
+        const level = projBeamLevel(L, d) * alpha;
+        if (level > 0.003) drawBeamOne({ layer: L, slot, M: m, above: above(i) }, ID, base, level);
+      } else if (isBells(L)) {
+        const key = `${L.uid}#${d.pid || ''}`;
+        joltPieceBells(L, d, key);
+        drawBellOne({ layer: L, slot, M: m, above: above(i), alpha }, ID, base, now, key);
+      }
+    });
+  }
+  // A piece's bells get a jolt (and ring out a while) as it appears / its shot hits or bounces, once each.
+  function joltPieceBells(L, d, key) {
+    const cfg = bellCfg();
+    if (!cfg) return;
+    const sim = bellSim(L, cfg, key);
+    if (d.age != null && sim.lastAge != null && d.age < sim.lastAge) { sim.jolts = null; sim.settled = false; }  // a new shot
+    sim.lastAge = d.age;
+    if (!sim.settled) return;  // drawBellOne puts them at rest first (that would undo a jolt): next frame
+    const shakes = (L.on && L.on.proj) || [], seen = sim.jolts || (sim.jolts = new Set());
+    const fresh = [];
+    if (shakes.includes('spawn')) fresh.push('spawn');
+    for (const mo of d.moments || []) if (shakes.includes(mo.kind)) fresh.push(mo.kind + '@' + (d.age - mo.ago).toFixed(3));
+    for (const k of fresh) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+      sim.armedUntil = vnow() + BELL.armed * 1000 / (S.speed || 1);
+      let dir = Math.random() < 0.5 ? -1 : 1;
+      for (const b of sim.bells) { b.w += dir * BELL.shake * (0.8 + Math.random() * 0.4); dir = -dir; }
+    }
+  }
+  // How bright a piece's eye beams are: steady "all the time", or a flash as it appears / its shot hits or bounces.
+  function projBeamLevel(L, d) {
+    const on = (L.on && L.on.proj) || ['always'];
+    const duration = Math.max(0.05, num(L.duration, 0.75)), delay = num(L.delay, 0.1);
+    const flash = t => t < 0 || t > duration ? 0 : beamBrightness(t, duration, 3.1);
+    let level = 0;
+    if (on.includes('always')) level = 0.94;
+    if (on.includes('spawn') && d.age != null) level = Math.max(level, flash(d.age - delay));
+    for (const mo of d.moments || []) if ((mo.kind === 'hit' || mo.kind === 'bounce') && on.includes(mo.kind)) level = Math.max(level, flash(mo.ago - delay));
+    return level * num(L.intensity, 1);
   }
   function drawLauncher(base) {
     const [x, y] = apply(worldMatrix(), P.origin.x, P.origin.y);
@@ -1045,10 +1116,11 @@
   const intercept = (id, fn) => $(id).addEventListener('click', e => { if (!isProj()) return; e.stopImmediatePropagation(); closeFileMenu(); fn(e); }, true);
   intercept('newBtn', async () => { await leave(); await openProjectile(await api('/api/projectile_new')); });
   intercept('existingBtn', () => {
-    // the game's projectiles, in the library: Open a copy, or drag one onto a component
-    S.side = S.spriteSide || 'pig'; S.cat = 'Projectile'; S.search = ''; $('searchInput').value = '';
+    // the projectiles attacks can fire, under View existing → Projectiles: Open a copy, or drag one onto a component
+    if (S.side === 'game' && S.gameFilter === 'projectiles') { setSide(S.spriteSide || 'pig'); return; }  // pressed again: the sprites
+    if (S.side !== 'game') S.spriteSide = S.side;
+    S.side = 'game'; S.gameFilter = 'projectiles'; S.gameSearch = ''; $('searchInput').value = '';
     renderLibrary();
-    toast('The game\'s projectiles are in the library: Open a copy, or drag one onto a component');
   });
   intercept('exportBtn', async () => {
     if (!S.project.id) { toast('Give the projectile a name first'); return; }

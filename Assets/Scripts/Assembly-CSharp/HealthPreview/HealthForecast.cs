@@ -158,6 +158,9 @@ public class HealthPreviewContext
 
 	public readonly Dictionary<ICombatant, HealthForecast> Forecasts = new Dictionary<ICombatant, HealthForecast>();
 
+	// Conserve passive: simulated heal bank per combatant across the heals of one preview (starts at the real bank).
+	public readonly Dictionary<ICombatant, float> ConserveBank = new Dictionary<ICombatant, float>();
+
 	// What the move does to the source's rage chili (attack hits, chili drains, fixed rage, ...)
 	public readonly RageForecast Rage = new RageForecast();
 

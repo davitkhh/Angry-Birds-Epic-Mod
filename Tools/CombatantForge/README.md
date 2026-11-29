@@ -39,7 +39,10 @@ Any PNG placed there by hand also shows up in the library.
 `existing.py` opens any `PigBalancingData` row whose base the Forge can draw, and writes edits back into that row.
 They appear in the library's Combatants tab as tiles drawn with their own equipment (`/pigicon/<NameId>`, `gamedata.rig_icon` with slots).
 
-- Variants are pigs whose NameId extends another's (`pig_x_bird3` under `pig_x`). Updating a pig also updates its
+- Variants are pigs whose NameId extends another's (`pig_x_boss` under `pig_x`). `_birdX` names (`pig_x_bird3`,
+  `pig_x_bird2_castle`) are not variants: the game builds them from `BirdXBalancingData.json` (tier ratios + special
+  cases, `BirdXVariants.cs`), so they follow the base pig by themselves and Add variant refuses `birdN` suffixes.
+  Updating a pig also updates its
   ticked variants (ticks: `projects/existing/_unticked.json`): changed art, abilities and settings are copied,
   Health, Attack and Scale scale by the same factor, and a new name reaches variants that had the same name.
 - Rows other pigs share are never edited in place. The receivers get copies named after `<NameId>__e<rev>`
@@ -104,3 +107,46 @@ They appear in the library's Combatants tab as tiles drawn with their own equipm
   `Resources/ScytheBellsShaders`; preview: the set is drawn on its own canvas and the cover drawn `source-atop`); a set
   whose slot is behind the body draws behind the character, as ScytheBells.BehindBody does. "builtin" entries (the belled Dark Cupid item) and "presets" come from
   `ArtSource/ScytheBells/bells.py`, which keeps Forge entries when it regenerates the file.
+
+## Fuse spark
+
+- A spark layer (`kind: 'spark'`, `sparks.py`) is the PigBomb's lit-fuse spark (`Resources/FuseSpark/FX_Outer` +
+  `FX_Inner`) on the fuse tip of the art layer it follows (tip in that art's pixels) or its own placement; one per slot
+  (the game keeps one FuseSpark per slot), never baked. Library: Features → Fuse_Spark. Art the config knows (the grilled
+  corn dynamite) brings its spark along when dropped or swapped in (library item `spark` = its preset). On the Slots tab
+  drag the spark to move it; its panel has "Place", "Fuse tip" (the preset) and Size.
+- The preview plays the PigBomb's Idle keys, read from `FuseSpark.cs` by `/api/spark` (24 fps, flat-tangent easing,
+  random start per layer). Like the game, the spark isn't turned with the bone: it rocks upright, scaled with the bone.
+  It draws in front of the whole character, so its own art (the fuse) never hides it; the slot's layers above it are
+  drawn over the spark's pixels only.
+- Upload writes `Assets/Resources/FuseSparkConfig.json` entries with `"forge": true`, matched by the slot's texture name,
+  with the tip as `local` (sprite-local pixels, like the bells' ringCentre), plus `Resources/ForgeSparks/*_spark_cover.png`
+  for the slot's layers above the spark (game: stencil shaders in `Resources/FuseSparkShaders`, Ref 92). Entries without
+  `forge` (written by `ArtSource/GrilledCorn/grilled_corn.py`) are the presets; a `_NoSpark` texture also matches the art
+  without that suffix.
+
+## Add-ons on projectiles
+
+- Fuse spark, Eye beams and Bells layers also go on a projectile's components. They follow an art layer of the
+  component and are drawn on every piece of it (projectiles.js `drawPieceAddons`, reusing app.js `drawSparkOne` /
+  `drawBeamOne` / `drawBellOne`): the spark rocks upright, scaled with the piece; beams turn and flip with it; each piece
+  swings its own bells (simulation key `<layer uid>#<piece id>`, at rest again on a new shot); all fade with it, and the
+  component's art layers above each add-on draw back over it. Place / drag on the canvas work in the Visuals tab.
+- A projectile's bells ring on any knock ("always") or only after a jolt; jolts (layer `on.proj`: `spawn` / `hit` /
+  `bounce`) shake them and let them ring out, as an ability does on a combatant.
+- A projectile's beams shine on projectile triggers instead of abilities (layer `on.proj`): `always` (steady), `spawn`
+  (a flash as each piece appears; a fired one at launch), `hit` / `bounce` (a flash each time its shot hits / bounces).
+- Upload (projectiles.publish → `_addons`): add-ons aren't baked into the component's picture; its JSON entry gets
+  `sparks` [{x, y, scale, cover...}], `beams` [{eyes, dirX, dirY, look, on, cover...}] and `bells` (ScytheBells
+  WeaponEntry from bells.py `_entry`, `on` Always/Jolted, `shake`) in component pixels, plus
+  `<uid>_<kind><n>_cover.png` for the art above each. Game: `ForgeProjectileAddons.cs` on each pooled piece sprite
+  (ForgeProjectileRunner passes the piece's age and its shot's hits/bounces), using FuseSpark's art/clip/stencil,
+  HelmetBeams' cones, and ScytheBells in free mode (`AttachFree`: hangs from the piece sprite, Hidden/Alpha/Shake).
+
+## Art that changes on disk
+
+- `art_links.json` links library art to the file it was made from (`<path under _Forge>` → `<path in the project>`, e.g.
+  the corn art in `ArtSource/*/out/`). `/api/art_stamp` copies a changed source over its library copy, then returns a stamp
+  of every library picture (uploads, the game atlases read so far, FuseSparkConfig.json). Open windows poll it every 2 s:
+  on a change they drop their pictures (sprite URLs get `?v=<stamp>`), reload the library and give layers whose art changed
+  size the new size. Atlas sprites re-read a repacked atlas (parse_atlas and the sprite cache check the atlas' mtimes).

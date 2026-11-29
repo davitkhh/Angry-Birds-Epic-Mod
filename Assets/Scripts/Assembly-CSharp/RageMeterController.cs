@@ -65,6 +65,23 @@ public class RageMeterController : MonoBehaviour
 
 	private bool m_goldChiliActive;
 
+	// Papers targeting: a press on the chili that ends before it moves far is a click (PaperTargeting.ToggleRage)
+	private const float ClickMaxMove = 18f;
+
+	private const float ClickMaxTime = 0.4f;
+
+	private const float SelectedScale = 1.15f;
+
+	private Vector3 m_PressPos;
+
+	private float m_PressTime;
+
+	private bool m_ClickCandidate;
+
+	private Transform m_SelectedLook;
+
+	private Vector3 m_SelectedLookScale;
+
 	public bool IsDragging
 	{
 		get
@@ -283,6 +300,9 @@ public class RageMeterController : MonoBehaviour
 
 	public void m_DragTrigger_onPress(GameObject obj)
 	{
+		m_PressPos = Input.mousePosition;
+		m_PressTime = Time.realtimeSinceStartup;
+		m_ClickCandidate = TargetingStyle.UsesPapers;
 		if (!m_battleMgr.m_LockControlHUDs && m_battleMgr.Model.IsRageFull(Faction.Birds) && m_battleMgr.IsRagemeterUsePossible)
 		{
 			m_dragging = true;
@@ -306,7 +326,119 @@ public class RageMeterController : MonoBehaviour
 
 	private void m_DragTrigger_onRelease(GameObject obj)
 	{
+		if (m_ClickCandidate && TargetingStyle.UsesPapers && Time.realtimeSinceStartup - m_PressTime < ClickMaxTime)
+		{
+			m_ClickCandidate = false;
+			UndoPickUpForClick();
+			PaperTargeting.ToggleRage(this);
+			return;
+		}
+		m_ClickCandidate = false;
 		OnRelease(Input.mousePosition);
+	}
+
+	// A click picked the chili up (onPress) without dragging it: put it back as it was, ready.
+	private void UndoPickUpForClick()
+	{
+		if (!m_dragging)
+		{
+			return;
+		}
+		m_dragging = false;
+		foreach (var item in m_battleMgr.m_CharacterInteractionBlockedItems)
+		{
+			item.SetActive(false);
+		}
+		if (m_CurrentGlow)
+		{
+			m_CurrentGlow.gameObject.SetActive(false);
+		}
+		m_battleMgr.LockDragVisualizationByCode = false;
+		HealthPreviewDirector.Clear();
+		m_GoldBody.SetActive(m_goldChiliActive);
+		PlayRageReady();
+	}
+
+	// Papers targeting: whether bird can use the rage right now (the checks a chili drop makes)
+	public bool CanUseRageOn(ICombatant bird)
+	{
+		if (m_battleMgr == null || bird == null || bird.CombatantFaction != Faction.Birds || !bird.IsParticipating || bird.GetSkill(2) == null)
+		{
+			return false;
+		}
+		if (!IsRageReady || m_dragging || bird.CombatantView == null || !bird.CombatantView.m_IsWaitingForInput || !UseRageIsPossible(bird) || !bird.IsRageAvailiable)
+		{
+			return false;
+		}
+		if (ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.IsRageBlocked(m_battleMgr.Model, bird))
+		{
+			return false;
+		}
+		foreach (var value in bird.CurrrentEffects.Values)
+		{
+			foreach (var effect in value.m_Effects)
+			{
+				if (effect.EffectType == BattleEffectType.RageBlocked)
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	// The chili is full and may be used
+	public bool IsRageReady
+	{
+		get
+		{
+			return m_battleMgr != null && m_battleMgr.Model.IsRageFull(Faction.Birds) && m_battleMgr.IsRagemeterUsePossible && !m_battleMgr.m_IsRagedBlocked;
+		}
+	}
+
+	// Empties the chili into bird's rage, as a drop on bird does
+	public bool UseRageOn(ICombatant bird)
+	{
+		if (!CanUseRageOn(bird))
+		{
+			return false;
+		}
+		ActivateRageSkillForCombatantAndResetRageMeter(bird);
+		return true;
+	}
+
+	public void PreviewRageFor(ICombatant bird)
+	{
+		UpdateHealthPreview(bird);
+	}
+
+	// Selected by a click: the chili is a little bigger
+	public void SetClickSelected(bool selected)
+	{
+		var look = m_DraggableTransform != null ? m_DraggableTransform : (m_ChiliAnimationTransform != null ? m_ChiliAnimationTransform.parent : null);
+		if (look == null)
+		{
+			return;
+		}
+		if (selected)
+		{
+			if (m_SelectedLook == null)
+			{
+				m_SelectedLook = look;
+				m_SelectedLookScale = look.localScale;
+			}
+			look.localScale = m_SelectedLookScale * SelectedScale;
+			var audio = DIContainerInfrastructure.AudioManager;
+			if (audio != null)
+			{
+				audio.PlaySound("UI_Combat_Chili_Used");
+			}
+		}
+		else if (m_SelectedLook != null)
+		{
+			m_SelectedLook.localScale = m_SelectedLookScale;
+			m_SelectedLook = null;
+		}
 	}
 
 	public void OnRelease(Vector3 pos)
@@ -445,6 +577,16 @@ public class RageMeterController : MonoBehaviour
 		{
 			return;
 		}
+		if (m_ClickCandidate && (dragPos - m_PressPos).magnitude > ClickMaxMove)
+		{
+			// a real drag: any click selection's targeting goes away and the drag works as usual
+			m_ClickCandidate = false;
+			PaperTargeting.CancelRage();
+		}
+		if (m_ClickCandidate)
+		{
+			return;
+		}
 		m_dragging = true;
 		if (m_CurrentGlow == null)
 		{
@@ -524,7 +666,11 @@ public class RageMeterController : MonoBehaviour
 	// Health bars show what the hovered bird's rage would do (on the targets the rage picks itself)
 	private void UpdateHealthPreview()
 	{
-		var bird = m_cachedOverCharacter != null ? m_cachedOverCharacter.GetModel() : null;
+		UpdateHealthPreview(m_cachedOverCharacter != null ? m_cachedOverCharacter.GetModel() : null);
+	}
+
+	private void UpdateHealthPreview(ICombatant bird)
+	{
 		if (bird == null || bird.CombatantFaction != Faction.Birds || !bird.IsParticipating || !UseRageIsPossible(bird) || bird.GetSkill(2) == null)
 		{
 			HealthPreviewDirector.Clear();

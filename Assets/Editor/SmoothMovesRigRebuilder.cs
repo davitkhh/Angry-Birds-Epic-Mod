@@ -141,12 +141,34 @@ public static class SmoothMovesRigRebuilder
 		log.AppendLine(boneName + " (bone " + boneIndex + "): " + changed + " keyframes at depth " + from + " set to " + to);
 	}
 
-	internal static void Build(string prefabPath, HashSet<Object> builtData, StringBuilder log)
+	// prefabSpec: a prefab path, or "<prefab path>#<child path>" for a prefab holding several rigs (the Kraken world map
+	// node: the boss and its tentacle copies), which builds the rig of that child (its "Rig" object when it has one).
+	internal static void Build(string prefabSpec, HashSet<Object> builtData, StringBuilder log)
 	{
+		var hash = prefabSpec.IndexOf('#');
+		var prefabPath = hash < 0 ? prefabSpec : prefabSpec.Substring(0, hash);
 		var root = PrefabUtility.LoadPrefabContents(prefabPath);
 		try
 		{
-			var bones = root.GetComponentsInChildren<Component>(true).First(c => c != null && c.GetType().Name == "BoneAnimation");
+			var scope = hash < 0 ? root.transform : root.transform.Find(prefabSpec.Substring(hash + 1));
+			if (scope == null)
+			{
+				log.AppendLine(prefabSpec + ": no such child, can't build");
+				return;
+			}
+			var rigChild = scope.Find("Rig");
+			Component bones;
+			if (rigChild != null)
+			{
+				bones = rigChild.GetComponentsInChildren<Component>(true).First(c => c != null && c.GetType().Name == "BoneAnimation");
+			}
+			else
+			{
+				// A prefab holding several boss rigs (HogriderBoss_low: the boss's under Animation/, A/B/C copies as children):
+				// the one whose BossRigEvents owner is the scope itself.
+				var all = scope.GetComponentsInChildren<Component>(true).Where(c => c != null && c.GetType().Name == "BoneAnimation").ToList();
+				bones = all.FirstOrDefault(c => c.GetComponentInParent<BossRigEvents>() == scope.GetComponent<BossRigEvents>()) ?? all.First();
+			}
 			var data = bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object;
 			if (data == null)
 			{
@@ -166,6 +188,12 @@ public static class SmoothMovesRigRebuilder
 			}
 			var references = RecordBoneReferences(root, bones.transform);
 			var atlasesBefore = ReadAtlases(bones);
+			// Boss rig attachments (BossRigAttachment: Portal, particle FX) ride on bones the build may replace: off first.
+			var attachments = bones.transform.parent.GetComponentsInChildren<BossRigAttachment>(true).Where(a => a.transform.parent == bones.transform.parent || a.transform.IsChildOf(bones.transform)).ToList();
+			foreach (var attachment in attachments)
+			{
+				attachment.transform.SetParent(bones.transform.parent, false);
+			}
 			var buildHelper = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("SmoothMoves.BuildHelper")).First(t => t != null);
 			if (builtData.Add(data))
 			{
@@ -173,6 +201,7 @@ public static class SmoothMovesRigRebuilder
 				buildHelper.GetMethod("UpdateBoneAnimationData", Statics).Invoke(null, args);
 				log.AppendLine("built data " + AssetDatabase.GetAssetPath(data) + " (" + args[3] + ")");
 			}
+			StripLoopEvents(bones.gameObject, data, log);
 			buildHelper.GetMethod("UpdateBoneAnimation", Statics).Invoke(null, new object[] { bones });
 			// The build can leave animationData null, and then the prefab can't be built again (PigPirate, 2026-11-11).
 			var dataField = bones.GetType().GetField("animationData", Fields);
@@ -181,16 +210,86 @@ public static class SmoothMovesRigRebuilder
 				dataField.SetValue(bones, data);
 				log.AppendLine("  animationData re-assigned");
 			}
-			log.AppendLine(prefabPath + ": rebuilt");
+			log.AppendLine(prefabSpec + ": rebuilt");
 			KeepAtlases(root, bones, atlasesBefore, log);
 			RestoreBoneReferences(references, bones.transform, log);
+			foreach (var attachment in attachments)
+			{
+				var bone = bones.transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == attachment.m_Bone);
+				if (bone == null)
+				{
+					log.AppendLine("  LOST attachment " + attachment.name + ": no bone named " + attachment.m_Bone + " (left next to the rig)");
+					continue;
+				}
+				attachment.transform.SetParent(bone, false);
+				attachment.transform.localPosition = Vector3.zero;
+				attachment.transform.localRotation = Quaternion.identity;
+				attachment.transform.localScale = Vector3.one;
+				log.AppendLine("  attached " + attachment.m_Key + " to bone " + attachment.m_Bone);
+			}
 			PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-			log.AppendLine(prefabPath + ": saved");
+			log.AppendLine(prefabSpec + ": saved");
 		}
 		finally
 		{
 			PrefabUtility.UnloadPrefabContents(root);
 		}
+	}
+
+	// Boss rigs (BossRigBuilder): the always-on loop clips BossRigLoops plays under the main clips must not touch textures.
+	// SmoothMoves gives every bone's first key in every clip a texture event, which would re-show/hide parts each time a
+	// loop restarts, so the built loop clips lose their AnimationEvents (they only carry transforms).
+	private static void StripLoopEvents(GameObject root, Object data, StringBuilder log)
+	{
+		var loops = root.GetComponentsInChildren<BossRigLoops>(true).SelectMany(l => l.m_Clips ?? new string[0]).Distinct().ToList();
+		if (loops.Count == 0)
+		{
+			return;
+		}
+		var dir = Path.GetDirectoryName(AssetDatabase.GetAssetPath(data)) + "/" + data.name + "_Resources/";
+		var mainBindings = new HashSet<string>();
+		foreach (var file in Directory.GetFiles(dir, "*.anim"))
+		{
+			var main = loops.Contains(Path.GetFileNameWithoutExtension(file)) ? null : AssetDatabase.LoadAssetAtPath<AnimationClip>(file.Replace('\\', '/'));
+			if (main != null)
+			{
+				mainBindings.UnionWith(AnimationUtility.GetCurveBindings(main).Select(CurveKey));
+			}
+		}
+		foreach (var name in loops)
+		{
+			var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(dir + name + ".anim");
+			if (clip == null)
+			{
+				log.AppendLine("  loop clip " + name + " not found in " + dir);
+				continue;
+			}
+			var events = AnimationUtility.GetAnimationEvents(clip);
+			if (events.Length > 0)
+			{
+				AnimationUtility.SetAnimationEvents(clip, new AnimationEvent[0]);
+				EditorUtility.SetDirty(clip);
+				log.AppendLine("  loop clip " + name + ": " + events.Length + " texture events stripped");
+			}
+			// The data's loop clips also pose their part's ancestors (so it sits right in the SmoothMoves editor). In game
+			// the main clips (keyed 0..end) own those transforms, so a loop keeps only curves no main clip has.
+			var shared = AnimationUtility.GetCurveBindings(clip).Where(b => mainBindings.Contains(CurveKey(b))).ToList();
+			foreach (var binding in shared)
+			{
+				AnimationUtility.SetEditorCurve(clip, binding, null);
+			}
+			if (shared.Count > 0)
+			{
+				EditorUtility.SetDirty(clip);
+				log.AppendLine("  loop clip " + name + ": " + shared.Count + " editor-only pose curves stripped");
+			}
+		}
+		AssetDatabase.SaveAssets();
+	}
+
+	private static string CurveKey(EditorCurveBinding binding)
+	{
+		return binding.path + "|" + binding.type.FullName + "|" + binding.propertyName;
 	}
 
 	private static Object HighSiblingData(string prefabPath)

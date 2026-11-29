@@ -617,7 +617,7 @@ public static class HealthPreviewCalculator
 					param += v0 / 100f;
 					break;
 				case BattleEffectType.Stinkeye:
-					if (Stinkeye.IsPirate(source) && (Stinkeye.IsEmpowered(effect) || Stinkeye.IsBlessed(source)))
+					if (Stinkeye.IsPirate(source))
 					{
 						param += Stinkeye.GetBonusPercent(effect) / 100f;
 					}
@@ -730,6 +730,23 @@ public static class HealthPreviewCalculator
 					}
 					tint.Add(color, before > 0f ? amount / before : 1f);
 				}
+			}
+		}
+		// Conserve passive (BattleService.HealCurrentTurn, after every other modifier): cut + bank rolled forward per heal.
+		if (Conserve.Has(target))
+		{
+			float bank;
+			if (!ctx.ConserveBank.TryGetValue(target, out bank))
+			{
+				bank = Conserve.Bank(target);
+			}
+			var before = amount;
+			amount = Conserve.Preview(target, (int)amount, ref bank);
+			ctx.ConserveBank[target] = bank;
+			var data = OrderedEffects(target).FirstOrDefault(d => d.m_Effects.Any(e => e.EffectType == BattleEffectType.Conserve));
+			if (data != null)
+			{
+				tint.Add(HealthPreviewColors.ForEffect(data), before > 0f ? amount / before : 1f);
 			}
 		}
 		var change = ctx.For(target).Add(true, (int)amount, tick, chance, baseColor);

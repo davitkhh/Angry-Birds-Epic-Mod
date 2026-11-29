@@ -22,6 +22,20 @@ CONTAINER = os.path.join(ASSETS, 'StreamingAssets', 'local', 'live_SerializedBal
 BAKED = os.path.join(g.UPLOADS, 'Baked')
 GEAR_TEXTURE = {'Headgear': '', 'Headgear_Back': '_Back', 'MainHand': '_MainHand', 'MainHand_Arrow': '_MainHand_Arrow',
                 'OffHand': '_OffHand', 'OffHand_Back': '_OffHand_Back'}
+# A gear slot's texture as <item asset><suffix>: the game finds a random slot's other pictures as <asset>__Pick<n><suffix>.
+GEAR_SUFFIX = {'Headgear_Back': '_Back', 'MainHand_Arrow': '_Arrow', 'OffHand_Back': '_Back'}
+
+
+def bake_slot(entries, stem, suffix, slot, layers):
+    """The slot's art layers as one texture <stem><suffix>, or for a random slot (slot['random'], 2+ art layers) one
+    texture per layer: <stem><suffix>, <stem>__Pick2<suffix>, ... CharacterAssetController.ForgePick picks one per character."""
+    if slot.get('random') and len(layers) > 1:
+        for i, layer in enumerate(layers, 1):
+            entries[stem + ('' if i == 1 else '__Pick%d' % i) + suffix] = bake_layers([layer])
+        return
+    entries[stem + suffix] = bake_layers(layers)
+
+
 PLACEHOLDER = {
     # A combo move only signs up with ComboMoveDirector; its combo recipes (combo_<ids> rows) do the work.
     'Combo': {'SkillParameters': {'no_focus': 1.0}, 'SkillTemplateType': 'ComboMove', 'AssetId': '', 'EffectDuration': 0, 'EffectType': 'None',
@@ -392,12 +406,37 @@ def _named_param(ability, field):
     return float(clip_hash(ability[field])) if ability.get(field) else None
 
 
+# Ability codenames: forge_<kind>_<owner>_<move>, e.g. forge_support_rogue_shield_block. The owner is the combatant's id
+# without its pig_ / pig_forge_ prefix and class word (minion, caster, brute...), at most 20 characters; the move is
+# its name, at most 24. "forge_" marks the skill as the Forge's own (deleting a Forge variant takes such skills with
+# it). A name already in the game gets _2, _3...
+SKILL_CLASS_WORDS = {'minion', 'caster', 'brute', 'prince', 'pirate', 'bomb', 'knight', 'drone', 'mage', 'forge', 'pig'}
+
+
+def _short_slug(s, n):
+    if len(s) <= n:
+        return s
+    cut = s[:n + 1]
+    return cut[:cut.rfind('_')] if '_' in cut else s[:n]
+
+
+def skill_owner(project_id):
+    t = (project_id or 'pig').split('_')
+    while len(t) > 1 and t[0] in SKILL_CLASS_WORDS:
+        t = t[1:]
+    return _short_slug('_'.join(t), 20)
+
+
 def skill_name_id(project, ability):
     if ability.get('nameId'):
         return ability['nameId']
     kind = {'Attack': 'attack', 'Support': 'support', 'Passive': 'passive', 'Combo': 'combo'}[ability['type']]
-    base = 'pig_%s_forge_%s_%s' % (kind, art_id(project), slugify(ability.get('name'))[:32])
+    base = 'forge_%s_%s_%s' % (kind, skill_owner(project.get('id')), _short_slug(slugify(ability.get('name')), 24))
     used = {a.get('nameId') for a in project['abilities']}
+    try:
+        used |= {r['NameId'] for r in json.load(open(os.path.join(g.BALANCING, 'SkillBalancingData.json'), encoding='utf-8'))}
+    except (OSError, ValueError):
+        pass
     name, n = base, 2
     while name in used:
         name, n = '%s_%d' % (base, n), n + 1
@@ -426,6 +465,12 @@ def _effect_entry(e):
     turn = {}
     if e.get('turn'):
         turn['turn'] = float(e['turn'])
+    if e.get('randomTurn'):
+        # a random extra turn each time it plays, between turnMin and turnMax (degrees)
+        turn.update({'randomTurn': True, 'turnMin': float(e.get('turnMin', 0)), 'turnMax': float(e.get('turnMax', 360))})
+    if e.get('randomScale'):
+        # a random size each time it plays, between the two (x its usual size)
+        turn.update({'randomScale': True, 'scaleMin': float(e.get('scaleMin', 0.8)), 'scaleMax': float(e.get('scaleMax', 1.2))})
     for k in ('offsetX', 'offsetY'):
         if e.get(k):
             turn[k] = float(e[k])
@@ -491,6 +536,10 @@ def _same_effects(a, b):
     return [_effect_entry(x) for x in a or []] == [_effect_entry(x) for x in b or []]
 
 
+# Abilities whose effects file write_skill_effects changed or removed (an update clears it first and reads it after).
+EFFECTS_CHANGED = set()
+
+
 def write_skill_effects(name_id, effect_list, log):
     """Resources/ForgeSkillEffects/<name_id>.json (ForgeSkillEffects.cs), or removes it when effect_list is None."""
     folder = skill_effects_dir()
@@ -498,6 +547,7 @@ def write_skill_effects(name_id, effect_list, log):
     if effect_list is None:
         if os.path.exists(path):
             os.remove(path)
+            EFFECTS_CHANGED.add(name_id)
             if os.path.exists(path + '.meta'):
                 os.remove(path + '.meta')
             log('Ability %s uses its skill\'s usual effects again' % name_id)
@@ -506,7 +556,14 @@ def write_skill_effects(name_id, effect_list, log):
     meta = folder + '.meta'
     if not os.path.exists(meta):
         open(meta, 'w').write('fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % uuid.uuid4().hex)
-    json.dump({'BalancingId': name_id, 'VisualEffects': [_effect_entry(e) for e in effect_list]}, open(path, 'w', encoding='utf-8'), indent=1)
+    text = json.dumps({'BalancingId': name_id, 'VisualEffects': [_effect_entry(e) for e in effect_list]}, indent=1)
+    try:
+        same = open(path, encoding='utf-8').read() == text
+    except OSError:
+        same = False
+    if not same:
+        open(path, 'w', encoding='utf-8').write(text)
+        EFFECTS_CHANGED.add(name_id)
     if not os.path.exists(path + '.meta'):
         open(path + '.meta', 'w').write('fileFormatVersion: 2\nguid: %s\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % uuid.uuid4().hex)
     log('Wrote %d effect%s for %s' % (len(effect_list), '' if len(effect_list) == 1 else 's', name_id))
@@ -931,6 +988,8 @@ def encode(writes, log):
         if missed:
             _encode_in_editor(missed, log)
         return
+    if not writes:
+        return  # nothing to encode (only loose files such as effects changed); Unity imports them when it opens
     for _, path, text in writes:
         write_in_place(path, text)
     unity = unity_editor()
@@ -1013,14 +1072,15 @@ def publish(project, log):
     names = {}
     for key, slot in project.get('slots', {}).items():
         name = names[key] = base + GEAR_TEXTURE[key] if key in GEAR_TEXTURE else '%s__%s' % (base, key)
-        # eye beams and bells layers aren't art: beams.py / bells.py upload them on their own
-        layers = [l for l in slot.get('layers', []) if not l.get('hidden') and l.get('kind') not in ('beams', 'bells')]
+        # eye beams, bells and fuse spark layers aren't art: beams.py / bells.py / sparks.py upload them on their own
+        layers = [l for l in slot.get('layers', []) if not l.get('hidden') and l.get('kind') not in ('beams', 'bells', 'spark')]
         if slot.get('hidden'):
             # A hidden feature gets a blank texture. Hidden equipment simply has none, and the game hides its bone.
             if key not in GEAR_TEXTURE:
                 entries[name] = (Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
         elif layers:
-            entries[name] = bake_layers(layers)
+            suffix = GEAR_SUFFIX.get(key, '')
+            bake_slot(entries, name[:len(name) - len(suffix)], suffix, slot, layers)
     if not entries:
         entries[base + '__Unused'] = (Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
     write_atlas(project, entries, log)
@@ -1032,6 +1092,8 @@ def publish(project, log):
     beams.write([base, 'Forge_' + art_id(project)], beams.project_entries(project, {k: n for k, n in names.items() if n in entries}, {a['uid']: i for a, (i, _) in zip(project['abilities'], ids)}, log), log)
     import bells  # bells: Assets/Resources/ScytheBellsConfig.json (ScytheBells.cs)
     bells.write([base, 'Forge_' + art_id(project)], bells.project_entries(project, {k: n for k, n in names.items() if n in entries}, {a['uid']: i for a, (i, _) in zip(project['abilities'], ids)}, log), log)
+    import sparks  # fuse spark: Assets/Resources/FuseSparkConfig.json (FuseSpark.cs)
+    sparks.write([base, 'Forge_' + art_id(project)], sparks.project_entries(project, {k: n for k, n in names.items() if n in entries}, log), log)
     pid = 'pig_forge_' + project['id']
     equipment, class_row, inventory = build_items(project, entries)
     stats = project.get('stats') or {}
@@ -1097,9 +1159,11 @@ def remove_row(text, name_id):
     return new
 
 
-def remove_loca(keys):
+def remove_loca(keys, text=None):
+    """(path, text without these keys). text: start from this loca text instead of the file (e.g. upsert_loca's)."""
     path = os.path.join(g.BALANCING, 'Loca', 'live_English.json')
-    text = open(path, encoding='utf-8', newline='').read()
+    if text is None:
+        text = open(path, encoding='utf-8', newline='').read()
     for key in keys:
         m = re.search(r'^    %s: .*?(,?)\n' % re.escape(json.dumps(key, ensure_ascii=False)), text, re.M)
         if not m:
@@ -1174,6 +1238,8 @@ def unpublish(project, log):
     beams.write([asset_base(project), 'Forge_' + art], [], log)
     import bells
     bells.write([asset_base(project), 'Forge_' + art], [], log)
+    import sparks
+    sparks.write([asset_base(project), 'Forge_' + art], [], log)
     log('Removing %s, its inventory, items, %d abilit%s and its text' % (pid, len(skills), 'y' if len(skills) == 1 else 'ies'))
     encode(writes, log)
     log('Removed from the game.')

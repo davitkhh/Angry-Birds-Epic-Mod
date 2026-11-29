@@ -102,6 +102,9 @@ public class HelmetBeams : MonoBehaviour
 		public Texture2D CoverTexture;
 
 		public bool OwnsCover;
+
+		// the character's bones in front of the beams' bone, redrawn over the beams (no stencil: beams are light)
+		public BoneFrontCover Front;
 	}
 
 	private static List<Entry> Entries()
@@ -242,7 +245,7 @@ public class HelmetBeams : MonoBehaviour
 	}
 
 	// Quick rise, a short hold with a little flicker, a long soft fade.
-	private static float Brightness(float t, float duration, float seed)
+	internal static float Brightness(float t, float duration, float seed)
 	{
 		var rise = Mathf.Clamp01(t / RiseTime);
 		var fadeFrom = duration * (1f - FadeShare);
@@ -308,10 +311,15 @@ public class HelmetBeams : MonoBehaviour
 		{
 			PlaceCover(flash, world, depth - 0.1f);
 		}
+		if (flash.Front == null)
+		{
+			flash.Front = new BoneFrontCover("Sprites/Default", RenderQueue());
+		}
+		flash.Front.Place(m_Asset.m_BoneAnimation, entry.slot, depth - 0.5f, flash.Root.layer);
 	}
 
 	// A cone from the eye: rows along the beam, five columns across (dark edges, bright middle), fading with distance.
-	private static void Cone(List<Vector3> vertices, List<Color> colors, List<int> triangles, Func<Vector2, Vector3> world, Vector2 eye, Vector2 direction, Vector2 across, float length, float halfAngle, float startHalfWidth, Color color, float alpha)
+	internal static void Cone(List<Vector3> vertices, List<Color> colors, List<int> triangles, Func<Vector2, Vector3> world, Vector2 eye, Vector2 direction, Vector2 across, float length, float halfAngle, float startHalfWidth, Color color, float alpha)
 	{
 		const int rows = 10;
 		var columns = new[] { -1f, -0.45f, 0f, 0.45f, 1f };
@@ -347,7 +355,7 @@ public class HelmetBeams : MonoBehaviour
 		}
 	}
 
-	private static void Disc(List<Vector3> vertices, List<Color> colors, List<int> triangles, Func<Vector2, Vector3> world, Vector2 centre, float radius, Color color, float alpha)
+	internal static void Disc(List<Vector3> vertices, List<Color> colors, List<int> triangles, Func<Vector2, Vector3> world, Vector2 centre, float radius, Color color, float alpha)
 	{
 		const int segments = 18;
 		var first = vertices.Count;
@@ -411,7 +419,7 @@ public class HelmetBeams : MonoBehaviour
 		}
 	}
 
-	private static Shader FirstShader(params string[] names)
+	internal static Shader FirstShader(params string[] names)
 	{
 		foreach (var name in names)
 		{
@@ -484,7 +492,7 @@ public class HelmetBeams : MonoBehaviour
 		return new Vector2(a[0] * v.x + a[1] * v.y, a[2] * v.x + a[3] * v.y);
 	}
 
-	private static Color Hex(string hex, Color fallback)
+	internal static Color Hex(string hex, Color fallback)
 	{
 		Color c;
 		return !string.IsNullOrEmpty(hex) && ColorUtility.TryParseHtmlString("#" + hex.TrimStart('#'), out c) ? c : fallback;
@@ -499,6 +507,10 @@ public class HelmetBeams : MonoBehaviour
 		if (flash.Cover != null && flash.Cover.activeSelf != shown)
 		{
 			flash.Cover.SetActive(shown);
+		}
+		if (!shown && flash.Front != null)
+		{
+			flash.Front.Hide();
 		}
 	}
 
@@ -523,6 +535,11 @@ public class HelmetBeams : MonoBehaviour
 		flash.CoverTexture = null;
 		flash.Root = null;
 		flash.Cover = null;
+		if (flash.Front != null)
+		{
+			flash.Front.Destroy();
+			flash.Front = null;
+		}
 	}
 
 	private void OnDisable()

@@ -104,16 +104,18 @@ public class Sound : ISound
 		{
 			Source = DIContainerInfrastructure.SecondaryMusicSource;
 		}
+		// the channel's volume setting: a filter on the source when it has its own GameObject, else scaled here
+		var channelScale = AudioChannelGain.Attach(Source, ChannelId) ? 1f : AudioVolume.Get(ChannelId);
 		if (OneShot)
 		{
 			if (Muted) 
 				return;
-			Source.PlayOneShot(DIContainerInfrastructure.GetAudioAssetProvider(AssetPrioritiy).GetAudioClip(GetAssetName()), Volume);
+			Source.PlayOneShot(DIContainerInfrastructure.GetAudioAssetProvider(AssetPrioritiy).GetAudioClip(GetAssetName()), Volume * channelScale);
 		}
 		else if (FadeTime > 0f)
 		{
 			Source.loop = Looping;
-			Source.volume = Volume;
+			Source.volume = Volume * channelScale;
 			var audioClip = DIContainerInfrastructure.GetAudioAssetProvider(AssetPrioritiy).GetAudioClip(GetAssetName());
 			if (Source && Source.clip == audioClip) 
 				return;
@@ -124,7 +126,7 @@ public class Sound : ISound
 		{
 			Source.loop = Looping;
 			Source.mute = Muted;
-			Source.volume = Volume;
+			Source.volume = Volume * channelScale;
 			var audioClip = DIContainerInfrastructure.GetAudioAssetProvider(AssetPrioritiy).GetAudioClip(GetAssetName());
 			Source.clip = audioClip;
 			Source.Play();

@@ -22,17 +22,17 @@ public class TentacleAssetController : CharacterAssetController
 		CancelInvoke("PlayIdle");
 		if (useOffhand)
 		{
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Action_Attack_2"));
+			Invoke("PlayIdle", PlayClip("Action_Attack_2"));
 		}
 		else
 		{
-			Invoke("PlayAttackEnd", base.gameObject.PlayAnimationOrAnimatorState("Action_Attack_1"));
+			Invoke("PlayAttackEnd", PlayClip("Action_Attack_1"));
 		}
 	}
 
 	private void PlayAttackEnd()
 	{
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Action_Attack_1_End"));
+		Invoke("PlayIdle", PlayClip("Action_Attack_1_End"));
 	}
 
 	private void PlayIdle()
@@ -86,7 +86,7 @@ public class TentacleAssetController : CharacterAssetController
 		{
 			m_playingDefeat = true;
 			CancelInvoke("PlayIdle");
-			base.gameObject.StopAnimationOrAnimatorState(new List<string> { "Idle", "Hit", "Idle_Grab", "Hit_Grab", "Stunned_Grab", "Stunned" }, this);
+			StopClips(new List<string> { "Idle", "Hit", "Idle_Grab", "Hit_Grab", "Stunned_Grab", "Stunned" });
 			PlayAnimation("Defeated");
 		}
 	}
@@ -98,11 +98,11 @@ public class TentacleAssetController : CharacterAssetController
 			CancelInvoke("PlayIdle");
 			if (m_IsStunning)
 			{
-				Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Hit_Grab"));
+				Invoke("PlayIdle", PlayClip("Hit_Grab"));
 			}
 			else
 			{
-				Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Hit"));
+				Invoke("PlayIdle", PlayClip("Hit"));
 			}
 		}
 	}
@@ -114,11 +114,11 @@ public class TentacleAssetController : CharacterAssetController
 			CancelInvoke("PlayIdle");
 			if (m_IsStunning)
 			{
-				Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Affected_Grab"));
+				Invoke("PlayIdle", PlayClip("Affected_Grab"));
 			}
 			else
 			{
-				Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Affected"));
+				Invoke("PlayIdle", PlayClip("Affected"));
 			}
 		}
 	}
@@ -128,11 +128,11 @@ public class TentacleAssetController : CharacterAssetController
 		CancelInvoke("PlayIdle");
 		if (m_IsStunning)
 		{
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Mourn_Grab"));
+			Invoke("PlayIdle", PlayClip("Mourn_Grab"));
 		}
 		else
 		{
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Mourn"));
+			Invoke("PlayIdle", PlayClip("Mourn"));
 		}
 	}
 
@@ -141,24 +141,24 @@ public class TentacleAssetController : CharacterAssetController
 		CancelInvoke("PlayIdle");
 		if (m_IsStunning)
 		{
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Cheer_Grab"));
+			Invoke("PlayIdle", PlayClip("Cheer_Grab"));
 		}
 		else
 		{
-			Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Cheer"));
+			Invoke("PlayIdle", PlayClip("Cheer"));
 		}
 	}
 
 	public void PlayMoveAnim()
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayIdle", base.gameObject.PlayAnimationOrAnimatorState("Move_Once"));
+		Invoke("PlayIdle", PlayClip("Move_Once"));
 	}
 
 	public override void PlayAffectedAnimQueued(string returnAnimation = "Idle")
 	{
 		CancelInvoke("PlayIdle");
-		Invoke("PlayAffectedAnim", base.gameObject.GetAnimationOrAnimatorStateLength("Hit"));
+		Invoke("PlayAffectedAnim", ClipLength("Hit"));
 	}
 
 	protected override void SetEquipment(bool isWorldMap, bool showItems)

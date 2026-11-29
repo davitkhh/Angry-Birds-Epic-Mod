@@ -4,7 +4,7 @@
   TargetingStyle_Drag.png      the battle ring (the CharacterControlHUD marker: a ring of dashes, seen tilted) under the
                                tutorial's dragging hand (Guide_Hand_Point)
   TargetingStyle_Slingshot.png a slingshot (mirrored, a small battle ring in the pouch, both ropes behind the arms) with
-                               the tutorial's tap hand (Guide_Hand_Tap, mirrored) pointing 45 degrees up-right at the ring
+                               the tutorial's tap hand (Guide_Hand_Tap, mirrored) pointing 45 degrees up-right, its fingertip touching the ring
 
 Colours follow the strip's other icons (Sound_On, the gear, the voucher keyboard): white shapes, a brown (153,102,0)
 outline and a solid brown drop shadow down-right, with negative space (fully transparent, so the yellow button shows)
@@ -34,9 +34,13 @@ HAND_POINT = (349, 531, 96, 96)
 HAND_TAP = (250, 617, 96, 96)
 
 # slingshot icon: the direction the fingertip points (degrees counter-clockwise from pointing right; 45 = north-east)
-# and the fingertip's distance from the ring's centre (icon pixels; the ring is ~14 x 10 plus its outline)
+# and the fingertip's distance from the ring's centre (icon pixels). RING_GAP is the ring's own radius along that line
+# plus its outline, so the fingertip touches the ring's edge.
 HAND_ANGLE = 45
-RING_GAP = 22
+RING_RX, RING_RY = 21, 15        # icon pixels
+RING_SHIFT = 6                   # the bigger ring sits this much further left (towards the hand) to keep clear of the frame
+RING_GAP = RING_RX * RING_RY / math.hypot(RING_RY * math.cos(math.radians(HAND_ANGLE)),
+                                          RING_RX * math.sin(math.radians(HAND_ANGLE))) + 3
 
 FACE = (255, 255, 255, 255)
 LINE = (153, 102, 0, 255)        # the strip icons' brown
@@ -136,12 +140,14 @@ def dashed_ring(size, cx, cy, rx, ry, thickness, dashes=16, fill=0.8):
 
 
 def drag_icon():
-    canvas = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ring = dashed_ring((S, S), cx=46 * SS, cy=58 * SS, rx=40 * SS, ry=27 * SS, thickness=12 * SS)
+    # oversized canvas (margin O) so the hand is never clipped; save_filled() crops and fits it
+    O = S // 2
+    canvas = Image.new("RGBA", (S + 2 * O, S + 2 * O), (0, 0, 0, 0))
+    ring = dashed_ring(canvas.size, cx=O + 46 * SS, cy=O + 46 * SS, rx=40 * SS, ry=27 * SS, thickness=12 * SS)
     canvas.alpha_composite(outlined(ring, OUTLINE_W * SS))
     h = hand(HAND_POINT, 0.80)
     # fingertip (top-left of the sprite) over the ring's right half, as if dragging it
-    canvas.alpha_composite(outlined(h, 1 * SS), (54 * SS, 42 * SS))
+    canvas.alpha_composite(outlined(h, 1 * SS), (O + 54 * SS, O + 42 * SS))
     return finish(canvas)
 
 
@@ -180,7 +186,7 @@ def finger_axis(h):
 
 
 def slingshot_icon():
-    # drawn on an oversized canvas (margin O) so the rotated hand can't be clipped; save() crops and fits it
+    # drawn on an oversized canvas (margin O) so the rotated hand can't be clipped; save_filled() crops and fits it
     O = S // 2
     canvas = Image.new("RGBA", (S + 2 * O, S + 2 * O), (0, 0, 0, 0))
     u = SS
@@ -189,7 +195,7 @@ def slingshot_icon():
     crotch = (72 * u, 76 * u)
     prong_l = (56 * u, 36 * u)
     prong_r = (96 * u, 42 * u)
-    pouch = (112 * u, 62 * u)
+    pouch = ((112 + RING_SHIFT) * u, 62 * u)
     W = 2 * S
     sling = Image.new("RGBA", (W, S), (0, 0, 0, 0))
     # both ropes behind the frame's arms: thin brown lines
@@ -201,9 +207,13 @@ def slingshot_icon():
     thick_line(d, base, crotch, 12 * u, FACE)
     thick_line(d, crotch, prong_l, 10 * u, FACE)
     thick_line(d, crotch, prong_r, 10 * u, FACE)
+    # the ropes end at the ring: nothing of them shows through its hole
+    hole = Image.new("L", (W, S), 255)
+    ImageDraw.Draw(hole).ellipse([pouch[0] - RING_RX * u, pouch[1] - RING_RY * u, pouch[0] + RING_RX * u, pouch[1] + RING_RY * u], fill=0)
+    sling.putalpha(ImageChops.multiply(sling.split()[3], hole))
     sling.alpha_composite(outlined(frame, OUTLINE_W * SS))
     # a small battle ring sits in the pouch instead of a stone
-    ring_layer = dashed_ring((W, S), cx=pouch[0], cy=pouch[1], rx=15 * u, ry=11 * u, thickness=6 * u, dashes=10)
+    ring_layer = dashed_ring((W, S), cx=pouch[0], cy=pouch[1], rx=RING_RX * u, ry=RING_RY * u, thickness=8 * u, dashes=10)
     sling.alpha_composite(outlined(ring_layer, 3 * SS))
     # the whole slingshot is mirrored about its handle (the pouch ends up on the left); the hand is not
     flipped = sling.transpose(Image.FLIP_LEFT_RIGHT)
@@ -211,9 +221,9 @@ def slingshot_icon():
     canvas.alpha_composite(flipped, (max(0, O + 2 * crotch[0] - W), O))
     ring = (2 * crotch[0] - pouch[0], pouch[1])
 
-    h = outlined(hand(HAND_TAP, 0.62, mirror=True), 1 * SS)
+    h = outlined(hand(HAND_TAP, 0.78, mirror=True), 1 * SS)
     tip, finger_angle = finger_axis(h)
-    # turn the finger to HAND_ANGLE and put the hand on that line below-left of the ring, fingertip short of it
+    # turn the finger to HAND_ANGLE and put the hand on that line below-left of the ring, fingertip on its edge
     rot = HAND_ANGLE - finger_angle
     rotated = h.rotate(rot, resample=Image.BICUBIC, expand=True)
     a = math.radians(rot)
@@ -241,6 +251,22 @@ def save(img, name):
     print("wrote", path)
 
 
+def save_filled(img, name, corner):
+    """Like save(), but the drawing is scaled to fill the texture and pushed into corner ("bl" / "br", where its hand
+    is), so on the round button the hand reaches the rim (TargetingStyle.cs draws the icon above the button's widgets,
+    so it lies over the outline). Approved look: drag ring raised (cy 46) and tap hand at 0.78, at icon size 66."""
+    path = os.path.join(OUT_DIR, name)
+    content = img.crop(img.getbbox())
+    pad = 1 * SS
+    k = (S - 2 * pad) / float(max(content.size))
+    content = content.resize((int(content.width * k), int(content.height * k)), Image.LANCZOS)
+    x = S - pad - content.width if corner == "br" else pad
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.alpha_composite(content, (x, S - pad - content.height))
+    out.resize((SIZE, SIZE), Image.LANCZOS).save(path)
+    print("wrote", path)
+
+
 def preview(path):
     """Both icons on the strip's yellow round button (Button_Round_SubSmall), as in game (icon 66 on an 84 button)."""
     import re
@@ -257,7 +283,7 @@ def preview(path):
 
 
 if __name__ == "__main__":
-    save(drag_icon(), "TargetingStyle_Drag.png")
-    save(slingshot_icon(), "TargetingStyle_Slingshot.png")
+    save_filled(drag_icon(), "TargetingStyle_Drag.png", "br")
+    save_filled(slingshot_icon(), "TargetingStyle_Slingshot.png", "bl")
     if len(sys.argv) > 1:
         preview(sys.argv[1])

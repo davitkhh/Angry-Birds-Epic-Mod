@@ -1,0 +1,283 @@
+{
+ "kind": "projectile",
+ "id": "pigdrone_snowball",
+ "name": "PigDrone Snowball",
+ "rig": "__projectile",
+ "components": [
+  {
+   "uid": "dcbf68a2",
+   "name": "Air trail (Trail)",
+   "type": "trail",
+   "physics": {
+    "spawn": "trail",
+    "of": "c4b0f2c4",
+    "count": 1,
+    "interval": 0.08,
+    "spread": 0,
+    "flightTime": 0.25,
+    "easing": "even",
+    "arc": 0,
+    "hops": 0,
+    "hopHeight": 30,
+    "align": false,
+    "spin": 0,
+    "fadeFrom": 0,
+    "fadeTo": 0,
+    "bounces": 0,
+    "bounceArc": 60,
+    "bounceDistance": 140,
+    "bounceDecay": 0.6,
+    "afterSpeed": 1,
+    "afterDirection": "onward",
+    "afterAlign": false,
+    "afterSpin": 0,
+    "linger": 0,
+    "stretch": 0,
+    "afterStretch": 0,
+    "hopSquash": 0,
+    "hitSquash": 0,
+    "bounceSquash": 0,
+    "squashTime": 0.3,
+    "stretchEnd": 0,
+    "rate": 60,
+    "life": 0.5,
+    "scaleStart": 1,
+    "scaleEnd": 0.864,
+    "fade": true,
+    "squash": 0,
+    "scatter": 0,
+    "gravity": 0,
+    "trailAlign": true,
+    "randomTurn": false,
+    "vary": {},
+    "accel": 0,
+    "afterAccel": 0,
+    "style": "ribbon",
+    "textureMode": "stretch",
+    "alphaKeys": [
+     [
+      0,
+      0
+     ],
+     [
+      0.25,
+      0.7529
+     ],
+     [
+      0.5,
+      0.502
+     ],
+     [
+      0.75,
+      0.251
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "slowScale": 0.3,
+    "slowDuration": 0.5,
+    "slowEase": 0.1,
+    "slowEaseOut": 0.1,
+    "slowScope": "game"
+   }
+  },
+  {
+   "uid": "f082402d",
+   "name": "Particles (FX)",
+   "type": "trail",
+   "physics": {
+    "spawn": "trail",
+    "of": "c4b0f2c4",
+    "count": 1,
+    "interval": 0.08,
+    "spread": 0,
+    "flightTime": 0.25,
+    "easing": "even",
+    "arc": 0,
+    "hops": 0,
+    "hopHeight": 30,
+    "align": false,
+    "spin": 0,
+    "fadeFrom": 0,
+    "fadeTo": 0,
+    "bounces": 0,
+    "bounceArc": 60,
+    "bounceDistance": 140,
+    "bounceDecay": 0.6,
+    "afterSpeed": 1,
+    "afterDirection": "onward",
+    "afterAlign": false,
+    "afterSpin": 0,
+    "linger": 0,
+    "stretch": 0,
+    "afterStretch": 0,
+    "hopSquash": 0,
+    "hitSquash": 0,
+    "bounceSquash": 0,
+    "squashTime": 0.3,
+    "stretchEnd": 0,
+    "rate": 120,
+    "life": 0.25,
+    "scaleStart": 1,
+    "scaleEnd": 1,
+    "fade": true,
+    "squash": 0,
+    "scatter": 150,
+    "gravity": 0,
+    "trailAlign": false,
+    "randomTurn": false,
+    "vary": {},
+    "accel": 0,
+    "afterAccel": 0,
+    "style": "pieces",
+    "textureMode": "stretch",
+    "alphaKeys": null,
+    "slowScale": 0.3,
+    "slowDuration": 0.5,
+    "slowEase": 0.1,
+    "slowEaseOut": 0.1,
+    "slowScope": "game"
+   }
+  },
+  {
+   "uid": "c4b0f2c4",
+   "name": "Body",
+   "type": "body",
+   "physics": {
+    "spawn": "fire",
+    "of": "",
+    "count": 1,
+    "interval": 0.08,
+    "spread": 0,
+    "flightTime": 0.2,
+    "easing": "even",
+    "arc": 0,
+    "hops": 0,
+    "hopHeight": 30,
+    "align": true,
+    "spin": 0,
+    "fadeFrom": 0,
+    "fadeTo": 0,
+    "bounces": 0,
+    "bounceArc": 60,
+    "bounceDistance": 140,
+    "bounceDecay": 0.6,
+    "afterSpeed": 1,
+    "afterDirection": "onward",
+    "afterAlign": false,
+    "afterSpin": 0,
+    "linger": 0,
+    "stretch": 0,
+    "afterStretch": 0,
+    "hopSquash": 0,
+    "hitSquash": 0,
+    "bounceSquash": 0,
+    "squashTime": 0.3,
+    "stretchEnd": 0,
+    "rate": 30,
+    "life": 0.4,
+    "scaleStart": 1,
+    "scaleEnd": 1,
+    "fade": true,
+    "squash": 0,
+    "scatter": 0,
+    "gravity": 0,
+    "trailAlign": false,
+    "randomTurn": false,
+    "vary": {},
+    "accel": 0,
+    "afterAccel": 0,
+    "style": "pieces",
+    "textureMode": "stretch",
+    "alphaKeys": null,
+    "slowScale": 0.3,
+    "slowDuration": 0.5,
+    "slowEase": 0.1,
+    "slowEaseOut": 0.1,
+    "slowScope": "game"
+   }
+  }
+ ],
+ "slots": {
+  "c4b0f2c4": {
+   "layers": [
+    {
+     "uid": "58fb9558",
+     "src": "70afebbe7b2b1564b91403a8dfb13904:MainHand_AdvBlueHunter_Projectile",
+     "name": "Sprite",
+     "item": "Sprite",
+     "w": 46,
+     "h": 46,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "58fb9558"
+  },
+  "dcbf68a2": {
+   "layers": [
+    {
+     "uid": "2545c104",
+     "src": "fx:tex:a74a018eb4874ff4eaf5b7c703dd58a9:1x1",
+     "name": "Trail",
+     "item": "Trail",
+     "w": 64,
+     "h": 23.15,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "2545c104"
+  },
+  "f082402d": {
+   "layers": [
+    {
+     "uid": "c26fbb3a",
+     "src": "fx:tex:21841b876ad21e145883775746270a83:1x1",
+     "name": "FX",
+     "item": "FX",
+     "w": 12.5,
+     "h": 12.5,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "c26fbb3a"
+  }
+ },
+ "abilities": [],
+ "stats": {},
+ "weapon": {},
+ "variant": "",
+ "startHash": "7c0eb4121043426fa4d8c8e1ff20036a2705fdd8",
+ "source": "Projectile_PigDrone_Snowball"
+}

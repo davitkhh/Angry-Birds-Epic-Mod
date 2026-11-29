@@ -57,7 +57,7 @@
  "abilities": [
   {
    "uid": "a0_8baa0",
-   "origin": "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal",
+   "origin": "forge_attack_porky_valentine_vicious_heartbreak",
    "type": "Attack",
    "source": "pig_attack_prince_porky_02",
    "name": "Vicious Heartbreak",
@@ -94,7 +94,7 @@
    "template": "AttackAndApplyHealingDebuffSkill",
    "duration": 2,
    "design": "Target recieves 30% less healing for 2 turns",
-   "nameId": "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal",
+   "nameId": "forge_attack_porky_valentine_vicious_heartbreak",
    "written": true,
    "effects": [
     {
@@ -189,13 +189,159 @@
    "template": "DuelKnockback",
    "duration": 0,
    "design": "Isolated targets take 15% extra damage",
-   "nameId": "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i",
+   "nameId": "forge_attack_porky_valentine_just_you_and_i",
    "written": true,
-   "origin": "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i"
+   "origin": "forge_attack_porky_valentine_just_you_and_i",
+   "effects": [
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirflow_Weak",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "MainHand",
+     "prefab": "SkillFX_WeaponEffect_Blow_Small",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": true,
+     "raw": {
+      "UseTargetBoneScale": "1",
+      "UseTargetBoneRotation": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "CenterArea",
+     "anchor": "Bottom",
+     "prefab": "ScreenFX_Flash_Red_Medium",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_SandBlast_Weak_Mirrored",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_Stampede_Weak",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Medium",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "",
+     "onHit": true,
+     "onHitPrefix": "SkillFX_Hit_Triple",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SKillFX_Hit_Impact_Frontal",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "SlowMotion",
+     "anchor": "Center",
+     "prefab": "",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "slow": {
+      "scale": 0.3,
+      "duration": 0.5,
+      "ease": 0.1,
+      "easeOut": 0.1
+     }
+    },
+    {
+     "timing": "SlowMotion",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_AfterImages",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "after": {
+      "duration": 0.6,
+      "interval": 0.16,
+      "life": 0.35,
+      "opacity": 0.6,
+      "tint": "fb72c4",
+      "behind": false,
+      "spread": 0,
+      "driftX": 0,
+      "driftY": 0,
+      "grow": 1.2
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Roses_Porky",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {}
+    }
+   ]
   },
   {
    "uid": "a1_cf112",
-   "origin": "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat",
+   "origin": "forge_support_porky_valentine_tit_for_tat",
    "type": "Support",
    "source": "pig_support_prince_porky_02",
    "name": "Tit for Tat",
@@ -222,7 +368,7 @@
    "template": "IncreaseDamageDealtAndReceived",
    "duration": 3,
    "design": "",
-   "nameId": "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat"
+   "nameId": "forge_support_porky_valentine_tit_for_tat"
   },
   {
    "uid": "efrg94d0",
@@ -233,7 +379,7 @@
    "atlas": "Skills_Pigs_01",
    "icon": "Blessing",
    "design": "Prince Porky takes damage instead of the target. If the target is attacked, Prince Porky counters for 3x120% damage.",
-   "nameId": "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you",
+   "nameId": "forge_support_porky_valentine_all_for_you",
    "written": true,
    "template": "ShelterAndCounterAlly",
    "params": {
@@ -255,7 +401,7 @@
      "expr": "Math.max(1, q(\"attack_count\", 1))"
     }
    },
-   "origin": "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you"
+   "origin": "forge_support_porky_valentine_all_for_you"
   },
   {
    "uid": "a2_995b7",
@@ -306,24 +452,24 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_prince_porky_valentine",
-  "fingerprint": "9df8300b448d053eb5bb8900ab597d7fe5a14cd9",
+  "fingerprint": "bbeb746afab2b7c3355189e2bbb23df01e71efcf",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat",
-     "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you",
-     "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal"
+     "forge_support_porky_valentine_tit_for_tat",
+     "forge_support_porky_valentine_all_for_you",
+     "forge_attack_porky_valentine_vicious_heartbreak"
     ]
    },
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat",
-     "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you",
-     "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i"
+     "forge_support_porky_valentine_tit_for_tat",
+     "forge_support_porky_valentine_all_for_you",
+     "forge_attack_porky_valentine_just_you_and_i"
     ]
    }
   ],
@@ -405,7 +551,7 @@
    "abilities": [
     {
      "uid": "a0_8baa0",
-     "origin": "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal",
+     "origin": "forge_attack_porky_valentine_vicious_heartbreak",
      "type": "Attack",
      "source": "pig_attack_prince_porky_02",
      "name": "Vicious Heartbreak",
@@ -442,7 +588,7 @@
      "template": "AttackAndApplyHealingDebuffSkill",
      "duration": 2,
      "design": "Target recieves 30% less healing for 2 turns",
-     "nameId": "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal",
+     "nameId": "forge_attack_porky_valentine_vicious_heartbreak",
      "written": true,
      "effects": [
       {
@@ -537,13 +683,13 @@
      "template": "DuelKnockback",
      "duration": 0,
      "design": "Isolated targets take 15% extra damage",
-     "nameId": "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i",
+     "nameId": "forge_attack_porky_valentine_just_you_and_i",
      "written": true,
-     "origin": "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i"
+     "origin": "forge_attack_porky_valentine_just_you_and_i"
     },
     {
      "uid": "a1_cf112",
-     "origin": "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat",
+     "origin": "forge_support_porky_valentine_tit_for_tat",
      "type": "Support",
      "source": "pig_support_prince_porky_02",
      "name": "Tit for Tat",
@@ -570,7 +716,7 @@
      "template": "IncreaseDamageDealtAndReceived",
      "duration": 3,
      "design": "",
-     "nameId": "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat"
+     "nameId": "forge_support_porky_valentine_tit_for_tat"
     },
     {
      "uid": "efrg94d0",
@@ -581,7 +727,7 @@
      "atlas": "Skills_Pigs_01",
      "icon": "Blessing",
      "design": "Prince Porky takes damage instead of the target. If the target is attacked, Prince Porky counters for 3x120% damage.",
-     "nameId": "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you",
+     "nameId": "forge_support_porky_valentine_all_for_you",
      "written": true,
      "template": "ShelterAndCounterAlly",
      "params": {
@@ -603,7 +749,7 @@
        "expr": "Math.max(1, q(\"attack_count\", 1))"
       }
      },
-     "origin": "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you"
+     "origin": "forge_support_porky_valentine_all_for_you"
     },
     {
      "uid": "a2_995b7",

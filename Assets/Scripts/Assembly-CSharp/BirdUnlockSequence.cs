@@ -320,7 +320,7 @@ public class BirdUnlockSequence : MonoBehaviour
 		}
 		var audio = DIContainerInfrastructure.AudioManager;
 		var cue = audio != null ? audio.GetSound("music_worldmap") as Sound : null;
-		m_Theme.volume = (cue != null ? cue.Volume : 1f) * m_ThemeFade;
+		m_Theme.volume = (cue != null ? cue.Volume : 1f) * m_ThemeFade * AudioVolume.Get(AudioVolume.MusicChannel);
 		m_Theme.mute = audio != null && audio.IsMuted(0);
 	}
 

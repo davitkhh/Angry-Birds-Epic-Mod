@@ -138,6 +138,7 @@
 		Stinkeye,
 		SplitDamageAndCounter,
 		SugarRush,
-		ReduceDamagePerBlessing
+		ReduceDamagePerBlessing,
+		Conserve
 	}
 }

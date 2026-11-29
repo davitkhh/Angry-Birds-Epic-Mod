@@ -163,10 +163,10 @@
    "design": ""
   },
   {
-   "uid": "a2_a4e65",
-   "origin": "pig_support_forge_pig_minion_rogue_shield__e0_block",
+   "uid": "a2_14cea",
+   "origin": "forge_support_rogue_shield_block",
    "type": "Support",
-   "source": "pig_support_forge_pig_minion_rogue_shield__e0_block",
+   "source": "forge_support_rogue_shield_block",
    "name": "Block",
    "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits instead of a random ally. Lasts [ff0000]{value_2}[-] turns.",
    "color": "8CCB50",
@@ -189,49 +189,7 @@
    },
    "template": "ProtectAllyEveryNthHitSkill",
    "duration": 2,
-   "design": "",
-   "effects": [
-    {
-     "timing": "Start",
-     "delay": 0,
-     "target": "Origin",
-     "anchor": "Bottom",
-     "prefab": "SkillFX_Generic_Support_Force",
-     "onHit": false,
-     "onHitPrefix": "",
-     "doNotMirror": false,
-     "raw": {
-      "DoNotParentOnBone": "1"
-     }
-    },
-    {
-     "timing": "Impact",
-     "delay": 0,
-     "target": "Target",
-     "anchor": "Bottom",
-     "prefab": "SkillFX_Generic_Aura_Blessing",
-     "onHit": false,
-     "onHitPrefix": "",
-     "doNotMirror": false,
-     "raw": {
-      "DoNotParentOnBone": "1"
-     }
-    },
-    {
-     "timing": "Affected",
-     "delay": 0,
-     "target": "Target",
-     "anchor": "Bottom",
-     "prefab": "SkillFX_Blessing_ProtectionLink",
-     "onHit": false,
-     "onHitPrefix": "",
-     "doNotMirror": true,
-     "raw": {
-      "Type": "1"
-     }
-    }
-   ],
-   "nameId": "pig_support_forge_pig_minion_rogue_shield__e0_block"
+   "design": ""
   }
  ],
  "weapon": {
@@ -242,7 +200,7 @@
   "directProjectile": false
  },
  "stats": {
-  "hp": 180,
+  "hp": 200,
   "attack": 10,
   "sizeType": "Small",
   "sizeScale": 1,
@@ -258,7 +216,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_rogue_shield",
-  "fingerprint": "3427c88968d855c15b1aa6ab553f5cea5f216a99",
+  "fingerprint": "0557adabcbcf6a7c98f2569fa7897bc7af8025e7",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -266,7 +224,7 @@
     "Percentage": 39.69,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_01",
      "pig_attack_minion_rogue_01"
     ]
@@ -275,7 +233,7 @@
     "Percentage": 4.41,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_01",
      "pig_attack_minion_rogue_02"
     ]
@@ -284,7 +242,7 @@
     "Percentage": 17.01,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_02",
      "pig_attack_minion_rogue_01"
     ]
@@ -293,7 +251,7 @@
     "Percentage": 1.89,
     "ComboChain": [
      "pig_attack_minion_rogue_01",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_02",
      "pig_attack_minion_rogue_02"
     ]
@@ -302,7 +260,7 @@
     "Percentage": 4.41,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_01",
      "pig_attack_minion_rogue_01"
     ]
@@ -311,7 +269,7 @@
     "Percentage": 0.49,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_01",
      "pig_attack_minion_rogue_02"
     ]
@@ -320,7 +278,7 @@
     "Percentage": 1.89,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_02",
      "pig_attack_minion_rogue_01"
     ]
@@ -329,15 +287,15 @@
     "Percentage": 0.21,
     "ComboChain": [
      "pig_attack_minion_rogue_02",
-     "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "forge_support_rogue_shield_block",
      "pig_attack_minion_rogue_02",
      "pig_attack_minion_rogue_02"
     ]
    },
    {
-    "Percentage": 30.0,
+    "Percentage": 30,
     "ComboChain": [
-     "pig_support_forge_pig_minion_rogue_shield__e0_block"
+     "forge_support_rogue_shield_block"
     ]
    }
   ],
@@ -453,7 +411,7 @@
     "directProjectile": false
    },
    "stats": {
-    "hp": 180,
+    "hp": 200,
     "attack": 10,
     "sizeType": "Small",
     "sizeScale": 1,
@@ -526,9 +484,9 @@
     },
     {
      "uid": "a2_a4e65",
-     "origin": "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "origin": "forge_support_rogue_shield_block",
      "type": "Support",
-     "source": "pig_support_forge_pig_minion_rogue_shield__e0_block",
+     "source": "forge_support_rogue_shield_block",
      "name": "Block",
      "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits instead of a random ally. Lasts [ff0000]{value_2}[-] turns.",
      "color": "8CCB50",
@@ -593,7 +551,7 @@
        }
       }
      ],
-     "nameId": "pig_support_forge_pig_minion_rogue_shield__e0_block"
+     "nameId": "forge_support_rogue_shield_block"
     }
    ]
   }
@@ -614,7 +572,7 @@
   "src:Forge_pig_minion_rogue_shield__e0_v2_MainHand": "4d9d36987f424674b35e037c16f903ce",
   "src:Forge_pig_minion_rogue_shield__e0_v2_OffHand": "b96d2275e5284fbdae9840a995f21f1f"
  },
- "publishedAt": "2026-11-21 14:06",
+ "publishedAt": "2026-11-27 16:29",
  "publishedRig": "MinionPig",
  "decisionOrder": {
   "trees": [

@@ -69,6 +69,9 @@ public class ScytheBells : MonoBehaviour
 
 		// Forge: each bell's metal by index into "bells" (MaterialEntry names); empty = the bell's own default
 		public string[] materials;
+
+		// Forge projectiles (ForgeProjectileAddons): what jolts the bells on a flying piece, "spawn" / "hit" / "bounce"
+		public string[] shake;
 	}
 
 	[Serializable]
@@ -245,6 +248,15 @@ public class ScytheBells : MonoBehaviour
 	private static readonly Dictionary<string, SpriteEntry> s_Sprites = new Dictionary<string, SpriteEntry>();
 
 	private SmoothMoves.BoneAnimation m_Animation;
+	// the character's bones in front of the bells' bone, redrawn over them (an eye over the belled headgear)
+	private readonly BoneFrontCover m_Front = new BoneFrontCover("Hidden/ScytheBells/Cover");
+
+	// Free mode (a Forge projectile's piece, AttachFree): the sprite the bells hang from, instead of a rig bone
+	private Transform m_FreeSprite;
+
+	private bool m_FreeHidden;
+
+	private float m_Alpha = 1f;
 
 	// the character's body centre: the bells are drawn a little in front of it
 	private Transform m_DepthAnchor;
@@ -630,6 +642,35 @@ public class ScytheBells : MonoBehaviour
 		return bells;
 	}
 
+	// Bells hanging from any sprite (a Forge projectile's piece: ForgeProjectileAddons), ring centre etc. in its local
+	// space. Drawn just in front of that sprite; Hidden / Alpha follow the piece.
+	public static ScytheBells AttachFree(GameObject host, Transform sprite, WeaponEntry weapon, int order)
+	{
+		var bells = host.AddComponent<ScytheBells>();
+		bells.m_FreeSprite = sprite;
+		bells.Setup(null, sprite, weapon, "free#" + order, order);
+		return bells;
+	}
+
+	public bool Hidden
+	{
+		set
+		{
+			if (value && !m_FreeHidden)
+			{
+				Show(false);
+				m_Settled = false;
+				m_Dings.Clear();
+			}
+			m_FreeHidden = value;
+		}
+	}
+
+	public float Alpha
+	{
+		set { m_Alpha = Mathf.Clamp01(value); }
+	}
+
 	private void Setup(SmoothMoves.BoneAnimation animation, Transform depthAnchor, WeaponEntry weapon, string key, int order)
 	{
 		m_Animation = animation;
@@ -756,6 +797,10 @@ public class ScytheBells : MonoBehaviour
 
 	private Transform SpriteNode()
 	{
+		if (m_FreeSprite != null)
+		{
+			return m_FreeHidden ? null : m_FreeSprite;
+		}
 		var animation = m_Animation;
 		var bone = m_Weapon.slot;
 		if (m_TwinBone != null)
@@ -786,12 +831,12 @@ public class ScytheBells : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (m_Animation == null || m_Weapon == null || m_Bells == null)
+		if ((m_Animation == null && m_FreeSprite == null) || m_Weapon == null || m_Bells == null)
 		{
 			Destroy(this);
 			return;
 		}
-		var sprite = m_Animation.gameObject.activeInHierarchy ? SpriteNode() : null;
+		var sprite = (m_FreeSprite != null ? m_FreeSprite.gameObject.activeInHierarchy : m_Animation.gameObject.activeInHierarchy) ? SpriteNode() : null;
 		var ex = sprite != null ? sprite.TransformVector(Vector3.right) : Vector3.zero;
 		var ey = sprite != null ? sprite.TransformVector(Vector3.up) : Vector3.zero;
 		var unit = 0.5f * (((Vector2)ex).magnitude + ((Vector2)ey).magnitude);
@@ -1038,7 +1083,9 @@ public class ScytheBells : MonoBehaviour
 		m_Triangles.Clear();
 		// One mesh can't slot in between the rig's parts: in front of the whole character, or behind it while the weapon
 		// is drawn behind the body (bone z is the rig's draw depth, larger = further back).
-		var depth = (m_DepthAnchor != null ? m_DepthAnchor : transform).position.z + (BehindBody(sprite) ? 2f : -2f) - 0.25f * m_Order;
+		// (a projectile piece's bells: just in front of the piece)
+		var depth = m_FreeSprite != null ? sprite.position.z - 0.007f - 0.001f * m_Order
+			: (m_DepthAnchor != null ? m_DepthAnchor : transform).position.z + (BehindBody(sprite) ? 2f : -2f) - 0.25f * m_Order;
 		var time = Time.time;
 		// the ring rides on the weapon
 		SpriteEntry ringSprite;
@@ -1091,6 +1138,16 @@ public class ScytheBells : MonoBehaviour
 		m_Mesh.SetTriangles(m_Triangles, 0);
 		m_Mesh.RecalculateBounds();
 		PlaceCover(sprite, depth - 0.1f);
+		if (m_FreeSprite == null && m_Animation != null && !BehindBody(sprite))
+		{
+			// in front of every set of bells on the character
+			var bone = sprite.name.EndsWith("_Sprite") ? sprite.name.Substring(0, sprite.name.Length - "_Sprite".Length) : sprite.name;
+			m_Front.Place(m_Animation, bone, (m_DepthAnchor != null ? m_DepthAnchor : transform).position.z - 4f, gameObject.layer);
+		}
+		else
+		{
+			m_Front.Hide();
+		}
 	}
 
 	// Forge: the slot's layers that sit above the bells in its stack, drawn over them (where the art draws:
@@ -1255,6 +1312,7 @@ public class ScytheBells : MonoBehaviour
 	// Corners: bottom-left, bottom-right, top-left, top-right of the art.
 	private void Quad(SpriteEntry sprite, Color color, Vector3 bl, Vector3 br, Vector3 tl, Vector3 tr)
 	{
+		color.a *= m_Alpha;
 		var first = m_Vertices.Count;
 		m_Vertices.Add(bl);
 		m_Vertices.Add(br);
@@ -1301,7 +1359,7 @@ public class ScytheBells : MonoBehaviour
 		m_Mesh = new Mesh { name = "ScytheBells" };
 		m_Mesh.MarkDynamic();
 		m_Root.AddComponent<MeshFilter>().sharedMesh = m_Mesh;
-		var rigRenderer = m_Animation.GetComponentInChildren<Renderer>();
+		var rigRenderer = m_Animation != null ? m_Animation.GetComponentInChildren<Renderer>() : null;
 		// marks the stencil where the bells draw, so a cover can hide them without being drawn over the character
 		m_Material = new Material(Shader.Find("Hidden/ScytheBells/Bells") ?? Shader.Find("Sprites/Default")) { mainTexture = Atlas() };
 		m_Material.renderQueue = rigRenderer != null && rigRenderer.sharedMaterial != null ? rigRenderer.sharedMaterial.renderQueue : 3000;
@@ -1320,6 +1378,10 @@ public class ScytheBells : MonoBehaviour
 		if (!shown && m_Cover != null && m_Cover.activeSelf)
 		{
 			m_Cover.SetActive(false);
+		}
+		if (!shown)
+		{
+			m_Front.Hide();
 		}
 	}
 
@@ -1361,7 +1423,7 @@ public class ScytheBells : MonoBehaviour
 		source.Stop();
 		source.clip = clip;
 		source.pitch = bell.Entry.pitch * bell.PitchRatio;
-		source.volume = Mathf.Clamp01(SoundVolume * amplitude);
+		source.volume = Mathf.Clamp01(SoundVolume * amplitude) * AudioVolume.Get(AudioVolume.SoundChannel);
 		source.panStereo = Pan();
 		var offset = Mathf.Clamp(time - m_FrameStart, 0f, 0.25f);
 		source.PlayScheduled(AudioSettings.dspTime + offset);
@@ -1374,7 +1436,7 @@ public class ScytheBells : MonoBehaviour
 		{
 			return 0f;
 		}
-		var viewport = camera.WorldToViewportPoint(m_Animation.transform.position);
+		var viewport = camera.WorldToViewportPoint(m_FreeSprite != null ? m_FreeSprite.position : m_Animation.transform.position);
 		return Mathf.Clamp((viewport.x * 2f - 1f) * PanWidth, -1f, 1f);
 	}
 
@@ -1466,6 +1528,7 @@ public class ScytheBells : MonoBehaviour
 	private void OnDestroy()
 	{
 		DropCover();
+		m_Front.Destroy();
 		if (m_Root != null)
 		{
 			Destroy(m_Root);

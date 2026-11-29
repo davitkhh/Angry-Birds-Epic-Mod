@@ -170,7 +170,7 @@ public class WorldMapAreaMusic : MonoBehaviour
 				continue;
 			}
 			channel.Source.mute = muted;
-			channel.Source.volume = channel.Volume * baseVolume;
+			channel.Source.volume = channel.Volume * baseVolume * AudioVolume.Get(AudioVolume.MusicChannel);
 			if (channel.Volume > 0f && !channel.Source.isPlaying)
 			{
 				channel.Source.Play();

@@ -1,7 +1,10 @@
 """The game's own combatants (PigBalancingData rows): view them, edit them, write the edits back, and duplicate them.
 
-Variants are pigs whose NameId extends another pig's NameId (pig_x_bird3 is a variant of pig_x). Editing a pig also
+Variants are pigs whose NameId extends another pig's NameId (pig_x_boss is a variant of pig_x). Editing a pig also
 edits its ticked variants: each variant gets the same change on top of its own differences.
+
+_birdX variants (pig_x_bird3, pig_x_bird2_castle, ...) are not variants here: the game builds them from the base pig
+and BirdXBalancingData.json (tier ratios + special cases), so they follow every edit of the base pig on their own.
 
 Rows other pigs still use (inventories, items, skills, names) are never changed in place. The receiving pigs get
 their own copies, named after the edited pig: <nameId>__e<rev>. The revision goes up when a pig outside the
@@ -24,6 +27,12 @@ ITEM_TYPE = {'main': 'MainHandEquipment', 'off': 'OffHandEquipment'}
 RATIO_STATS = ('hp', 'attack', 'sizeScale')
 COPY_STATS = ('sizeType', 'strength', 'perLevelHealth', 'perLevelAttack', 'loot')
 WEAPON_FIELDS = ('animationIndex', 'isRanged', 'projectile', 'hitEffect', 'directProjectile')
+BIRDX = re.compile(r'_bird[0-9]+(_.+)?$')  # BirdXVariants.Pattern in the game
+
+
+def is_birdx(name_id):
+    """A _birdX variant name (pig_x_bird3, pig_x_bird2_castle); not pig_minion_bird_catcher."""
+    return bool(BIRDX.search(name_id or ''))
 
 
 # ------------------------------------------------------------------------------ game tables
@@ -130,6 +139,8 @@ def parents(pigs):
     """child NameId -> nearest pig whose NameId it extends."""
     out = {}
     for c in pigs:
+        if is_birdx(c):
+            continue
         parts = c.split('_')
         for k in range(len(parts) - 1, 1, -1):
             par = '_'.join(parts[:k])
@@ -392,8 +403,7 @@ def open_project(name_id):
     G = Game()
     if name_id not in G.pigs:
         raise ValueError('The game has no combatant ' + name_id)
-    if G.pigs[name_id]['AssetId'] not in G.rigs:
-        raise ValueError('The Forge can\'t draw the %s base yet, so %s can\'t be opened' % (G.pigs[name_id]['AssetId'], name_id))
+    # a base the Forge can't read opens too (gamedata.unreadable_rig): its stats and abilities, nothing drawn
     saved = load_saved(name_id)
     fresh = state(G, name_id)
     if saved and saved.get('existing', {}).get('fingerprint') == fresh['existing']['fingerprint']:
@@ -448,13 +458,16 @@ def catalog():
 # Templates: suffixes that do more than scale stats. hpAdd is added after the ratio; namePrefix goes in front of the
 # parent's name (the variant gets its own name text for it).
 TEMPLATES = {
-    'shield': {'hpAdd': 70, 'namePrefix': 'Protected ', 'note': '+70 health, named "Protected <name>"'},
+    'shield': {'hpAdd': 90, 'namePrefix': 'Protected ', 'offhand': 'pig_offhand_minion_guard_woodenshield_01',
+               'note': '+90 health, the PigGuard shield in its off hand (when its rig has one), named "Protected <name>"'},
 }
+# The rig whose atlas has a template off-hand's art (another rig with an OffHand slot gets a baked copy of it).
+OFFHAND_ART_RIG = 'MinionPig'
 
 
 def variant_presets():
-    """[{suffix, hp, attack, scale, count}]: the median stat ratios of the game's variants per suffix (bird3 0.83 health,
-    boss 2.17, ...), for suffixes used at least twice, most used first. birdN suffixes are always listed."""
+    """[{suffix, hp, attack, scale, count}]: the median stat ratios of the game's variants per suffix (boss 2.17 health,
+    ...), for suffixes used at least twice, most used first. birdN suffixes are left out: those come from BirdXBalancingData."""
     import statistics
     G = game()
     found = {}
@@ -467,8 +480,8 @@ def variant_presets():
         r[1].append(a.get('BaseAttack', 0) / b['BaseAttack'])
         r[2].append((a.get('SizeScale') or 1) / (b.get('SizeScale') or 1))
     out = [{'suffix': s, 'hp': round(statistics.median(h), 2), 'attack': round(statistics.median(at), 2), 'scale': round(statistics.median(sc), 2), 'count': len(h)}
-           for s, (h, at, sc) in found.items() if len(h) >= 2 or re.fullmatch(r'bird\d+', s)]
-    out = sorted(out, key=lambda x: (not re.fullmatch(r'bird\d+', x['suffix']), -x['count'], x['suffix']))
+           for s, (h, at, sc) in found.items() if len(h) >= 2 and not is_birdx('_' + s)]
+    out = sorted(out, key=lambda x: (-x['count'], x['suffix']))
     templates = [dict({'suffix': s, 'hp': 1, 'attack': 1, 'scale': 1, 'count': 0, 'template': True}, **t) for s, t in TEMPLATES.items()]
     return templates + [x for x in out if x['suffix'] not in TEMPLATES]
 
@@ -480,6 +493,9 @@ def add_variant(parent_id, suffix, log, ratios=None, template=None):
     suffix = (suffix or '').strip().lower()
     if not re.fullmatch(r'[a-z0-9][a-z0-9_]*', suffix):
         raise ValueError('Use lowercase letters, digits and underscores for the variant')
+    if is_birdx('_' + suffix):
+        raise ValueError('%s variants are built by the game from BirdXBalancingData.json, so every pig has them already. '
+                         'For different abilities or stats, add a special-case row for %s_%s there.' % (suffix.split('_')[0], parent_id, suffix))
     G = Game()
     if parent_id not in G.pigs:
         raise ValueError('The game has no combatant ' + parent_id)
@@ -519,8 +535,52 @@ def add_variant(parent_id, suffix, log, ratios=None, template=None):
         writes.append(('Loca',) + p.upsert_loca(texts))
     p.encode(writes, log)
     _set_added(name_id, True)
+    if t and t.get('offhand'):
+        _give_offhand(name_id, t['offhand'], log)
     log('Done. Open it to make it different; edits to %s reach it while it is ticked.' % parent_id)
     return name_id
+
+
+def _give_offhand(name_id, item_id, log):
+    """Puts the game item item_id in the new variant's off hand, if its rig has an OffHand slot: the item itself when the
+    rig's atlas has its art, else a Forge copy with the art baked for this rig (a normal update of the variant)."""
+    G = Game()
+    row = G.pigs[name_id]
+    rig_id = row['AssetId']
+    item = G.equipment.get(item_id)
+    if not item:
+        log('WARNING: the game has no item %s; no off-hand given' % item_id)
+        return
+    if rig_id not in G.rigs or not any(s['key'] == 'OffHand' for s in json.loads(g.rig_json(rig_id))['slots']):
+        log('No off-hand: the %s rig has no OffHand slot' % rig_id)
+        return
+    base = item['AssetBaseId']
+    if base in rig_sprites(rig_id):
+        content = G.content(row)
+        old = G.items(row).get('off')
+        level = content.pop(old['NameId'], 1) if old else 1
+        content[item_id] = level
+        inv_id = 'pig_forge_%s_inv1' % art_id(name_id, 0)  # forge_: deleting the variant takes it along
+        source = G.inventories.get(row.get('DefaultInventoryNameId') or '') or {}
+        inv = {'NameId': inv_id, 'DefaultInventoryContent': content, 'InitializingLevel': source.get('InitializingLevel', 0)}
+        row = dict(row, DefaultInventoryNameId=inv_id)
+        writes = []
+        for file_name, r in (('InventoryBalancingData', inv), ('PigBalancingData', row)):
+            path = os.path.join(g.BALANCING, file_name + '.json')
+            writes.append((file_name, path, p.upsert_row(open(path, encoding='utf-8', newline='').read(), r)))
+        log('Off hand: %s%s' % (item_id, ' (in place of %s)' % old['NameId'] if old else ''))
+        p.encode(writes, log)
+        return
+    sprite = rig_sprites(OFFHAND_ART_RIG).get(base)
+    if not sprite:
+        log('WARNING: no art %s on %s; no off-hand given' % (base, OFFHAND_ART_RIG))
+        return
+    log('Off hand: %s, with its art baked for the %s rig' % (item_id, rig_id))
+    project = state(G, name_id)
+    layer = _layer('OffHand', base, sprite, base)
+    project['slots']['OffHand'] = {'layers': [layer], 'hidden': False, 'active': layer['uid']}
+    project['slots'].pop('OffHand_Back', None)  # the old off-hand's back half
+    save(update(project, log))
 
 
 # ------------------------------------------------------------------------------ deleting an added variant
@@ -584,6 +644,9 @@ def delete_variant(name_id, log):
         actives, passives = G.skill_ids(row)
         skills = [s for s in actives + passives if forge(s) and s in G.skills and unused(s)]
         gone.update(skills)
+        # its copies from earlier edits that nothing uses any more
+        skills += [s for s in stale_copies(G, [name_id], {}, set(skills))]
+        gone.update(skills)
         invs = [inv] if forge(inv) and inv in G.inventories and unused(inv) else []
         gone.update(invs)
         items = [i for i in ((G.inventories[inv].get('DefaultInventoryContent') or {}) if invs else {})
@@ -592,6 +655,8 @@ def delete_variant(name_id, log):
         loca = row.get('LocaId') or ''
         texts = [loca + '_name'] if forge(loca) and not any(r.get('LocaId') == loca for n, r in G.pigs.items() if n != name_id) else []
         texts += [s + x for s in skills for x in ('_name', '_desc')]
+        for s in skills:
+            p.write_skill_effects(s, None, log)
 
         writes = []
         for file_name, ids in (('SkillBalancingData', skills), ('EquipmentBalancingData', [i for i in items if i in G.equipment]),
@@ -684,6 +749,8 @@ def _norm_slot(slot):
     hidden = bool(slot.get('hidden'))
     if not layers and not hidden:
         return None
+    if slot.get('random'):
+        return {'layers': layers, 'hidden': hidden, 'random': True}
     return {'layers': layers, 'hidden': hidden}
 
 
@@ -795,6 +862,41 @@ def receivers_of(G, name_id):
     return [name_id] + [v for v in G.descendants(name_id) if not cut(v)]
 
 
+def stale_copies(G, owners, final_rows, keep=()):
+    """Ability copies the Forge made for these pigs (forge_<kind>_<owner>_..., or the older pig_<kind>_forge_<owner>__e<rev>_...) that nothing uses any more:
+    no pig in final_rows (NameId -> the row as it will be written), no other balancing row and no script names them.
+    An edit that brings an ability back to the game's own skill, or a newer revision, leaves these behind."""
+    # the names the Forge gives them: forge_<kind>_<owner>_<move> (publish.skill_name_id), and the older
+    # pig_<kind>_forge_<owner>__e<rev>_<move>
+    pats = [re.compile(r'_forge_%s__e\d+_' % re.escape(o)) for o in owners]
+    pats += [re.compile(r'^forge_(attack|support|passive|combo)_%s_' % re.escape(p.skill_owner(o))) for o in owners]
+    cands = [s for s in G.skills if s not in keep and any(pt.search(s) for pt in pats)]
+    if not cands:
+        return []
+    # one another saved Forge project still names is not left over (a shorter owner can be the start of another one's);
+    # the edited pigs' own projects still list what they are leaving behind, so they don't count
+    named = ''
+    mine = {os.path.join(DIR, o + '.json') for o in owners}
+    for f in glob.glob(os.path.join(os.path.dirname(DIR), '*.json')) + [x for x in glob.glob(os.path.join(DIR, '*.json')) if x not in mine]:
+        try:
+            named += open(f, encoding='utf-8').read()
+        except OSError:
+            pass
+    cands = [s for s in cands if '"%s"' % s not in named]
+    if not cands:
+        return []
+    used = set()
+    for row in final_rows.values():
+        used.update(_refs(row))
+    cands = [s for s in cands if s not in used]
+    others = p.references(cands, set(final_rows) | set(cands)) if cands else {}
+    return [s for s in cands if s not in others and not _code_references(s)]
+
+
+def _drop_skill_texts(stale):
+    return [s + x for s in stale for x in ('_name', '_desc')]
+
+
 def update(project, log):
     """Writes an edited existing combatant, and the same edits to its ticked variants, back into the game."""
     problems = p.validate(project)
@@ -832,6 +934,7 @@ def update(project, log):
     owned_tag = art + '_'
 
     # Abilities: the edited pig's own list decides; variants get the same swaps.
+    p.EFFECTS_CHANGED.clear()
     skill_rows, texts, ids = p.build_skills(project, log)
     by_uid = {a['uid']: ids[i][0] for i, a in enumerate(project['abilities'])}
     origins = {a['uid']: a['origin'] for a in original['abilities'] if a.get('origin')}
@@ -864,10 +967,13 @@ def update(project, log):
 
     import bells  # bells layers: Assets/Resources/ScytheBellsConfig.json
     bell_entries = []
+    import sparks  # fuse spark layers: Assets/Resources/FuseSparkConfig.json
+    spark_entries = []
 
     def beam_sink(name, key, slot):
         beam_entries.extend(beams.slot_entries(name, key, slot, project['abilities'], by_uid, log))
         bell_entries.extend(bells.slot_entries(name, key, slot, project['abilities'], by_uid, log))
+        spark_entries.extend(sparks.slot_entries(name, key, slot, log))
     contents = {'class': {}, 'main': {}, 'off': {}}
     equipment_rows, class_rows = [], []
     new_items = {}  # pig -> {group: item NameId}
@@ -1038,6 +1144,11 @@ def update(project, log):
         if row != G.pigs[x]:
             pig_rows.append(row)
 
+    # Copies these pigs no longer use (an ability set back to the game's skill, an older revision) go.
+    final_rows = {x: G.pigs[x] for x in receivers}
+    final_rows.update({r['NameId']: r for r in pig_rows})
+    stale = stale_copies(G, receivers, final_rows, {r['NameId'] for r in skill_rows} | set(by_uid.values()))
+
     changed = [r['NameId'] for r in pig_rows]
     different = lambda rows, table: [r for r in rows if table.get(r['NameId']) != r]
     skill_rows, equipment_rows = different(skill_rows, G.skills), different(equipment_rows, G.equipment)
@@ -1048,7 +1159,9 @@ def update(project, log):
     spring_changed = spring_config.publish(name_id, project, log)
     beams_changed = bool(beam_bases) and beams.write(sorted(beam_bases), beam_entries, log)
     beams_changed = (bool(beam_bases) and bells.write(sorted(beam_bases), bell_entries, log)) or beams_changed
-    if not (changed or skill_rows or equipment_rows or class_rows or inventory_rows or texts or art_dirty or pivots_changed or spring_changed or beams_changed):
+    beams_changed = (bool(beam_bases) and sparks.write(sorted(beam_bases), spark_entries, log)) or beams_changed
+    effects_changed = sorted(p.EFFECTS_CHANGED)  # build_skills wrote them already
+    if not (changed or skill_rows or equipment_rows or class_rows or inventory_rows or texts or art_dirty or pivots_changed or spring_changed or beams_changed or stale or effects_changed):
         log('Nothing to update: this combatant and its ticked variants already match the game')
         return project
     if entries:
@@ -1062,15 +1175,26 @@ def update(project, log):
               ('InventoryBalancingData', inventory_rows), ('PigBalancingData', pig_rows)]
     writes = []
     for file_name, rows in stages:
-        if rows:
+        gone = stale if file_name == 'SkillBalancingData' else []
+        if rows or gone:
             path = os.path.join(g.BALANCING, file_name + '.json')
             text = open(path, encoding='utf-8', newline='').read()
             for r in rows:
                 text = p.upsert_row(text, r)
+            for i in gone:
+                text = p.remove_row(text, i)
             writes.append((file_name, path, text))
-    if texts:
+    if texts or stale:
         loca_path, loca_text = p.upsert_loca(texts)
+        if stale:
+            loca_path, loca_text = p.remove_loca(_drop_skill_texts(stale), loca_text)
         writes.append(('Loca', loca_path, loca_text))
+    for i in stale:
+        p.write_skill_effects(i, None, log)
+    if stale:
+        log('Removing ability copies nothing uses any more: ' + ', '.join(stale))
+    if effects_changed:
+        log('New effects for ' + ', '.join(effects_changed))
     log('Updating %s' % ', '.join(changed) if changed else 'Updating abilities only')
     for x in variants:
         if x not in changed:
@@ -1091,7 +1215,7 @@ def update(project, log):
 
 def _bake_group(st, group, keys, kinds, asset, entries, beam_sink=None):
     """Adds the group's textures, named the way CharacterAssetController looks them up. beam_sink(name, key, slot) gets
-    each slot that may hold eye beams or bells layers (never baked; beams.py, bells.py)."""
+    each slot that may hold eye beams, bells or fuse spark layers (never baked; beams.py, bells.py, sparks.py)."""
     for key in keys:
         slot = st['slots'].get(key)
         if group == 'class':
@@ -1100,11 +1224,12 @@ def _bake_group(st, group, keys, kinds, asset, entries, beam_sink=None):
             name = asset
         else:
             name = asset + ('_Arrow' if key == 'MainHand_Arrow' else '_Back')
-        layers = [l for l in (slot or {}).get('layers', []) if not l.get('hidden') and l.get('kind') not in ('beams', 'bells')]
+        layers = [l for l in (slot or {}).get('layers', []) if not l.get('hidden') and l.get('kind') not in ('beams', 'bells', 'spark')]
         if beam_sink and slot and layers:
             beam_sink(name, key, slot)
         if slot and slot.get('hidden'):
             if kinds.get(key) == 'feature':
                 entries[name] = (p.Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
         elif layers:
-            entries[name] = p.bake_layers(layers)
+            suffix = p.GEAR_SUFFIX.get(key, '')
+            p.bake_slot(entries, name[:len(name) - len(suffix)], suffix, slot, layers)

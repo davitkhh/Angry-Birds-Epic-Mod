@@ -1,0 +1,185 @@
+{
+ "kind": "existing",
+ "id": "pig_golden_pig",
+ "name": "Golden Pig",
+ "rig": "GoldenPig",
+ "variant": "",
+ "slots": {},
+ "abilities": [
+  {
+   "uid": "a0_1575c",
+   "origin": "pig_attack_golden_pig_01",
+   "type": "Attack",
+   "source": "pig_attack_golden_pig_01",
+   "name": "Headbutt",
+   "desc": "Deals [ff0000]{value_1}[-] damage. Empties the Rage Chili by [ff0000]{value_3}%[-]. ",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 100,
+    "ragereduce": 30,
+    "falloff": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_3}": {
+     "expr": "((p(\"ragereduce\")))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_2}": {
+     "expr": "p(\"charge\")"
+    }
+   },
+   "template": "ReduceRageAttackSkill",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_0bc4f",
+   "origin": "pig_passive_fullpockets_golden",
+   "type": "Passive",
+   "source": "pig_passive_fullpockets_golden",
+   "name": "Full Pockets",
+   "desc": "[0000ff]Passive:[-] Spills up to [0000ff]{value_1}[-] Snoutlings as it takes damage.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "total_amount": 20
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"max_amount\")) || (p(\"total_amount\")))"
+    }
+   },
+   "template": "FullPockets",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 200,
+  "attack": 15,
+  "sizeType": "Small",
+  "sizeScale": 1,
+  "strength": 5,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "lucky_coin": 1,
+   "loot_pig5_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_golden_pig",
+  "fingerprint": "90e776986d41337c0688a8b32c8146f0105c4c72",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_attack_golden_pig_01"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Golden Pig",
+   "rig": "GoldenPig",
+   "variant": "",
+   "slots": {},
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 200,
+    "attack": 15,
+    "sizeType": "Small",
+    "sizeScale": 1,
+    "strength": 5,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "lucky_coin": 1,
+     "loot_pig5_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_1575c",
+     "origin": "pig_attack_golden_pig_01",
+     "type": "Attack",
+     "source": "pig_attack_golden_pig_01",
+     "name": "Headbutt",
+     "desc": "Deals [ff0000]{value_1}[-] damage. Empties the Rage Chili by [ff0000]{value_3}%[-]. ",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 100,
+      "ragereduce": 30,
+      "falloff": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_3}": {
+       "expr": "((p(\"ragereduce\")))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_2}": {
+       "expr": "p(\"charge\")"
+      }
+     },
+     "template": "ReduceRageAttackSkill",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_0bc4f",
+     "origin": "pig_passive_fullpockets_golden",
+     "type": "Passive",
+     "source": "pig_passive_fullpockets_golden",
+     "name": "Full Pockets",
+     "desc": "[0000ff]Passive:[-] Spills up to [0000ff]{value_1}[-] Snoutlings as it takes damage.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "total_amount": 20
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((p(\"max_amount\")) || (p(\"total_amount\")))"
+      }
+     },
+     "template": "FullPockets",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

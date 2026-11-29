@@ -143,6 +143,8 @@ namespace ABH.GameDatas.Battle
 
 		public BattleEffectGameData(ICombatant source, ICombatant target, ICombatant caster, List<BattleEffect> effects, int duration, BattleGameData battle, string effectIdent, SkillEffectTypes type, string locaIdent, string skillIdent)
 		{
+			// Stinkeye: a pirate's curse on a marked bird lasts longer and hits harder
+			duration = Skills.Stinkeye.AmplifyAppliedEffect(source, target, effectIdent, effects, duration);
 			m_Effects = effects;
 			m_Battle = battle;
 			m_SkillIdent = skillIdent;
@@ -460,6 +462,7 @@ namespace ABH.GameDatas.Battle
 			}
 			if (owner.CurrrentEffects.ContainsKey(ident))
 			{
+				KeepStrongestShield(owner.CurrrentEffects[ident], effect);
 				owner.CurrrentEffects[ident].RemoveEffect(true);
 				owner.CurrrentEffects[ident] = effect;
 				owner.LastAddedEffect = ident;
@@ -469,6 +472,52 @@ namespace ABH.GameDatas.Battle
 				owner.CurrrentEffects.Add(ident, effect);
 				owner.LastAddedEffect = ident;
 			}
+		}
+
+		// A damage-reduction shield (e.g. an Apprentice's 40% support shield, or a weaker 60% copy of it through Pyropig's
+		// Repeat After Me) replacing one with the same ident never weakens it: the new effect keeps the higher reduction
+		// and the longer remaining duration of the two. Shields with different idents (Poke's "Protect" vs the support's
+		// "Alarm") don't replace each other at all and add up in the ReduceDamageReceived handler.
+		private static void KeepStrongestShield(BattleEffectGameData existing, BattleEffectGameData incoming)
+		{
+			if (existing == null || incoming == null || existing == incoming || existing.m_IsRemoved || !IsPlainShield(existing) || !IsPlainShield(incoming))
+			{
+				return;
+			}
+			var oldValue = existing.m_Effects[0].Values[0];
+			if (oldValue > incoming.m_Effects[0].Values[0])
+			{
+				foreach (var e in incoming.m_Effects)
+				{
+					var values = new List<float>(e.Values);
+					values[0] = oldValue;
+					e.Values = values;
+				}
+			}
+			int duration;
+			if (existing.m_Duration < 0 || incoming.m_Duration < 0)
+			{
+				duration = -1;
+			}
+			else
+			{
+				duration = Mathf.Max(existing.GetTurnsLeft(), incoming.GetTurnsLeft()) + incoming.currentTurn;
+			}
+			if (duration != incoming.m_Duration)
+			{
+				DebugLog.Log("[Shield] " + incoming.m_EffectIdent + " keeps " + existing.GetTurnsLeft() + " turns left of the older shield");
+				incoming.m_Duration = duration;
+				incoming.m_EndTurn = duration;
+				foreach (var e in incoming.m_Effects)
+				{
+					e.Duration = incoming.GetTurnsLeft();
+				}
+			}
+		}
+
+		private static bool IsPlainShield(BattleEffectGameData data)
+		{
+			return data.m_Effects != null && data.m_Effects.Count > 0 && data.m_Effects.All(e => e.EffectType == BattleEffectType.ReduceDamageReceived && e.EffectTrigger == EffectTriggerType.OnReceiveDamage && e.Values != null && e.Values.Count > 0);
 		}
 
 		public BattleEffectGameData LinkEffect(BattleEffectGameData effect)

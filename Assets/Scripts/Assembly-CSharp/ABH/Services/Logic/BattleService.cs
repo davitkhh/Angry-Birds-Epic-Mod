@@ -1814,6 +1814,11 @@ namespace ABH.Services.Logic
 			{
 				num = NormalizeDamage(ApplyEffectsOnTriggerType(num, EffectTriggerType.OnSupportHealUsed, source, source));
 			}
+			if (!ignoreStandardOnHealEffects || !ignoreConsumableOnHealEffects)
+			{
+				// Conserve passive: last modifier; cuts the heal and banks a multiple of the cut for the next heal.
+				num = Conserve.Apply(target, num);
+			}
 			if (target.CombatantFaction == Faction.Birds)
 			{
 				battle.m_BattleEndData.m_HealedHealth += num;
@@ -3888,6 +3893,31 @@ namespace ABH.Services.Logic
 				}
 				attacker.CombatantView.targetSheltered = effectGameData.m_Source;
 				effectGameData.EvaluateEffect();
+				// Optional 5th value (ProtectAllyEveryNthHitSkill counter_damage): the protected ally counters the
+				// attacker for that % of its damage whenever the shelterer takes the hit (not against charging attackers,
+				// as in ShelterAndCounter).
+				// Optional 6th value (counter_all): every living ally this shelterer protects with the same skill
+				// counters, not only the ally that was hit.
+				if (effect.Values.Count >= 5 && effect.Values[4] > 0f && !attacker.CurrrentEffects.Values.Any(e => e.m_Effects.Any(x => x.EffectType == BattleEffectType.Charge && x.Duration >= 1)))
+				{
+					if (effect.Values.Count >= 6 && effect.Values[5] > 0f && effectGameData.m_Battle != null)
+					{
+						var counterDamageAll = effect.Values[4];
+						var protectedAllies = effectGameData.m_Battle.m_CombatantsByInitiative.Where(c => c != null && c.IsAlive && c.CombatantView != null && c.CombatantFaction == source4.CombatantFaction && c != source4 && c.CurrrentEffects.Values.Any(e => e.m_Source == source4 && e.m_SkillIdent == effectGameData.m_SkillIdent && e.m_Effects.Any(x => x.EffectType == BattleEffectType.Sheltered))).ToList();
+						if (!protectedAllies.Contains(effectGameData.m_Target))
+						{
+							protectedAllies.Add(effectGameData.m_Target);
+						}
+						foreach (var protectedAlly in protectedAllies)
+						{
+							protectedAlly.CombatantView.InitCounterAttack(attacker, attacker, protectedAlly, counterDamageAll, false);
+						}
+					}
+					else
+					{
+						effectGameData.m_Target.CombatantView.InitCounterAttack(attacker, attacker, effectGameData.m_Target, effect.Values[4], false);
+					}
+				}
 				return param;
 			});
 			
@@ -4439,10 +4469,10 @@ namespace ABH.Services.Logic
 				return param + effect.Values[0] / 100f;
 			});
 
-			// Stinkeye: pirates deal bonus damage to the marked target; only blessed pirates until the mark is empowered
+			// Stinkeye: every pirate deals bonus damage to the marked target (more while the mark is empowered)
 			BattleEffectsByTriggerAndByType[EffectTriggerType.OnReceiveDamage].Add(BattleEffectType.Stinkeye, delegate(float param, BattleEffectGameData effectGameData, BattleEffect effect, ICombatant attacker)
 			{
-				if (!Stinkeye.IsPirate(attacker) || (!Stinkeye.IsEmpowered(effect) && !Stinkeye.IsBlessed(attacker)))
+				if (!Stinkeye.IsPirate(attacker))
 				{
 					return param;
 				}
@@ -5607,6 +5637,7 @@ namespace ABH.Services.Logic
 
 		public void ReduceRageFromAttack(float reduce, BattleGameData battle, ICombatant target)
 		{
+			reduce = Stinkeye.ModifyRageReduction(target, reduce);
 			if (IsRageAvailiable(battle, target.CombatantFaction) && (target.CombatantFaction == Faction.Birds || battle.IsPvP))
 			{
 				battle.SetFactionRage(target.CombatantFaction, Mathf.Max(battle.GetFactionRage(target.CombatantFaction) - reduce, 0f));
@@ -6266,7 +6297,7 @@ namespace ABH.Services.Logic
 				flag = IsSkillAttackPossible(combatHand, skill, battle) && (!DuelKnockback.IsDuelSkill(skill.Model) || DuelKnockback.CanStart(combatHand));
 				break;
 			case SkillTargetTypes.Support:
-				flag = IsSkillSupportPossible(combatHand, skill, battle) && (!GoadAllyIntoAttack.IsGoadSkill(skill.Model) || GoadAllyIntoAttack.PickAlly(battle, combatHand, skill.Model) != null) && (!RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill.Model) || RemoveAllyEffectForCrit.PickAlly(battle, combatHand) != null) && (!DictateAllyMove.IsDictateSkill(skill.Model) || DictateAllyMove.PickAlly(battle, combatHand) != null);
+				flag = IsSkillSupportPossible(combatHand, skill, battle) && (!GoadAllyIntoAttack.IsGoadSkill(skill.Model) || GoadAllyIntoAttack.PickAlly(battle, combatHand, skill.Model) != null) && (!RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill.Model) || RemoveAllyEffectForCrit.PickAlly(battle, combatHand) != null) && (!Amputate.IsAmputateSkill(skill.Model) || Amputate.PickAlly(battle, combatHand) != null) && (!DictateAllyMove.IsDictateSkill(skill.Model) || DictateAllyMove.PickAlly(battle, combatHand) != null);
 				break;
 			case SkillTargetTypes.Combo:
 				// The combo itself picks its targets when the side's combos resolve (ComboMoveDirector).
@@ -6404,7 +6435,7 @@ namespace ABH.Services.Logic
 				}
 				else
 				{
-					combatant.AttackTarget = Stinkeye.GetForcedMarkTarget(battle, combatant) ?? GetNextTargetForAttackSkill(battle, combatant, skill, Faction.Birds);
+					combatant.AttackTarget = GetNextTargetForAttackSkill(battle, combatant, skill, Faction.Birds);
 				}
 				break;
 			case SkillTargetTypes.Support:
@@ -6416,8 +6447,9 @@ namespace ABH.Services.Logic
 				{
 					// Porky's goad has no target (falls back to another skill) unless an ally survives his hit
 					// RemoveAllyEffectForCrit likewise needs an ally with a status effect it can remove
+					// Amputate needs an ally with a timed Blessing it can remove
 					// DictateAllyMove gives its order to a random ally that can take one
-					combatant.AttackTarget = GoadAllyIntoAttack.IsGoadSkill(skill) ? GoadAllyIntoAttack.PickAlly(battle, combatant, skill) : RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill) ? RemoveAllyEffectForCrit.PickAlly(battle, combatant) : DictateAllyMove.IsDictateSkill(skill) ? DictateAllyMove.PickAlly(battle, combatant) : GetNextTargetForSupportSkill(battle, combatant, skill, Faction.Pigs);
+					combatant.AttackTarget = GoadAllyIntoAttack.IsGoadSkill(skill) ? GoadAllyIntoAttack.PickAlly(battle, combatant, skill) : RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(skill) ? RemoveAllyEffectForCrit.PickAlly(battle, combatant) : Amputate.IsAmputateSkill(skill) ? Amputate.PickAlly(battle, combatant) : DictateAllyMove.IsDictateSkill(skill) ? DictateAllyMove.PickAlly(battle, combatant) : GetNextTargetForSupportSkill(battle, combatant, skill, Faction.Pigs);
 				}
 				break;
 			case SkillTargetTypes.Combo:

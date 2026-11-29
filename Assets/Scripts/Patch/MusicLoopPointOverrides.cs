@@ -86,6 +86,13 @@ public static class MusicLoopPointOverrides
 		// Bomb's unlock sequence theme (BombsTheme.mp3). Its phrases are 4.5 s long (grid from 3.28 s), sections recur with
 		// variations (no exact repeat) and it fades out from ~122 s: the loop jumps 72 s (16 phrases) back, downbeat to downbeat.
 		{ "bombstheme", new LoopPoint { StartSeconds = 48.27, EndSeconds = 120.27 } },
+		// From ~3.5 s the song plays one 83.47825 s section twice (fading out from ~170 s); the loop is one
+		// pass of it, seamed just before the hit at 4.349 s (samples 208495 -> 4215451 @ 48 kHz).
+		{ "battlejungle", new LoopPoint { StartSeconds = 4.3436459, EndSeconds = 87.8218959 } },
+		// Quiet intro hits (3-11 s), main section from 11.08 s, ~3 s of silence at 143 s, then the intro and main
+		// section replay exactly 142.608707 s later (fading from ~157 s). The loop skips the silence and intro:
+		// one pass of the main section, seamed just before its first hit (samples 485100 -> 6774144 @ 44.1 kHz).
+		{ "battleextra", new LoopPoint { StartSeconds = 11.0, EndSeconds = 153.60871 } },
 	};
 
 	// Last observed playback position per music source, remembered together with the clip it
@@ -257,8 +264,16 @@ public static class MusicLoopPointOverrides
 			&& last.TimeSamples >= source.clip.samples - source.clip.frequency;
 		if (reachedConfiguredEnd || wrappedAtClipEnd)
 		{
-			source.timeSamples = startSamples;
-			currentSamples = startSamples;
+			// The check runs once per frame, so playback is usually already some samples past the end.
+			// Carry that overshoot over to the loop start; dropping it would cut up to a frame (~16 ms)
+			// out of the music on every loop and make the beat stutter. After Unity's own wrap the
+			// overshoot is what played past endSamples before the clip end plus what played since 0.
+			var overshoot = reachedConfiguredEnd
+				? currentSamples - endSamples
+				: currentSamples + source.clip.samples - endSamples;
+			overshoot = Mathf.Clamp(overshoot, 0, endSamples - startSamples - 1);
+			source.timeSamples = startSamples + overshoot;
+			currentSamples = startSamples + overshoot;
 		}
 
 		LastStates[source] = new PlaybackState { Clip = source.clip, TimeSamples = currentSamples };

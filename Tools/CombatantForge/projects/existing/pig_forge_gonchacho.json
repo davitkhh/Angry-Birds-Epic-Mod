@@ -107,9 +107,9 @@
  "abilities": [
   {
    "uid": "a0_dbf43",
-   "origin": "pig_attack_forge_gonchacho_new_ability",
+   "origin": "forge_attack_gonchacho_giggity_grenade",
    "type": "Attack",
-   "source": "pig_attack_forge_gonchacho_new_ability",
+   "source": "forge_attack_gonchacho_giggity_grenade",
    "name": "Giggity Grenade",
    "desc": "All enemies take [ff0000]{value_1}[-] damage. If the attack is a crit the target's most recent status effect is removed.",
    "color": "E55B5B",
@@ -139,14 +139,92 @@
    "template": "ThrowMainHandCritPurgeAttack",
    "duration": 0,
    "design": "",
-   "anim": "",
-   "ranged": ""
+   "anim": "Action_Attack_2",
+   "ranged": "ranged",
+   "effects": [
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Massive",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_BurnedEarth",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Burned",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Start",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Single_Ranged_Explosive",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "TargetArea",
+     "anchor": "Center",
+     "prefab": "SkillFX_Spell_Explosion_Huge",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "scaleMin": 0.8,
+     "scaleMax": 1.2,
+     "randomTurn": true
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Egg_Red",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "randomTurn": true,
+     "scaleMin": 0.8,
+     "scaleMax": 1.2
+    }
+   ],
+   "projectile": "",
+   "impactOnHit": true
   },
   {
    "uid": "a1_9410d",
-   "origin": "pig_attack_forge_gonchacho_new_ability_2",
+   "origin": "forge_attack_gonchacho_bitch_slap",
    "type": "Attack",
-   "source": "pig_attack_forge_gonchacho_new_ability_2",
+   "source": "forge_attack_gonchacho_bitch_slap",
    "name": "Bitch Slap",
    "desc": "Target takes [ff0000]{value_1}[-] damage. If the attack is a crit, the crit is [ff0000]{value_7}%[-] more effective",
    "color": "E55B5B",
@@ -178,15 +256,88 @@
    },
    "template": "CritEmpoweredAttack",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "effects": [
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "MainHand",
+     "prefab": "SkillFX_WeaponEffect_Blow_Small",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "UseTargetBoneRotation": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "",
+     "onHit": true,
+     "onHitPrefix": "SkillFX_Hit_Single",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Subtle",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SKillFX_Hit_Impact_Frontal",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirstream_Small",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Egg_Red",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "turn": -90,
+     "scaleMin": 0.8,
+     "scaleMax": 1.2
+    }
+   ]
   },
   {
    "uid": "a2_a8cf4",
-   "origin": "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub",
+   "origin": "forge_support_gonchacho_scrub_a_dub_dub",
    "type": "Support",
-   "source": "pig_support_forge_gonchacho_new_ability",
+   "source": "forge_support_gonchacho_scrub_a_dub_dub_2",
    "name": "Scrub-a-dub-dub",
-   "desc": "Clears the newest status effect from a random ally. Gonchacho has a [ff0000]{value_3}%[-] chance to crit for [ff0000]{value_1}%[-] extra damage for [ff0000]3[-] turns.",
+   "desc": "Clears the freshest status effect from a random ally. Gonchacho has a [ff0000]{value_3}%[-] chance to crit for [ff0000]{value_1}%[-] extra damage for [ff0000]3[-] turns.",
    "color": "8CCB50",
    "atlas": "Skills_Pigs_01",
    "icon": "Attack",
@@ -248,7 +399,7 @@
      }
     }
    ],
-   "nameId": "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub"
+   "nameId": "forge_support_gonchacho_scrub_a_dub_dub"
   }
  ],
  "weapon": {
@@ -275,22 +426,22 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_forge_gonchacho",
-  "fingerprint": "63b4b098462f8ad4eb371c6c53ed8db2d7c40ddc",
+  "fingerprint": "2e080177e91dd1d83bb94858aae2edc1cf43df1c",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub",
-     "pig_attack_forge_gonchacho_new_ability"
+     "forge_support_gonchacho_scrub_a_dub_dub",
+     "forge_attack_gonchacho_giggity_grenade"
     ]
    },
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub",
-     "pig_attack_forge_gonchacho_new_ability_2"
+     "forge_support_gonchacho_scrub_a_dub_dub",
+     "forge_attack_gonchacho_bitch_slap"
     ]
    }
   ],
@@ -422,9 +573,9 @@
    "abilities": [
     {
      "uid": "a0_dbf43",
-     "origin": "pig_attack_forge_gonchacho_new_ability",
+     "origin": "forge_attack_gonchacho_giggity_grenade",
      "type": "Attack",
-     "source": "pig_attack_forge_gonchacho_new_ability",
+     "source": "forge_attack_gonchacho_giggity_grenade",
      "name": "Giggity Grenade",
      "desc": "All enemies take [ff0000]{value_1}[-] damage. If the attack is a crit the target's most recent status effect is removed.",
      "color": "E55B5B",
@@ -459,9 +610,9 @@
     },
     {
      "uid": "a1_9410d",
-     "origin": "pig_attack_forge_gonchacho_new_ability_2",
+     "origin": "forge_attack_gonchacho_bitch_slap",
      "type": "Attack",
-     "source": "pig_attack_forge_gonchacho_new_ability_2",
+     "source": "forge_attack_gonchacho_bitch_slap",
      "name": "Bitch Slap",
      "desc": "Target takes [ff0000]{value_1}[-] damage. If the attack is a crit, the crit is [ff0000]{value_7}%[-] more effective",
      "color": "E55B5B",
@@ -497,9 +648,9 @@
     },
     {
      "uid": "a2_a8cf4",
-     "origin": "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub",
+     "origin": "forge_support_gonchacho_scrub_a_dub_dub",
      "type": "Support",
-     "source": "pig_support_forge_gonchacho_new_ability",
+     "source": "forge_support_gonchacho_scrub_a_dub_dub_2",
      "name": "Scrub-a-dub-dub",
      "desc": "Clears the newest status effect from a random ally. Gonchacho has a [ff0000]{value_3}%[-] chance to crit for [ff0000]{value_1}%[-] extra damage for [ff0000]3[-] turns.",
      "color": "8CCB50",
@@ -563,7 +714,7 @@
        }
       }
      ],
-     "nameId": "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub"
+     "nameId": "forge_support_gonchacho_scrub_a_dub_dub"
     }
    ]
   }

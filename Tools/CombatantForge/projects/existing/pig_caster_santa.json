@@ -336,13 +336,13 @@
    "template": "SugarRushSkill",
    "duration": 4,
    "design": "Deals 35% damage. The target moves twice every turn and takes 100% damage every time they use an ability. Lasts 4 turns.",
-   "nameId": "pig_attack_forge_pig_caster_santa__e0_sugar_rush",
+   "nameId": "forge_attack_santa_sugar_rush",
    "written": true
   },
   {
    "uid": "cf99wv01",
    "type": "Support",
-   "source": "pig_support_forge_pig_caster_pyropig_teacher__e0_repeat_after_me",
+   "source": "forge_support_pyropig_teacher_repeat_after_me",
    "name": "Ho ho help!",
    "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns. Summons [ff0000]{value_3}[-] Santa's Little Helpers, then does a random move with [ff0000]{value_1}%[-] effectiveness. The new Helpers and [ff0000]{value_4}[-] others do the same for [ff0000]{value_1}%[-] effectiveness.",
    "color": "8CCB50",
@@ -371,7 +371,7 @@
    "template": "HoHoHelp",
    "duration": 0,
    "design": "Charge: 3 turns. Summons 2 Santa's Little Helpers then does a random move for 70% effectiveness. The new Helpers and 2 others do the same for 70% effectiveness (if santa did a support they do a support, and likewise for attack).",
-   "nameId": "pig_support_forge_pig_caster_santa__e0_ho_ho_help",
+   "nameId": "forge_support_santa_ho_ho_help",
    "written": true
   },
   {
@@ -422,7 +422,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_caster_santa",
-  "fingerprint": "06ff514c896c7e911fbf2443b9cb5576f212e8d5",
+  "fingerprint": "5383283cd77b4e9aa154d98290d14611b23edf3e",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -435,7 +435,7 @@
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_pig_caster_santa__e0_ho_ho_ho_help"
+     "forge_support_santa_ho_ho_ho_help"
     ]
    }
   ],
@@ -610,7 +610,7 @@
     },
     {
      "uid": "a1_62323",
-     "origin": "pig_support_forge_pig_caster_santa__e0_ho_ho_ho_help",
+     "origin": "forge_support_santa_ho_ho_ho_help",
      "type": "Support",
      "source": "pig_support_caster_santa",
      "name": "Ho ho ho help!",
@@ -636,7 +636,7 @@
      "template": "SummonCombatant",
      "duration": 0,
      "design": "",
-     "nameId": "pig_support_forge_pig_caster_santa__e0_ho_ho_ho_help"
+     "nameId": "forge_support_santa_ho_ho_ho_help"
     },
     {
      "uid": "a2_c1d19",

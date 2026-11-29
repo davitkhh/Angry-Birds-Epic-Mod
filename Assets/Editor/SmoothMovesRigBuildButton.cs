@@ -176,6 +176,14 @@ public static class SmoothMovesRigBuildButton
 			problem = "No " + rig + ".prefab found in the project.";
 			return false;
 		}
+		// Boss rigs: the world map event nodes hold their own copy of the boss built from the same data.
+		foreach (var shared in BossRigBuilder.SharedPrefabs(rig))
+		{
+			if (!prefabs.Contains(shared))
+			{
+				prefabs.Add(shared);
+			}
+		}
 		data = selected.GetType().Name == "BoneAnimationData" ? selected : null;
 		foreach (var prefab in prefabs)
 		{
@@ -243,7 +251,8 @@ public static class SmoothMovesRigBuildButton
 	{
 		var folder = Path.Combine(BackupRoot, rig + "_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss"));
 		Directory.CreateDirectory(folder);
-		var files = new List<string>(prefabs) { AssetDatabase.GetAssetPath(data) };
+		var files = prefabs.Select(p => p.Split('#')[0]).Distinct().ToList();
+		files.Add(AssetDatabase.GetAssetPath(data));
 		foreach (var file in files)
 		{
 			File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), true);

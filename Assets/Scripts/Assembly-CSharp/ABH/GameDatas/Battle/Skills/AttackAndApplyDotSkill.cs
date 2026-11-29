@@ -71,7 +71,10 @@ namespace ABH.GameDatas.Battle.Skills
 			// ShareableActionPart runs after damage was dealt (ActionsAfterDamageDealt skips a 0 damage hit)
 			if (hit != null && hit.Amount > 0)
 			{
-				ctx.AddDamageOverTime(target, ctx.Source.ModifiedAttack * m_DotModifier / 100f, Model.Balancing.EffectDuration, chance * m_DotChance / 100f, Model.Balancing.AssetId);
+				// Stinkeye: a pirate's damage over time on a marked bird is stronger and lasts longer
+				var stinkeye = Stinkeye.GetEffectiveness(ctx.Source, target);
+				var ticks = stinkeye > 1f ? Stinkeye.ScaleDuration(Model.Balancing.EffectDuration, stinkeye) : Model.Balancing.EffectDuration;
+				ctx.AddDamageOverTime(target, ctx.Source.ModifiedAttack * m_DotModifier * stinkeye / 100f, ticks, chance * m_DotChance / 100f, Model.Balancing.AssetId);
 			}
 		}
 

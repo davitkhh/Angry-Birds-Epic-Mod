@@ -213,6 +213,7 @@ public sealed class ABHModelSerializer : TypeModel
     ABHModelSerializer.knownTypes.Add(typeof (KeyValuePair<string, byte[]>), 190);
     ABHModelSerializer.knownTypes.Add(typeof (LocationType), 191);
     ABHModelSerializer.knownTypes.Add(typeof (UpgradeBlueprintBalancingData), 192);
+    ABHModelSerializer.knownTypes.Add(typeof (BirdXBalancingData), 193);
   }
 
   protected override int GetKeyImpl(Type _param1)
@@ -18721,6 +18722,265 @@ public sealed class ABHModelSerializer : TypeModel
     if (_param0 == null)
     {
       _param0 = new UpgradeBlueprintBalancingData();
+      ProtoReader.NoteObject((object) _param0, _param1);
+    }
+    return _param0;
+  }
+
+  // BirdXBalancingData: hand-written like UpgradeBlueprintBalancingData. Nullable fields are written whenever they have a
+  // value (an explicit 0 / false is an override too); enums as their int value.
+  private static void Write(BirdXBalancingData _param0, ProtoWriter _param1)
+  {
+    if (_param0.GetType() != typeof (BirdXBalancingData))
+      TypeModel.ThrowUnexpectedSubtype(typeof (BirdXBalancingData), _param0.GetType());
+    var vNameId = _param0.NameId;
+    if (vNameId != null)
+    {
+      ProtoWriter.WriteFieldHeader(1, WireType.String, _param1);
+      ProtoWriter.WriteString(vNameId, _param1);
+    }
+    var vBasePigNameId = _param0.BasePigNameId;
+    if (vBasePigNameId != null)
+    {
+      ProtoWriter.WriteFieldHeader(2, WireType.String, _param1);
+      ProtoWriter.WriteString(vBasePigNameId, _param1);
+    }
+    var vVariant = _param0.Variant;
+    if (vVariant != null)
+    {
+      ProtoWriter.WriteFieldHeader(3, WireType.String, _param1);
+      ProtoWriter.WriteString(vVariant, _param1);
+    }
+    var vHealthRatio = _param0.HealthRatio;
+    if (vHealthRatio.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(4, WireType.Fixed64, _param1);
+      ProtoWriter.WriteDouble(vHealthRatio.Value, _param1);
+    }
+    var vAttackRatio = _param0.AttackRatio;
+    if (vAttackRatio.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(5, WireType.Fixed64, _param1);
+      ProtoWriter.WriteDouble(vAttackRatio.Value, _param1);
+    }
+    var vAssetId = _param0.AssetId;
+    if (vAssetId != null)
+    {
+      ProtoWriter.WriteFieldHeader(6, WireType.String, _param1);
+      ProtoWriter.WriteString(vAssetId, _param1);
+    }
+    var vLocaId = _param0.LocaId;
+    if (vLocaId != null)
+    {
+      ProtoWriter.WriteFieldHeader(7, WireType.String, _param1);
+      ProtoWriter.WriteString(vLocaId, _param1);
+    }
+    var vDefaultInventoryNameId = _param0.DefaultInventoryNameId;
+    if (vDefaultInventoryNameId != null)
+    {
+      ProtoWriter.WriteFieldHeader(8, WireType.String, _param1);
+      ProtoWriter.WriteString(vDefaultInventoryNameId, _param1);
+    }
+    var vBaseHealth = _param0.BaseHealth;
+    if (vBaseHealth.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(9, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32(vBaseHealth.Value, _param1);
+    }
+    var vBaseAttack = _param0.BaseAttack;
+    if (vBaseAttack.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(10, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32(vBaseAttack.Value, _param1);
+    }
+    var vPerLevelHealth = _param0.PerLevelHealth;
+    if (vPerLevelHealth.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(11, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32(vPerLevelHealth.Value, _param1);
+    }
+    var vPerLevelAttack = _param0.PerLevelAttack;
+    if (vPerLevelAttack.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(12, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32(vPerLevelAttack.Value, _param1);
+    }
+    var vSkillNameIds = _param0.SkillNameIds;
+    if (vSkillNameIds != null)
+    {
+      foreach (var str in vSkillNameIds)
+      {
+        ProtoWriter.WriteFieldHeader(13, WireType.String, _param1);
+        ProtoWriter.WriteString(str, _param1);
+      }
+    }
+    var vSkillCombos = _param0.SkillCombos;
+    if (vSkillCombos != null)
+    {
+      foreach (var instance in vSkillCombos)
+      {
+        ProtoWriter.WriteFieldHeader(14, WireType.String, _param1);
+        var token = ProtoWriter.StartSubItem((object) instance, _param1);
+        ABHModelSerializer.Write(instance, _param1);
+        ProtoWriter.EndSubItem(token, _param1);
+      }
+    }
+    var vSizeType = _param0.SizeType;
+    if (vSizeType.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(15, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32((int) vSizeType.Value, _param1);
+    }
+    var vFaction = _param0.Faction;
+    if (vFaction.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(16, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32((int) vFaction.Value, _param1);
+    }
+    var vLootTableDefeatBonus = _param0.LootTableDefeatBonus;
+    if (vLootTableDefeatBonus != null)
+    {
+      foreach (var keyValuePair in vLootTableDefeatBonus)
+      {
+        ProtoWriter.WriteFieldHeader(17, WireType.String, _param1);
+        var token = ProtoWriter.StartSubItem((object) null, _param1);
+        ABHModelSerializer.Write(keyValuePair, _param1);
+        ProtoWriter.EndSubItem(token, _param1);
+      }
+    }
+    var vSizeScale = _param0.SizeScale;
+    if (vSizeScale.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(18, WireType.Fixed32, _param1);
+      ProtoWriter.WriteSingle(vSizeScale.Value, _param1);
+    }
+    var vPigStrength = _param0.PigStrength;
+    if (vPigStrength.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(19, WireType.Variant, _param1);
+      ProtoWriter.WriteInt32(vPigStrength.Value, _param1);
+    }
+    var vPassiveSkillNameId = _param0.PassiveSkillNameId;
+    if (vPassiveSkillNameId != null)
+    {
+      ProtoWriter.WriteFieldHeader(20, WireType.String, _param1);
+      ProtoWriter.WriteString(vPassiveSkillNameId, _param1);
+    }
+    var vIgnoreDifficulty = _param0.IgnoreDifficulty;
+    if (vIgnoreDifficulty.HasValue)
+    {
+      ProtoWriter.WriteFieldHeader(21, WireType.Variant, _param1);
+      ProtoWriter.WriteBoolean(vIgnoreDifficulty.Value, _param1);
+    }
+  }
+
+  private static BirdXBalancingData Read(BirdXBalancingData _param0, ProtoReader _param1)
+  {
+    int field;
+    while ((field = _param1.ReadFieldHeader()) > 0)
+    {
+      if (_param0 == null)
+      {
+        _param0 = new BirdXBalancingData();
+        ProtoReader.NoteObject((object) _param0, _param1);
+      }
+      switch (field)
+      {
+        case 1:
+          _param0.NameId = _param1.ReadString();
+          continue;
+        case 2:
+          _param0.BasePigNameId = _param1.ReadString();
+          continue;
+        case 3:
+          _param0.Variant = _param1.ReadString();
+          continue;
+        case 4:
+          _param0.HealthRatio = _param1.ReadDouble();
+          continue;
+        case 5:
+          _param0.AttackRatio = _param1.ReadDouble();
+          continue;
+        case 6:
+          _param0.AssetId = _param1.ReadString();
+          continue;
+        case 7:
+          _param0.LocaId = _param1.ReadString();
+          continue;
+        case 8:
+          _param0.DefaultInventoryNameId = _param1.ReadString();
+          continue;
+        case 9:
+          _param0.BaseHealth = _param1.ReadInt32();
+          continue;
+        case 10:
+          _param0.BaseAttack = _param1.ReadInt32();
+          continue;
+        case 11:
+          _param0.PerLevelHealth = _param1.ReadInt32();
+          continue;
+        case 12:
+          _param0.PerLevelAttack = _param1.ReadInt32();
+          continue;
+        case 13:
+          if (_param0.SkillNameIds == null)
+            _param0.SkillNameIds = new List<string>();
+          do
+          {
+            _param0.SkillNameIds.Add(_param1.ReadString());
+          }
+          while (_param1.TryReadFieldHeader(13));
+          continue;
+        case 14:
+          if (_param0.SkillCombos == null)
+            _param0.SkillCombos = new List<AiCombo>();
+          do
+          {
+            var token = ProtoReader.StartSubItem(_param1);
+            var combo = ABHModelSerializer.Read((AiCombo) null, _param1);
+            ProtoReader.EndSubItem(token, _param1);
+            _param0.SkillCombos.Add(combo);
+          }
+          while (_param1.TryReadFieldHeader(14));
+          continue;
+        case 15:
+          _param0.SizeType = (CharacterSizeType) _param1.ReadInt32();
+          continue;
+        case 16:
+          _param0.Faction = (Faction) _param1.ReadInt32();
+          continue;
+        case 17:
+          if (_param0.LootTableDefeatBonus == null)
+            _param0.LootTableDefeatBonus = new Dictionary<string, int>();
+          do
+          {
+            var token = ProtoReader.StartSubItem(_param1);
+            var pair = ABHModelSerializer.Read(new KeyValuePair<string, int>(), _param1);
+            ProtoReader.EndSubItem(token, _param1);
+            _param0.LootTableDefeatBonus[pair.Key] = pair.Value;
+          }
+          while (_param1.TryReadFieldHeader(17));
+          continue;
+        case 18:
+          _param0.SizeScale = _param1.ReadSingle();
+          continue;
+        case 19:
+          _param0.PigStrength = _param1.ReadInt32();
+          continue;
+        case 20:
+          _param0.PassiveSkillNameId = _param1.ReadString();
+          continue;
+        case 21:
+          _param0.IgnoreDifficulty = _param1.ReadBoolean();
+          continue;
+        default:
+          _param1.SkipField();
+          continue;
+      }
+    }
+    if (_param0 == null)
+    {
+      _param0 = new BirdXBalancingData();
       ProtoReader.NoteObject((object) _param0, _param1);
     }
     return _param0;
@@ -43284,6 +43544,9 @@ public sealed class ABHModelSerializer : TypeModel
           case 192:
             ABHModelSerializer.Write((UpgradeBlueprintBalancingData) _param2, _param3);
             return;
+          case 193:
+            ABHModelSerializer.Write((BirdXBalancingData) _param2, _param3);
+            return;
           default:
             return;
         }
@@ -43689,6 +43952,8 @@ public sealed class ABHModelSerializer : TypeModel
             return ABHModelSerializer._191(_param2, _param3);
           case 192:
             return (object) ABHModelSerializer.Read((UpgradeBlueprintBalancingData) _param2, _param3);
+          case 193:
+            return (object) ABHModelSerializer.Read((BirdXBalancingData) _param2, _param3);
         }
         break;
     }

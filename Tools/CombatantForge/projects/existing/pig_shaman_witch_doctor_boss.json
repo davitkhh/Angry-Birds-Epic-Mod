@@ -1,0 +1,419 @@
+{
+ "kind": "existing",
+ "id": "pig_shaman_witch_doctor_boss",
+ "name": "Voodoo Doctor",
+ "rig": "PigShaman",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "8c498735e058742438cc0f869bf1bf96:Headgear_WitchDoctor",
+     "name": "Headgear_WitchDoctor",
+     "item": "Headgear_WitchDoctor",
+     "w": 234,
+     "h": 190,
+     "pivot": [
+      -0.22,
+      -0.2
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "8324c4af8995ab64a935488a5208eaaf:Headgear_WitchDoctor_Back",
+     "name": "Headgear_WitchDoctor_Back",
+     "item": "Headgear_WitchDoctor",
+     "w": 70,
+     "h": 78,
+     "pivot": [
+      0.28392857,
+      0.44773352
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "8324c4af8995ab64a935488a5208eaaf:MainHand_WitchDoctor",
+     "name": "MainHand_WitchDoctor",
+     "item": "MainHand_WitchDoctor",
+     "w": 208,
+     "h": 119,
+     "pivot": [
+      -0.48749998,
+      -0.014045618
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_a07e6",
+   "origin": "pig_attack_shaman_witch_doctor_boss",
+   "type": "Attack",
+   "source": "pig_attack_shaman_witch_doctor_boss",
+   "name": "Numbing Mojo",
+   "desc": "Deals [ff0000]{value_1}[-] damage to all enemies. Blocks rage ability. Lasts [ff0000]{value_5}[-] turn.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 100,
+    "chance": 100,
+    "all": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_5}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(p(\"chance\"))"
+    }
+   },
+   "template": "AttackAndApplyRageBlockSkill",
+   "duration": 1,
+   "design": ""
+  },
+  {
+   "uid": "a1_b6656",
+   "origin": "pig_support_shaman_witch_doctor_boss",
+   "type": "Support",
+   "source": "pig_support_shaman_witch_doctor_boss",
+   "name": "Greater Spirit's Protection",
+   "desc": "All allies are healed by [00a800]{value_3}%[-] of their dealt damage. Lasts [00a800]{value_2}[-] turns. ",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Blessing",
+   "params": {
+    "health_in_percent": 100,
+    "chance": 100,
+    "all": 1
+   },
+   "values": {
+    "{value_3}": {
+     "expr": "(p(\"health_in_percent\"))"
+    },
+    "{value_2}": {
+     "expr": "D"
+    },
+    "{value_6}": {
+     "expr": "(p(\"chance\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    }
+   },
+   "template": "LeechSkill",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a2_40bc8",
+   "origin": "pig_passive_wildling",
+   "type": "Passive",
+   "source": "pig_passive_wildling",
+   "name": "Wildling",
+   "desc": "[0000ff]Passive:[-] Gains bonus attack power while the Rage Chili fills up.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "percent_per_delta": 0.2,
+    "lower_or_higher": 1,
+    "min_max_value": 0
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"percent_per_delta\")))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"min_max_value\"))"
+    }
+   },
+   "template": "ModifyDamageByRageMeter",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 400,
+  "attack": 20,
+  "sizeType": "Large",
+  "sizeScale": 1.2,
+  "strength": 10,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig_boss_01_defeated_gold": 1,
+   "loot_pig_boss_01_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_shaman_witch_doctor_boss",
+  "fingerprint": "69352d915f2d075a096a5e22c789a266bd8b12f2",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_support_shaman_witch_doctor_boss",
+     "pig_attack_shaman_witch_doctor_boss",
+     "pig_attack_shaman_witch_doctor_boss"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Voodoo Doctor",
+   "rig": "PigShaman",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "8c498735e058742438cc0f869bf1bf96:Headgear_WitchDoctor",
+       "name": "Headgear_WitchDoctor",
+       "item": "Headgear_WitchDoctor",
+       "w": 234,
+       "h": 190,
+       "pivot": [
+        -0.22,
+        -0.2
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "8324c4af8995ab64a935488a5208eaaf:Headgear_WitchDoctor_Back",
+       "name": "Headgear_WitchDoctor_Back",
+       "item": "Headgear_WitchDoctor",
+       "w": 70,
+       "h": 78,
+       "pivot": [
+        0.28392857,
+        0.44773352
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "8324c4af8995ab64a935488a5208eaaf:MainHand_WitchDoctor",
+       "name": "MainHand_WitchDoctor",
+       "item": "MainHand_WitchDoctor",
+       "w": 208,
+       "h": 119,
+       "pivot": [
+        -0.48749998,
+        -0.014045618
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 400,
+    "attack": 20,
+    "sizeType": "Large",
+    "sizeScale": 1.2,
+    "strength": 10,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig_boss_01_defeated_gold": 1,
+     "loot_pig_boss_01_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_a07e6",
+     "origin": "pig_attack_shaman_witch_doctor_boss",
+     "type": "Attack",
+     "source": "pig_attack_shaman_witch_doctor_boss",
+     "name": "Numbing Mojo",
+     "desc": "Deals [ff0000]{value_1}[-] damage to all enemies. Blocks rage ability. Lasts [ff0000]{value_5}[-] turn.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 100,
+      "chance": 100,
+      "all": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_5}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(p(\"chance\"))"
+      }
+     },
+     "template": "AttackAndApplyRageBlockSkill",
+     "duration": 1,
+     "design": ""
+    },
+    {
+     "uid": "a1_b6656",
+     "origin": "pig_support_shaman_witch_doctor_boss",
+     "type": "Support",
+     "source": "pig_support_shaman_witch_doctor_boss",
+     "name": "Greater Spirit's Protection",
+     "desc": "All allies are healed by [00a800]{value_3}%[-] of their dealt damage. Lasts [00a800]{value_2}[-] turns. ",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "health_in_percent": 100,
+      "chance": 100,
+      "all": 1
+     },
+     "values": {
+      "{value_3}": {
+       "expr": "(p(\"health_in_percent\"))"
+      },
+      "{value_2}": {
+       "expr": "D"
+      },
+      "{value_6}": {
+       "expr": "(p(\"chance\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"charge\"))"
+      }
+     },
+     "template": "LeechSkill",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a2_40bc8",
+     "origin": "pig_passive_wildling",
+     "type": "Passive",
+     "source": "pig_passive_wildling",
+     "name": "Wildling",
+     "desc": "[0000ff]Passive:[-] Gains bonus attack power while the Rage Chili fills up.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "percent_per_delta": 0.2,
+      "lower_or_higher": 1,
+      "min_max_value": 0
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((p(\"percent_per_delta\")))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"min_max_value\"))"
+      }
+     },
+     "template": "ModifyDamageByRageMeter",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

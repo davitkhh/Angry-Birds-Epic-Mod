@@ -1,0 +1,452 @@
+{
+ "kind": "existing",
+ "id": "pig_forge_slime_dawg",
+ "name": "Slime Dawg",
+ "rig": "PigPirate",
+ "variant": "gangster",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "4c19ce20808e4fd7a5b47864c7931ad6:Forge_slime_dawg_Gangster",
+     "name": "Forge_slime_dawg_Gangster",
+     "item": "Forge_slime_dawg_Gangster",
+     "w": 271,
+     "h": 163,
+     "pivot": [
+      -0.181363,
+      0.02612216
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "4c19ce20808e4fd7a5b47864c7931ad6:Forge_slime_dawg_Gangster_Back",
+     "name": "Forge_slime_dawg_Gangster_Back",
+     "item": "Forge_slime_dawg_Gangster",
+     "w": 161,
+     "h": 143,
+     "pivot": [
+      -0.1675773,
+      0.1197139
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "4c19ce20808e4fd7a5b47864c7931ad6:Forge_slime_dawg_Gangster_MainHand",
+     "name": "Forge_slime_dawg_Gangster_MainHand",
+     "item": "Forge_slime_dawg_Gangster_MainHand",
+     "w": 142,
+     "h": 92,
+     "pivot": [
+      -0.2366161,
+      -0.1140363
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_fe958",
+   "origin": "forge_attack_slime_dawg_slime_out",
+   "type": "Attack",
+   "source": "forge_attack_slime_dawg_slime_out",
+   "name": "Slime Out",
+   "desc": "Deals [ff0000]{value_1}[-] damage and ricochets once for [ff0000]{value_10}[-] damage. Target takes [ff0000]{value_7}[-] damage for the next [ff0000]{value_2}[-] turns.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 50,
+    "dot_chance": 100,
+    "dot_damage_in_percent": 100,
+    "chain": 1,
+    "chain_reduction": 10,
+    "anim_projectile": 14115159
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(p(\"dot_chance\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_7}": {
+     "expr": "((p(\"dot_damage_in_percent\")) / 100 * A)"
+    },
+    "{value_8}": {
+     "expr": "(p(\"chain\"))"
+    },
+    "{value_9}": {
+     "expr": "(p(\"chain_reduction\"))"
+    },
+    "{value_10}": {
+     "expr": "(((p(\"damage_in_percent\")) / 100) * A * (100 - (p(\"chain_reduction\"))) / 100)"
+    },
+    "{value_11}": {
+     "expr": "(p(\"chain_chance\"))"
+    }
+   },
+   "template": "AttackWithChainAndDotSkill",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a1_e748c",
+   "origin": "forge_attack_slime_dawg_slime_of_generosity",
+   "type": "Attack",
+   "source": "forge_attack_slime_dawg_slime_of_generosity",
+   "name": "Slime of Generosity",
+   "desc": "Target takes [ff0000]{value_1}[-] damage, then [ff0000]{value_7}[-] damage every turn for the next [ff0000]{value_2}[-] turns. When the slime is removed the target is healed for [00a800]{value_8}[-].",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 50,
+    "dot_chance": 100,
+    "dot_damage_in_percent": 100,
+    "heal_in_percent": 250,
+    "anim_projectile": 14115159
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(((p(\"damage_in_percent\")) / 100) * A)"
+    },
+    "{value_2}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(p(\"dot_chance\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_7}": {
+     "expr": "((p(\"dot_damage_in_percent\")) / 100 * A)"
+    },
+    "{value_8}": {
+     "expr": "((p(\"heal_in_percent\")) / 100 * A)"
+    }
+   },
+   "template": "AttackWithDotAndHealOnRemove",
+   "duration": 3,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 3,
+  "isRanged": true,
+  "projectile": "Projectile_PigDrone_Fireblast",
+  "hitEffect": "",
+  "directProjectile": true
+ },
+ "stats": {
+  "hp": 180,
+  "attack": 12,
+  "sizeType": "Large",
+  "sizeScale": 0.9,
+  "strength": 7,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig7_defeated_gold": 1,
+   "loot_pig7_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_forge_slime_dawg",
+  "fingerprint": "4047b97c1d4106142922bdca436f31ad7f29c847",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 28,
+    "ComboChain": [
+     "@tree1:50",
+     "forge_attack_slime_dawg_slime_out",
+     "forge_attack_slime_dawg_slime_of_generosity"
+    ]
+   },
+   {
+    "Percentage": 52,
+    "ComboChain": [
+     "@tree1:50",
+     "forge_attack_slime_dawg_slime_out",
+     "forge_attack_slime_dawg_slime_out"
+    ]
+   },
+   {
+    "Percentage": 20,
+    "ComboChain": [
+     "@tree1:50",
+     "forge_attack_slime_dawg_slime_of_generosity"
+    ]
+   },
+   {
+    "Percentage": 50,
+    "ComboChain": [
+     "@tree2:50",
+     "forge_attack_slime_dawg_slime_out"
+    ]
+   },
+   {
+    "Percentage": 50,
+    "ComboChain": [
+     "@tree2:50",
+     "forge_attack_slime_dawg_slime_of_generosity"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Slime Dawg",
+   "rig": "PigPirate",
+   "variant": "gangster",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "4c19ce20808e4fd7a5b47864c7931ad6:Forge_slime_dawg_Gangster",
+       "name": "Forge_slime_dawg_Gangster",
+       "item": "Forge_slime_dawg_Gangster",
+       "w": 271,
+       "h": 163,
+       "pivot": [
+        -0.181363,
+        0.02612216
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "4c19ce20808e4fd7a5b47864c7931ad6:Forge_slime_dawg_Gangster_Back",
+       "name": "Forge_slime_dawg_Gangster_Back",
+       "item": "Forge_slime_dawg_Gangster",
+       "w": 161,
+       "h": 143,
+       "pivot": [
+        -0.1675773,
+        0.1197139
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "4c19ce20808e4fd7a5b47864c7931ad6:Forge_slime_dawg_Gangster_MainHand",
+       "name": "Forge_slime_dawg_Gangster_MainHand",
+       "item": "Forge_slime_dawg_Gangster_MainHand",
+       "w": 142,
+       "h": 92,
+       "pivot": [
+        -0.2366161,
+        -0.1140363
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 3,
+    "isRanged": true,
+    "projectile": "Projectile_PigDrone_Fireblast",
+    "hitEffect": "",
+    "directProjectile": true
+   },
+   "stats": {
+    "hp": 180,
+    "attack": 12,
+    "sizeType": "Large",
+    "sizeScale": 0.9,
+    "strength": 7,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig7_defeated_gold": 1,
+     "loot_pig7_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_fe958",
+     "origin": "forge_attack_slime_dawg_slime_out",
+     "type": "Attack",
+     "source": "forge_attack_slime_dawg_slime_out",
+     "name": "Slime Out",
+     "desc": "Deals [ff0000]{value_1}[-] damage and ricochets once for [ff0000]{value_10}[-] damage. Target takes [ff0000]{value_7}[-] damage for the next [ff0000]{value_2}[-] turns.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 50,
+      "dot_chance": 100,
+      "dot_damage_in_percent": 100,
+      "chain": 1,
+      "chain_reduction": 10,
+      "anim_projectile": 14115159
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(p(\"dot_chance\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_7}": {
+       "expr": "((p(\"dot_damage_in_percent\")) / 100 * A)"
+      },
+      "{value_8}": {
+       "expr": "(p(\"chain\"))"
+      },
+      "{value_9}": {
+       "expr": "(p(\"chain_reduction\"))"
+      },
+      "{value_10}": {
+       "expr": "(((p(\"damage_in_percent\")) / 100) * A * (100 - (p(\"chain_reduction\"))) / 100)"
+      },
+      "{value_11}": {
+       "expr": "(p(\"chain_chance\"))"
+      }
+     },
+     "template": "AttackWithChainAndDotSkill",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a1_e748c",
+     "origin": "forge_attack_slime_dawg_slime_of_generosity",
+     "type": "Attack",
+     "source": "forge_attack_slime_dawg_slime_of_generosity",
+     "name": "Slime of Generosity",
+     "desc": "Target takes [ff0000]{value_1}[-] damage, then [ff0000]{value_7}[-] damage every turn for the next [ff0000]{value_2}[-] turns. When the slime is removed the target is healed for [00a800]{value_8}[-].",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 50,
+      "dot_chance": 100,
+      "dot_damage_in_percent": 100,
+      "heal_in_percent": 250,
+      "anim_projectile": 14115159
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(((p(\"damage_in_percent\")) / 100) * A)"
+      },
+      "{value_2}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(p(\"dot_chance\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_7}": {
+       "expr": "((p(\"dot_damage_in_percent\")) / 100 * A)"
+      },
+      "{value_8}": {
+       "expr": "((p(\"heal_in_percent\")) / 100 * A)"
+      }
+     },
+     "template": "AttackWithDotAndHealOnRemove",
+     "duration": 3,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,209 @@
+{
+ "kind": "existing",
+ "id": "pig_golden_pig_boss",
+ "name": "Mother of Golden Pigs",
+ "rig": "GoldenPig",
+ "variant": "",
+ "slots": {},
+ "abilities": [
+  {
+   "uid": "a0_59972",
+   "origin": "pig_attack_golden_pig_boss",
+   "type": "Attack",
+   "source": "pig_attack_golden_pig_boss",
+   "name": "Golden Rage",
+   "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns. Deals [ff0000]{value_1}[-] damage and [00a800]{value_3}%[-] chance to stun target for [ff0000]{value_5}[-] turn. All other enemies receive [ff0000]{value_7}[-] damage. ",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 200,
+    "charge": 2,
+    "collateral_damage_in_percent": 75,
+    "additional_enemies_affected": 2,
+    "GenericDamage": -1,
+    "chance": 100,
+    "collateral_stun_chance": 0,
+    "stun_duration": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_3}": {
+     "expr": "(p(\"chance\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"stun_duration\"))"
+    },
+    "{value_7}": {
+     "expr": "(A * ((p(\"collateral_damage_in_percent\")) / 100))"
+    }
+   },
+   "template": "AttackWithCollateralDamageAndStun",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_944e3",
+   "origin": "pig_passive_pig_headed_gen",
+   "type": "Passive",
+   "source": "pig_passive_pig_headed_gen",
+   "name": "Pig Headed",
+   "desc": "[0000ff]Passive:[-] Pig is stunned for [ff0000]{value_2}[-] turn after attacking.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Blessing",
+   "params": {
+    "chance": 100,
+    "duration": 1
+   },
+   "values": {
+    "{value_2}": {
+     "expr": "(p(\"duration\"))"
+    }
+   },
+   "template": "SufferStunOnAttack",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 1000,
+  "attack": 55,
+  "sizeType": "Small",
+  "sizeScale": 2,
+  "strength": 7,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_goldenpig_boss": 1,
+   "loot_pig5_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_golden_pig_boss",
+  "fingerprint": "7ebf5928e3a163e3bbb4ce0e7cdf2b2802650b0b",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_attack_golden_pig_boss"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Mother of Golden Pigs",
+   "rig": "GoldenPig",
+   "variant": "",
+   "slots": {},
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 1000,
+    "attack": 55,
+    "sizeType": "Small",
+    "sizeScale": 2,
+    "strength": 7,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_goldenpig_boss": 1,
+     "loot_pig5_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_59972",
+     "origin": "pig_attack_golden_pig_boss",
+     "type": "Attack",
+     "source": "pig_attack_golden_pig_boss",
+     "name": "Golden Rage",
+     "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns. Deals [ff0000]{value_1}[-] damage and [00a800]{value_3}%[-] chance to stun target for [ff0000]{value_5}[-] turn. All other enemies receive [ff0000]{value_7}[-] damage. ",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 200,
+      "charge": 2,
+      "collateral_damage_in_percent": 75,
+      "additional_enemies_affected": 2,
+      "GenericDamage": -1,
+      "chance": 100,
+      "collateral_stun_chance": 0,
+      "stun_duration": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_3}": {
+       "expr": "(p(\"chance\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"stun_duration\"))"
+      },
+      "{value_7}": {
+       "expr": "(A * ((p(\"collateral_damage_in_percent\")) / 100))"
+      }
+     },
+     "template": "AttackWithCollateralDamageAndStun",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_944e3",
+     "origin": "pig_passive_pig_headed_gen",
+     "type": "Passive",
+     "source": "pig_passive_pig_headed_gen",
+     "name": "Pig Headed",
+     "desc": "[0000ff]Passive:[-] Pig is stunned for [ff0000]{value_2}[-] turn after attacking.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "chance": 100,
+      "duration": 1
+     },
+     "values": {
+      "{value_2}": {
+       "expr": "(p(\"duration\"))"
+      }
+     },
+     "template": "SufferStunOnAttack",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

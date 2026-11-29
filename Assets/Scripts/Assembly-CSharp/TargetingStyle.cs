@@ -8,16 +8,21 @@ using UnityEngine;
 //               (pulling left of the birds to aim at the pigs), the ring travels further than the finger so the
 //               finger reaching the screen edge puts the ring on the opposite edge. A dotted line in the ring's
 //               colour runs from the bird to the real finger (CharacterControlHUD.SetAimLine).
+//   Papers    - clicking a bird opens its moves as name-strip papers; a move is picked by clicking a paper, then a
+//               target marked by the spinning reticle (PaperTargeting). Potions and the rage chili can be clicked too.
 // Locked tutorial steps always use Drag, because the guide hand demonstrates dragging onto the target.
 //
-// The toggle is a button Install() clones into the world-map options strip (next to the sound button); it loops
-// through the styles. The choice is a device setting (player prefs key "targeting_style").
+// The toggle is a button Install() clones into the world-map options strip (next to the sound button), and
+// InstallInPauseMenu() into the battle pause menu (a clone of its sound button, two slots above it: above the health
+// bar style button); it loops through the styles. The choice is a device setting (player prefs key "targeting_style").
 public static class TargetingStyle
 {
 	public enum Style
 	{
 		Drag = 0,
-		Slingshot = 1
+		Slingshot = 1,
+
+		Papers = 2
 	}
 
 	private const string PrefsKey = "targeting_style";
@@ -26,8 +31,9 @@ public static class TargetingStyle
 
 	private const int IconSize = 66;
 
-	private static readonly string[] IconTextures = { "UI/TargetingStyle_Drag", "UI/TargetingStyle_Slingshot" };
+	private const float PauseMenuOffset = 200f;
 
+	private static readonly string[] IconTextures = { "UI/TargetingStyle_Drag", "UI/TargetingStyle_Slingshot", "UI/TargetingStyle_Papers" };
 	private static int s_cached = -1;
 
 	public static Style Current
@@ -61,6 +67,14 @@ public static class TargetingStyle
 		get
 		{
 			return Current == Style.Slingshot && !(DIContainerInfrastructure.TutorialMgr != null && DIContainerInfrastructure.TutorialMgr.IsCurrentlyLocked);
+		}
+	}
+
+	public static bool UsesPapers
+	{
+		get
+		{
+			return Current == Style.Papers && !(DIContainerInfrastructure.TutorialMgr != null && DIContainerInfrastructure.TutorialMgr.IsCurrentlyLocked);
 		}
 	}
 
@@ -124,42 +138,7 @@ public static class TargetingStyle
 				return;
 			}
 			var template = options.m_SoundButton.transform.parent;
-			var clone = UnityEngine.Object.Instantiate(template.gameObject);
-			clone.name = ButtonName;
-			clone.transform.parent = grid;
-			clone.transform.localScale = template.localScale;
-			clone.transform.localRotation = template.localRotation;
-			clone.transform.localPosition = template.localPosition;
-			UITexture icon = null;
-			foreach (var sprite in clone.GetComponentsInChildren<UISprite>(true))
-			{
-				if (sprite.name != "Icon")
-				{
-					continue;
-				}
-				sprite.enabled = false;
-				var go = new GameObject("TargetingStyleIcon");
-				go.layer = sprite.gameObject.layer;
-				go.transform.parent = sprite.transform.parent;
-				go.transform.localPosition = sprite.transform.localPosition;
-				go.transform.localRotation = Quaternion.identity;
-				go.transform.localScale = Vector3.one;
-				icon = go.AddComponent<UITexture>();
-				icon.width = IconSize;
-				icon.height = IconSize;
-				icon.depth = sprite.depth;
-				break;
-			}
-			ShowIcon(icon);
-			var trigger = clone.GetComponentInChildren<UIInputTrigger>(true);
-			if (trigger != null)
-			{
-				trigger.Clicked += () =>
-				{
-					Current = Next(Current);
-					ShowIcon(icon);
-				};
-			}
+			CloneButton(template, grid, template.localPosition);
 			if (options.m_Background != null)
 			{
 				var body = options.m_Background.GetComponent<UISprite>();
@@ -173,6 +152,78 @@ public static class TargetingStyle
 		catch (Exception ex)
 		{
 			DebugLog.Error("[TargetingStyle] Install failed: " + ex);
+		}
+	}
+
+	// Clones the pause menu's sound button 200 above it: the column reads sound, health bar style, targeting style, with
+	// ~15 px left under the World Map button (UI fixed 720 high).
+	public static void InstallInPauseMenu(BattlePausedPopup popup)
+	{
+		if (popup == null || popup.m_SoundButton == null)
+		{
+			return;
+		}
+		try
+		{
+			var template = popup.m_SoundButton.transform.parent;
+			var parent = template.parent;
+			if (parent == null || parent.Find(ButtonName) != null)
+			{
+				return;
+			}
+			CloneButton(template, parent, template.localPosition + new Vector3(0f, PauseMenuOffset, 0f));
+		}
+		catch (Exception ex)
+		{
+			DebugLog.Error("[TargetingStyle] Pause menu install failed: " + ex);
+		}
+	}
+
+	// A copy of a round button (template = the button's holder) with its "Icon" sprite swapped for the style icon.
+	private static void CloneButton(Transform template, Transform parent, Vector3 localPosition)
+	{
+		var clone = UnityEngine.Object.Instantiate(template.gameObject);
+		clone.name = ButtonName;
+		clone.transform.parent = parent;
+		clone.transform.localScale = template.localScale;
+		clone.transform.localRotation = template.localRotation;
+		clone.transform.localPosition = localPosition;
+		UITexture icon = null;
+		foreach (var sprite in clone.GetComponentsInChildren<UISprite>(true))
+		{
+			if (sprite.name != "Icon")
+			{
+				continue;
+			}
+			sprite.enabled = false;
+			var go = new GameObject("TargetingStyleIcon");
+			go.layer = sprite.gameObject.layer;
+			go.transform.parent = sprite.transform.parent;
+			go.transform.localPosition = sprite.transform.localPosition;
+			go.transform.localRotation = Quaternion.identity;
+			go.transform.localScale = Vector3.one;
+			icon = go.AddComponent<UITexture>();
+			icon.width = IconSize;
+			icon.height = IconSize;
+			// above every widget of the button (rim, glare...): the hands reach past the rim and must never be drawn under it
+			int top = sprite.depth;
+			foreach (var w in clone.GetComponentsInChildren<UIWidget>(true))
+			{
+				top = Mathf.Max(top, w.depth);
+			}
+			icon.depth = top + 1;
+			break;
+		}
+		ShowIcon(icon);
+		var trigger = clone.GetComponentInChildren<UIInputTrigger>(true);
+		if (trigger != null)
+		{
+			trigger.Clicked += () =>
+			{
+				Current = Next(Current);
+				ShowIcon(icon);
+				PaperTargeting.CloseAll();
+			};
 		}
 	}
 

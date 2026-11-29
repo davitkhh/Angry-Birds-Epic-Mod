@@ -246,9 +246,9 @@ namespace ABH.GameDatas.Battle
 			}
 			if (m_Skills.Count == 0)
 			{
-				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplyDynamitePerk(!m_pvpBird ? Model.ClassItem.PrimarySkill : Model.ClassItem.PrimaryPvPSkill))));
+				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplyExtraHits(ApplyDynamitePerk(!m_pvpBird ? Model.ClassItem.PrimarySkill : Model.ClassItem.PrimaryPvPSkill)))));
 				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplySupportPerk(ApplySupportUpgrades(!m_pvpBird ? Model.ClassItem.SecondarySkill : Model.ClassItem.SecondaryPvPSkill)))));
-				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplyRageUpgrades(ClassRageSkills.GetRageSkill(Model, m_pvpBird)))));
+				AddBattleSkillImpl(ApplyGoldTeeth(ApplySetChargeReduction(ApplyExtraHits(ApplyRageUpgrades(ClassRageSkills.GetRageSkill(Model, m_pvpBird))))));
 				if (Model.PassiveSkill != null)
 					AddBattleSkillImpl(ApplyGoldTeeth(Model.PassiveSkill));
 			}
@@ -372,6 +372,26 @@ namespace ABH.GameDatas.Battle
 			balancing.NameId = attack.SkillNameId;
 			balancing.SkillParameters = parameters;
 			return new SkillGameData(DynamiteThrowSkillId, parameters).OverrideBalancing(balancing);
+		}
+
+		// Extra-hit weapons (ExtraHitWeapon, e.g. Red's Set_05 sword): the attack and the rage get more hits that share the
+		// same total damage. Per-bird copy like the others.
+		private SkillGameData ApplyExtraHits(SkillGameData skill)
+		{
+			if (skill == null)
+			{
+				return null;
+			}
+			var parameters = ExtraHitWeapon.Spread(skill.SkillParameters, ExtraHitWeapon.GetExtraHits(Model));
+			if (parameters == null)
+			{
+				return skill;
+			}
+			var balancing = CloneSkillBalancing(skill.Balancing);
+			balancing.SkillParameters = parameters;
+			var spread = new SkillGameData(skill.Balancing.NameId, parameters).OverrideBalancing(balancing);
+			spread.LocalizedNameOverride = skill.LocalizedNameOverride;
+			return spread;
 		}
 
 		// Glass Cannon set: every charge is shorter by the set's charge_reduction, but lasts at least 1 turn.

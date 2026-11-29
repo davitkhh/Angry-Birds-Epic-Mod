@@ -265,20 +265,30 @@ namespace ABH.GameDatas.Battle.Skills
 		// (DictateAllyMove)? Off when choosing the move an order names, so orders never nest.
 		private static bool BestMoveOnField(BattleGameData battle, List<Unit> field, Unit self, Faction side, bool allowDictate, out SkillBattleDataBase skill, out ICombatant target, out float score)
 		{
+			BattleEffectGameData amputateChoice;
+			return BestMoveOnField(battle, field, self, side, allowDictate, out skill, out target, out score, out amputateChoice);
+		}
+
+		// amputateChoice: the Blessing an Intellegent Amputate move takes off (null for other moves).
+		private static bool BestMoveOnField(BattleGameData battle, List<Unit> field, Unit self, Faction side, bool allowDictate, out SkillBattleDataBase skill, out ICombatant target, out float score, out BattleEffectGameData amputateChoice)
+		{
 			skill = null;
 			target = null;
+			amputateChoice = null;
 			score = float.NegativeInfinity;
 			var baseline = Evaluate(battle, Respond(battle, field, self), side);
 			foreach (var candidate in GetCandidateSkills(battle, self.C, allowDictate))
 			{
 				foreach (var candidateTarget in GetCandidateTargets(battle, self.C, candidate))
 				{
-					var candidateScore = ScoreMove(battle, field, self, candidate, candidateTarget, side, baseline);
+					BattleEffectGameData choice;
+					var candidateScore = ScoreMove(battle, field, self, candidate, candidateTarget, side, baseline, out choice);
 					if (candidateScore > score + 0.0001f)
 					{
 						score = candidateScore;
 						skill = candidate;
 						target = candidateTarget;
+						amputateChoice = choice;
 					}
 				}
 			}
@@ -338,15 +348,6 @@ namespace ABH.GameDatas.Battle.Skills
 					AddIfValid(result, DuelKnockback.PickTarget(actor));
 					return result;
 				}
-				if (actor.CombatantFaction == Faction.Pigs)
-				{
-					var forced = Stinkeye.GetForcedMarkTarget(battle, actor);
-					if (forced != null)
-					{
-						AddIfValid(result, forced);
-						return result;
-					}
-				}
 				if (model.Balancing.TargetingBehavior == PigTargetingBehavior.Self)
 				{
 					AddIfValid(result, actor);
@@ -371,6 +372,22 @@ namespace ABH.GameDatas.Battle.Skills
 				if (RemoveAllyEffectForCrit.IsRemoveAllyEffectSkill(model))
 				{
 					AddIfValid(result, RemoveAllyEffectForCrit.PickAlly(battle, actor));
+					return result;
+				}
+				if (Amputate.IsAmputateSkill(model))
+				{
+					// An Intellegent caster weighs every ally it could amputate; anyone else picks a random one.
+					if (Intellegent.Of(actor) != null)
+					{
+						foreach (var ally in Amputate.ValidAllies(battle, actor))
+						{
+							AddIfValid(result, ally);
+						}
+					}
+					else
+					{
+						AddIfValid(result, Amputate.PickAlly(battle, actor));
+					}
 					return result;
 				}
 				if (DictateAllyMove.IsDictateSkill(model))
@@ -421,9 +438,62 @@ namespace ABH.GameDatas.Battle.Skills
 
 		private static float ScoreMove(BattleGameData battle, List<Unit> field, Unit self, SkillBattleDataBase skill, ICombatant target, Faction side, float baseline)
 		{
+			BattleEffectGameData amputateChoice;
+			return ScoreMove(battle, field, self, skill, target, side, baseline, out amputateChoice);
+		}
+
+		// An Intellegent actor's Amputate is scored once per Blessing it could take off; the best one is the move
+		// (amputateChoice). Anyone else's Amputate takes a random one: scored in expected value.
+		private static float ScoreMove(BattleGameData battle, List<Unit> field, Unit self, SkillBattleDataBase skill, ICombatant target, Faction side, float baseline, out BattleEffectGameData amputateChoice)
+		{
+			amputateChoice = null;
+			if (Amputate.IsAmputateSkill(skill.Model) && Intellegent.Of(self.C) != null)
+			{
+				var best = float.NegativeInfinity;
+				foreach (var blessing in Amputate.RemovableBlessings(target))
+				{
+					var score = ScoreSingleMove(battle, field, self, skill, target, side, baseline, blessing);
+					if (score > best + 0.0001f)
+					{
+						best = score;
+						amputateChoice = blessing;
+					}
+				}
+				if (amputateChoice != null)
+				{
+					return best;
+				}
+			}
+			return ScoreSingleMove(battle, field, self, skill, target, side, baseline, null);
+		}
+
+		// The Blessing an Intellegent `actor` should take off `ally` with Amputate right now, or null when the actor is
+		// not Intellegent (Amputate then picks at random).
+		public static BattleEffectGameData BestAmputateBlessing(BattleGameData battle, ICombatant actor, ICombatant ally, SkillBattleDataBase skill)
+		{
+			var intellegent = Intellegent.Of(actor);
+			if (intellegent == null || battle == null || ally == null || skill == null)
+			{
+				return null;
+			}
+			var field = BuildField(battle);
+			var self = field.FirstOrDefault(u => u.C == actor);
+			if (self == null || field.All(u => u.C != ally))
+			{
+				return null;
+			}
+			var side = intellegent.PlaysFor(actor);
+			var baseline = Evaluate(battle, Respond(battle, field, self), side);
+			BattleEffectGameData choice;
+			ScoreMove(battle, field, self, skill, ally, side, baseline, out choice);
+			return choice;
+		}
+
+		private static float ScoreSingleMove(BattleGameData battle, List<Unit> field, Unit self, SkillBattleDataBase skill, ICombatant target, Faction side, float baseline, BattleEffectGameData amputateChoice)
+		{
 			var after = Clone(field);
 			var actor = after.First(u => u.C == self.C);
-			ApplyMove(battle, after, actor, skill, target, side);
+			ApplyMove(battle, after, actor, skill, target, side, amputateChoice);
 			var score = Evaluate(battle, Respond(battle, after, actor), side) - baseline;
 			float charge;
 			if (actor.C.ChachedSkill == null && skill.Model.SkillParameters.TryGetValue("charge", out charge) && charge > 0f)
@@ -574,7 +644,7 @@ namespace ABH.GameDatas.Battle.Skills
 		}
 
 		// The move's expected effect on the field.
-		private static void ApplyMove(BattleGameData battle, List<Unit> field, Unit actor, SkillBattleDataBase skill, ICombatant targetCombatant, Faction side)
+		private static void ApplyMove(BattleGameData battle, List<Unit> field, Unit actor, SkillBattleDataBase skill, ICombatant targetCombatant, Faction side, BattleEffectGameData amputateChoice = null)
 		{
 			var p = skill.Model.SkillParameters;
 			var target = field.FirstOrDefault(u => u.C == targetCombatant);
@@ -588,14 +658,20 @@ namespace ABH.GameDatas.Battle.Skills
 				SkillBattleDataBase ordered;
 				ICombatant orderedTarget;
 				float orderedScore;
-				if (BestMoveOnField(battle, field, target, side, false, out ordered, out orderedTarget, out orderedScore))
+				BattleEffectGameData orderedAmputate;
+				if (BestMoveOnField(battle, field, target, side, false, out ordered, out orderedTarget, out orderedScore, out orderedAmputate))
 				{
-					ApplyMove(battle, field, target, ordered, orderedTarget, side);
+					ApplyMove(battle, field, target, ordered, orderedTarget, side, orderedAmputate);
 					target.Skip = true;
 					// The new order replaces any it already had.
 					target.OrderSkill = null;
 					target.OrderTarget = null;
 				}
+				return;
+			}
+			if (Amputate.IsAmputateSkill(skill.Model))
+			{
+				ApplyAmputate(target, skill.Model, amputateChoice);
 				return;
 			}
 			var template = skill.Model.Balancing.SkillTemplateType ?? string.Empty;
@@ -716,6 +792,110 @@ namespace ABH.GameDatas.Battle.Skills
 			if (template.Contains("SelfDestruct"))
 			{
 				actor.Hp = 0f;
+			}
+		}
+
+		// Amputate takes one Blessing off the ally: `choice`, or (no choice: a random one) every removable Blessing at
+		// equal odds, in expected value.
+		private static void ApplyAmputate(Unit target, SkillGameData model, BattleEffectGameData choice)
+		{
+			var blessings = choice != null ? new List<BattleEffectGameData> { choice } : Amputate.RemovableBlessings(target.C);
+			if (blessings.Count == 0)
+			{
+				return;
+			}
+			var perTurn = Amputate.HealPerTurn(model) / 100f;
+			float hp = 0f, dealt = 0f, taken = 0f;
+			foreach (var blessing in blessings)
+			{
+				float lostDealt, lostTaken, lostHp;
+				BlessingLoss(target, blessing, out lostDealt, out lostTaken, out lostHp);
+				// healing past max health is wasted; the lost Blessing still costs
+				var healed = Mathf.Min(target.MaxHp, target.Hp + target.MaxHp * blessing.GetTurnsLeft() * perTurn);
+				hp += Mathf.Max(1f, healed - lostHp);
+				dealt += lostDealt;
+				taken += lostTaken;
+			}
+			float n = blessings.Count;
+			target.Hp = hp / n;
+			target.DealtMul = Mathf.Max(0f, target.DealtMul - dealt / n);
+			target.TakenMul = Mathf.Max(0f, target.TakenMul + taken / n);
+		}
+
+		// What losing `blessing` costs `unit` in this model: damage dealt multiplier, damage taken multiplier (+ = takes
+		// more) and health. A Blessing's effect would have lasted its remaining turns: turns after this one count at
+		// FutureFactor, like a new buff's (ApplySupport). Effect types the model has no stat for cost a flat
+		// UnknownBlessingWorth of max health per turn so they are not seen as free heals.
+		private const float UnknownBlessingWorth = 0.05f;
+
+		private static void BlessingLoss(Unit unit, BattleEffectGameData blessing, out float dealt, out float taken, out float hp)
+		{
+			dealt = 0f;
+			taken = 0f;
+			hp = 0f;
+			var turns = Mathf.Max(1, blessing.GetTurnsLeft());
+			var horizon = 1f + (turns - 1) * FutureFactor;
+			var known = false;
+			if (blessing.m_Effects != null)
+			{
+				foreach (var effect in blessing.m_Effects)
+				{
+					if (effect.Values == null || effect.Values.Count == 0)
+					{
+						continue;
+					}
+					var v = effect.Values[0] / 100f;
+					switch (effect.EffectType)
+					{
+					case BattleEffectType.IncreaseDamage:
+					case BattleEffectType.IncreaseDamageDelayed:
+					case BattleEffectType.IncreaseDamageSet:
+						dealt += v * horizon;
+						known = true;
+						break;
+					case BattleEffectType.Crit:
+						dealt += v * (effect.Values.Count > 1 ? effect.Values[1] / 100f : 0f) * horizon;
+						known = true;
+						break;
+					case BattleEffectType.ReduceDamageReceived:
+					case BattleEffectType.ReduceDamageReceivedDelayed:
+					case BattleEffectType.ReduceDamageReceivedIfSheltering:
+						taken += v * horizon;
+						known = true;
+						break;
+					case BattleEffectType.ReduceDamagePerBlessing:
+						taken += Mathf.Min(1f, v * ABH.Services.Logic.BattleService.CountBlessings(unit.C)) * horizon;
+						known = true;
+						break;
+					case BattleEffectType.DoHeal:
+						// heal over time: Values[0]% of max health per tick, for the ticks it had left
+						hp += unit.MaxHp * v * turns * FutureFactor;
+						known = true;
+						break;
+					}
+				}
+			}
+			if (!known)
+			{
+				hp += unit.MaxHp * UnknownBlessingWorth * turns * FutureFactor;
+			}
+			// One fewer Blessing weakens the unit's other per-Blessing damage reduction (Stone Guard).
+			if (unit.C.CurrrentEffects != null)
+			{
+				foreach (var other in unit.C.CurrrentEffects.Values)
+				{
+					if (other == null || other == blessing || other.m_IsRemoved || other.m_Effects == null)
+					{
+						continue;
+					}
+					foreach (var effect in other.m_Effects)
+					{
+						if (effect.EffectType == BattleEffectType.ReduceDamagePerBlessing && effect.Values != null && effect.Values.Count > 0)
+						{
+							taken += effect.Values[0] / 100f * (1f + (Mathf.Max(1, other.GetTurnsLeft()) - 1) * FutureFactor);
+						}
+					}
+				}
 			}
 		}
 

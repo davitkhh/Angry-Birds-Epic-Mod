@@ -2292,9 +2292,9 @@ MonoBehaviour:
     AssetLink: {fileID: 0}
     DeleteOnBuild: 0
     Extension: wav
-  - NameId: Dungeon_Secret
+  - NameId: BattleSecret
     AssetLoadingType: 0
-    Path: Sound/Music/Dungeons/Secret
+    Path: Sound/Music/BattleSecret
     AssetLink: {fileID: 0}
     DeleteOnBuild: 0
     Extension: ogg
@@ -2352,6 +2352,18 @@ MonoBehaviour:
     AssetLink: {fileID: 0}
     DeleteOnBuild: 0
     Extension: wav
+  - NameId: BattleExtra
+    AssetLoadingType: 0
+    Path: Sound/Music/BattleExtra
+    AssetLink: {fileID: 0}
+    DeleteOnBuild: 0
+    Extension: ogg
+  - NameId: BattleJungle
+    AssetLoadingType: 0
+    Path: Sound/Music/BattleJungle
+    AssetLink: {fileID: 0}
+    DeleteOnBuild: 0
+    Extension: ogg
   m_Initialized: 0
   m_LoadingProgress: 1
 --- !u!114 &108
@@ -13795,6 +13807,90 @@ MonoBehaviour:
       SoundId: 
       DoNotParentOnBone: 0
       PrefabName: SkillFX_Curse_StinkeyeAimEmpowered
+      OnHitEffect: 0
+      OnHitPrefix: 
+      ShowEffectInvokerIcon: 0
+      InterpolationTime: 0
+      SlowMotionDuration: 0
+      SlowMotionTimeScale: 0
+      UseTargetBoneScale: 0
+      UseTargetBoneRotation: 0
+      IgnoreScaling: 0
+      EffectTextIdent: 
+      HasText: 0
+      DoNotMirror: 0
+  - BalancingId: Stinkeye_Mark
+    VisualEffects:
+    - SpawnTiming: 3
+      DelayInSeconds: 0
+      Type: 1
+      TargetCombatant: 1
+      TargetAnchor: 1
+      SoundId: 
+      DoNotParentOnBone: 0
+      PrefabName: SkillFX_Curse_StinkeyeMark
+      OnHitEffect: 0
+      OnHitPrefix: 
+      ShowEffectInvokerIcon: 0
+      InterpolationTime: 0
+      SlowMotionDuration: 0
+      SlowMotionTimeScale: 0
+      UseTargetBoneScale: 0
+      UseTargetBoneRotation: 0
+      IgnoreScaling: 0
+      EffectTextIdent: 
+      HasText: 0
+      DoNotMirror: 0
+  - BalancingId: Hex
+    VisualEffects:
+    - SpawnTiming: 1
+      DelayInSeconds: 0
+      Type: 0
+      TargetCombatant: 0
+      TargetAnchor: 2
+      SoundId: 
+      DoNotParentOnBone: 0
+      PrefabName: SkillFX_WeaponEffect_Blow_Small
+      OnHitEffect: 0
+      OnHitPrefix: 
+      ShowEffectInvokerIcon: 0
+      InterpolationTime: 0
+      SlowMotionDuration: 0
+      SlowMotionTimeScale: 0
+      UseTargetBoneScale: 0
+      UseTargetBoneRotation: 1
+      IgnoreScaling: 0
+      EffectTextIdent: 
+      HasText: 0
+      DoNotMirror: 0
+    - SpawnTiming: 2
+      DelayInSeconds: 0
+      Type: 0
+      TargetCombatant: 1
+      TargetAnchor: 1
+      SoundId: 
+      DoNotParentOnBone: 0
+      PrefabName: 
+      OnHitEffect: 1
+      OnHitPrefix: SKillFX_Hit_Single
+      ShowEffectInvokerIcon: 0
+      InterpolationTime: 0
+      SlowMotionDuration: 0
+      SlowMotionTimeScale: 0
+      UseTargetBoneScale: 0
+      UseTargetBoneRotation: 0
+      IgnoreScaling: 0
+      EffectTextIdent: 
+      HasText: 0
+      DoNotMirror: 0
+    - SpawnTiming: 3
+      DelayInSeconds: 0
+      Type: 1
+      TargetCombatant: 1
+      TargetAnchor: 0
+      SoundId: 
+      DoNotParentOnBone: 0
+      PrefabName: SkillFX_Curse_Hex
       OnHitEffect: 0
       OnHitPrefix: 
       ShowEffectInvokerIcon: 0
@@ -40582,9 +40678,9 @@ MonoBehaviour:
       Value: 1
     AssetPrioritiy: 2
     Source: {fileID: 0}
-  - NameId: music_secret_dungeon
+  - NameId: Music_Combat_Secret
     AssetNames:
-    - Dungeon_Secret
+    - BattleSecret
     ChannelId: 0
     Muted: 0
     Volume: 1
@@ -42086,6 +42182,36 @@ MonoBehaviour:
       Value: 1
     AssetPrioritiy: 0
     Source: {fileID: 0}
+  - NameId: Music_Combat_Extra
+    AssetNames:
+    - BattleExtra
+    ChannelId: 0
+    Muted: 0
+    Volume: 1
+    Params:
+    - Type: 0
+      Value: 0
+    - Type: 2
+      Value: 0
+    - Type: 3
+      Value: 1
+    AssetPrioritiy: 2
+    Source: {fileID: 0}
+  - NameId: Music_Combat_Jungle
+    AssetNames:
+    - BattleJungle
+    ChannelId: 0
+    Muted: 0
+    Volume: 1
+    Params:
+    - Type: 0
+      Value: 0
+    - Type: 2
+      Value: 0
+    - Type: 3
+      Value: 1
+    AssetPrioritiy: 2
+    Source: {fileID: 0}
   m_DefaultSource: {fileID: 102}
   m_AudioAssetProviders:
   - Prioritiy: 0
@@ -42672,9 +42798,21 @@ MonoBehaviour:
     AssetLink: {fileID: 0}
     DeleteOnBuild: 0
     Extension: prefab
+  - NameId: SkillFX_Curse_StinkeyeMark
+    AssetLoadingType: 0
+    Path: Prefabs/5_Skills/7_Curses/SkillFX_Curse_StinkeyeMark
+    AssetLink: {fileID: 0}
+    DeleteOnBuild: 0
+    Extension: prefab
   - NameId: SkillFX_Curse_ClockworkCog
     AssetLoadingType: 0
     Path: Prefabs/5_Skills/7_Curses/SkillFX_Curse_ClockworkCog
+    AssetLink: {fileID: 0}
+    DeleteOnBuild: 0
+    Extension: prefab
+  - NameId: SkillFX_Curse_Hex
+    AssetLoadingType: 0
+    Path: Prefabs/5_Skills/7_Curses/SkillFX_Curse_Hex
     AssetLink: {fileID: 0}
     DeleteOnBuild: 0
     Extension: prefab
@@ -54426,8 +54564,53 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e76c70cff24f46d07bd9c8215e33a6ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &1636555424
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1636555426}
+  - component: {fileID: 1636555425}
+  m_Layer: 0
+  m_Name: _SmoothMoves_Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1636555425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1636555424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -874546539, guid: 5756d81aa87e464fb75773e9b4238632, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SmoothMoves_Runtime.dll::SmoothMoves.AnimationManager
+--- !u!4 &1636555426
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1636555424}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 93}
+  - {fileID: 1636555426}

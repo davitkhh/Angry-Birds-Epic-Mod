@@ -41,6 +41,12 @@ public class EventSystemWorldMapStateMgr : MonoBehaviour
 
 	private EventManagerGameData m_Model;
 
+	// Event encounters, collectibles, mini-campaign portals and the world boss never spawn on the world map.
+	public static bool DisableWorldMapEventSpawns = true;
+
+	// The event hotlink button in the world map's special-button grid is not created.
+	public static bool HideWorldMapEventButtons = true;
+
 	private IEnumerator Start()
 	{
 		while (DIContainerInfrastructure.EventSystemStateManager == null || !DIContainerInfrastructure.EventSystemStateManager.IsInitialized)
@@ -52,6 +58,10 @@ public class EventSystemWorldMapStateMgr : MonoBehaviour
 		m_EntranceNodes.Clear();
 		m_BossNodes.Clear();
 		m_BossHpUpdateRunning = false;
+		if (DisableWorldMapEventSpawns)
+		{
+			yield break;
+		}
 		var allHotspotPositionNodes = DIContainerInfrastructure.LocationStateMgr.gameObject.GetComponentsInChildren<EventPositionNode>(true);
 		var player = DIContainerInfrastructure.GetCurrentPlayer();
 		var bossSuffix = GetBossSuffix();
@@ -120,6 +130,10 @@ public class EventSystemWorldMapStateMgr : MonoBehaviour
 
 	public void SpawnEncountersNow()
 	{
+		if (DisableWorldMapEventSpawns)
+		{
+			return;
+		}
 		StartCoroutine(SpawnEncounters());
 		StartCoroutine(SpawnCollectibles());
 	}
@@ -368,6 +382,10 @@ public class EventSystemWorldMapStateMgr : MonoBehaviour
 
 	public void StartSpawnBossCoroutine()
 	{
+		if (DisableWorldMapEventSpawns)
+		{
+			return;
+		}
 		StartCoroutine(SpawnBoss());
 	}
 

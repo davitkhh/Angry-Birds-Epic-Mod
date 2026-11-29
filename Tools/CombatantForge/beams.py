@@ -37,7 +37,7 @@ def is_beams(layer):
 
 
 def art_layers(layers):
-    return [l for l in layers if not l.get('kind')]  # not beams, nor bells (bells.py)
+    return [l for l in layers if not l.get('kind')]  # not beams, nor bells (bells.py), nor sparks (sparks.py)
 
 
 # ------------------------------------------------------------------------------ config file

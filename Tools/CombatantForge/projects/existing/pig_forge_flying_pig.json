@@ -309,10 +309,10 @@
  "abilities": [
   {
    "uid": "a0_9ab56",
-   "origin": "pig_attack_forge_flying_pig_angelic_side_eye",
+   "origin": "forge_attack_flying_pig_holy_side_eye",
    "type": "Attack",
-   "source": "pig_attack_forge_flying_pig_angelic_side_eye",
-   "name": "Angelic Side-Eye",
+   "source": "forge_attack_flying_pig_holy_side_eye",
+   "name": "Holy Side-Eye",
    "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. Pigs attacking this target regain [00a800]{value_7}%[-] of their maximum health. Lasts [ff0000]{value_2}[-] turns.",
    "color": "E55B5B",
    "atlas": "Skills_Birds_01",
@@ -374,14 +374,14 @@
   },
   {
    "uid": "a2_d9afb",
-   "origin": "pig_passive_forge_flying_pig_pie_in_the_sky",
+   "origin": "forge_passive_flying_pig_pie_in_the_sky",
    "type": "Passive",
-   "source": "pig_passive_forge_flying_pig_pie_in_the_sky",
+   "source": "forge_passive_flying_pig_pie_in_the_sky",
    "name": "Pie in the Sky",
    "desc": "Can only be hit by ranged attacks",
    "color": "BEE8FE",
    "atlas": "Skills_Pigs_01",
-   "icon": "Attack",
+   "icon": "PassiveEffect",
    "params": {},
    "values": {},
    "template": "ImmunityToMelee",
@@ -413,14 +413,14 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_forge_flying_pig",
-  "fingerprint": "ce5784e727398c0b82527c081ba9aa752299513e",
+  "fingerprint": "3e056714f54e9fe59e048c160df8ec3ba943ccd3",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_attack_forge_flying_pig_angelic_side_eye"
+     "forge_attack_flying_pig_holy_side_eye"
     ]
    },
    {
@@ -760,10 +760,10 @@
    "abilities": [
     {
      "uid": "a0_9ab56",
-     "origin": "pig_attack_forge_flying_pig_angelic_side_eye",
+     "origin": "forge_attack_flying_pig_holy_side_eye",
      "type": "Attack",
-     "source": "pig_attack_forge_flying_pig_angelic_side_eye",
-     "name": "Angelic Side-Eye",
+     "source": "forge_attack_flying_pig_holy_side_eye",
+     "name": "Holy Side-Eye",
      "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. Pigs attacking this target regain [00a800]{value_7}%[-] of their maximum health. Lasts [ff0000]{value_2}[-] turns.",
      "color": "E55B5B",
      "atlas": "Skills_Birds_01",
@@ -825,9 +825,9 @@
     },
     {
      "uid": "a2_d9afb",
-     "origin": "pig_passive_forge_flying_pig_pie_in_the_sky",
+     "origin": "forge_passive_flying_pig_pie_in_the_sky",
      "type": "Passive",
-     "source": "pig_passive_forge_flying_pig_pie_in_the_sky",
+     "source": "forge_passive_flying_pig_pie_in_the_sky",
      "name": "Pie in the Sky",
      "desc": "Can only be hit by ranged attacks",
      "color": "BEE8FE",

@@ -1,0 +1,245 @@
+{
+ "id": "illegal_aliens",
+ "name": "Illegal Aliens",
+ "rig": "BlueBirds",
+ "variant": "",
+ "slots": {
+  "Body": {
+   "layers": [
+    {
+     "uid": "2kopsphf",
+     "src": "c0d17167a2dc3e04081b6969e8a85ba3:Body",
+     "name": "Body",
+     "item": "Body",
+     "w": 166,
+     "h": 168,
+     "pivot": [
+      0,
+      -0.5
+     ],
+     "tx": -5.157628965218294,
+     "ty": -19.480891779282473,
+     "rot": 0,
+     "sx": -0.7951807228915663,
+     "sy": 0.7951807228915663,
+     "shear": 0
+    },
+    {
+     "uid": "8m1qvtfj",
+     "kind": "beams",
+     "src": "beams:eye",
+     "name": "Eye beams",
+     "w": 120,
+     "h": 72,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "follow": "2kopsphf",
+     "eyes": [
+      [
+       -17,
+       -13.6
+      ]
+     ],
+     "on": {
+      "types": [
+       "Support"
+      ],
+      "abilities": []
+     },
+     "color": "FF7800",
+     "length": 430,
+     "spread": 36,
+     "duration": 0.75,
+     "delay": 0.1,
+     "intensity": 1,
+     "angle": 180,
+     "hidden": false
+    }
+   ],
+   "hidden": false,
+   "active": "8m1qvtfj"
+  },
+  "Beak": {
+   "layers": [
+    {
+     "uid": "0i6pfq0a",
+     "src": "0887b856d4444b3aa66c867ea2b31b79:Beak_HitGold6",
+     "name": "Beak_HitGold6",
+     "item": "Beak_HitGold6",
+     "w": 78,
+     "h": 114,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 2.2726859069192447,
+     "ty": -22.896357382912072,
+     "rot": 0,
+     "sx": 0.4528449141921974,
+     "sy": 0.4528449141921974,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "0i6pfq0a"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "iiylnhi4",
+     "src": "29531ab990d6d804bb262cc7b5556f1d:Headgear_Thunderbird_Back",
+     "name": "Headgear_Thunderbird_Back",
+     "item": "Headgear_Thunderbird",
+     "w": 136,
+     "h": 58,
+     "pivot": [
+      -0.02142857,
+      0.2135468
+     ],
+     "tx": -7.275306925711959,
+     "ty": 23.691495473556785,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "vqyar18y"
+    }
+   ],
+   "hidden": false,
+   "active": "iiylnhi4"
+  },
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "h2ehbkfl",
+     "src": "29531ab990d6d804bb262cc7b5556f1d:Headgear_Thunderbird",
+     "name": "Headgear_Thunderbird",
+     "item": "Headgear_Thunderbird",
+     "w": 178,
+     "h": 198,
+     "pivot": [
+      0.01607143,
+      -0.2576569
+     ],
+     "tx": -7.275306925711959,
+     "ty": 23.691495473556785,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "vqyar18y"
+    }
+   ],
+   "hidden": false,
+   "active": "h2ehbkfl"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "jgsqye6i",
+     "src": "137770c1adc24ea6a3adf148c86ca953:MainHand_CactusKnightFruit",
+     "name": "MainHand_CactusKnightFruit",
+     "item": "MainHand_CactusKnightFruit",
+     "w": 227,
+     "h": 120,
+     "pivot": [
+      -0.3690528,
+      0.05036458
+     ],
+     "tx": -34.57375839162711,
+     "ty": 59.425090018082216,
+     "rot": 75,
+     "sx": 1,
+     "sy": -1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "exszefbi"
+  },
+  "OffHand": {
+   "layers": [
+    {
+     "uid": "oyu4fils",
+     "src": "bdef4a6e002e7574ca91373e69a2c846:MainHand_Poltergeist",
+     "name": "MainHand_Poltergeist",
+     "item": "MainHand_Poltergeist",
+     "w": 80,
+     "h": 70,
+     "pivot": [
+      -0.35357144,
+      -0.33367348
+     ],
+     "tx": -54.45985497065442,
+     "ty": -23.030186340857085,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "h5nkwyli"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "1ktoj88f",
+   "type": "Support",
+   "source": "bird_support_red_ronin",
+   "name": "Protect",
+   "desc": "Target receives [00a800]{value_1}%[-] less damage. Lasts [00a800]{value_2}[-] turns.",
+   "color": "8CCB50",
+   "atlas": "Skills_Birds_01",
+   "icon": "Protect",
+   "params": {
+    "percent": 55
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(p(\"percent\"))"
+    },
+    "{value_2}": {
+     "expr": "(D)"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_7}": {
+     "expr": "((p(\"percent\")) + (p(\"extra_percent_on_target\")))"
+    }
+   },
+   "template": "BlockDamageSkill",
+   "duration": 2,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Blow",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 50,
+  "attack": 25,
+  "sizeType": "Small",
+  "sizeScale": 1,
+  "strength": 3,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig3_defeated_gold": 1,
+   "loot_pig3_defeated_exp": 1
+  }
+ }
+}

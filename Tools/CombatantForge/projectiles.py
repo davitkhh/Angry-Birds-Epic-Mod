@@ -44,7 +44,7 @@ PHYSICS = {
     'rate': 30.0,
     # spawned ones and trails
     'life': 0.4, 'scaleStart': 1.0, 'scaleEnd': 1.0, 'fade': True, 'squash': 0.0, 'scatter': 0.0, 'gravity': 0.0,
-    'trailAlign': False, 'randomTurn': False, 'vary': {}, 'accel': 0.0, 'afterAccel': 0.0,
+    'trailAlign': False, 'randomTurn': False, 'turnMin': 0.0, 'turnMax': 360.0, 'vary': {}, 'accel': 0.0, 'afterAccel': 0.0,
     'style': 'pieces', 'textureMode': 'stretch', 'alphaKeys': None,
     # slow motion components: how much, how long, eased over, and whether the whole battle or only this projectile
     'slowScale': 0.3, 'slowDuration': 0.5, 'slowEase': 0.1, 'slowEaseOut': 0.1, 'slowScope': 'game',
@@ -249,8 +249,12 @@ def game_layers(name):
         project = from_uploaded(name)
         body = next((c for c in project['components'] if c['physics'].get('spawn') == 'fire'), None)
         layers = copy.deepcopy(project['slots'][body['uid']]['layers']) if body else []
+        renamed = {}
         for layer in layers:
-            layer['uid'] = uuid.uuid4().hex[:8]
+            renamed[layer.get('uid')] = layer['uid'] = uuid.uuid4().hex[:8]
+        for layer in layers:  # add-ons (spark, eye beams) keep following the same art
+            if layer.get('follow'):
+                layer['follow'] = renamed.get(layer['follow'])
         return layers
     info = effects.info(name)
     if not info:
@@ -697,7 +701,7 @@ def import_bytes(data):
 PREFIX = 'ForgeProjectile_'
 GAME_FIELDS = ['count', 'interval', 'spread', 'flightTime', 'easing', 'accel', 'arc', 'hops', 'hopHeight', 'align', 'spin', 'fadeFrom', 'fadeTo',
                'bounces', 'bounceArc', 'bounceDistance', 'bounceDecay', 'afterSpeed', 'afterAccel', 'afterDirection', 'afterAlign', 'afterSpin',
-               'linger', 'rate', 'life', 'scaleStart', 'scaleEnd', 'fade', 'squash', 'scatter', 'gravity', 'trailAlign', 'randomTurn', 'style', 'textureMode',
+               'linger', 'rate', 'life', 'scaleStart', 'scaleEnd', 'fade', 'squash', 'scatter', 'gravity', 'trailAlign', 'randomTurn', 'turnMin', 'turnMax', 'style', 'textureMode',
                'slowScale', 'slowDuration', 'slowEase', 'slowEaseOut', 'slowScope',
                'stretch', 'afterStretch', 'hopSquash', 'hitSquash', 'bounceSquash', 'squashTime', 'stretchEnd']
 
@@ -763,6 +767,81 @@ def bake_component(layers):
     return image, (0.5 + pivot[0], 0.5 + pivot[1])
 
 
+ADDON_KINDS = ('spark', 'beams', 'bells')
+# what jolts a projectile's bells (and lets their strikes ring out a while, if they don't always ring)
+PROJ_BELL_SHAKES = ('spawn', 'hit', 'bounce')
+
+
+def _art(layers):
+    return [l for l in layers if not l.get('kind') and not l.get('hidden')]
+
+
+def _addons(project, c, layers, folder, name, written):
+    """A component's spark and eye beams layers for the game (ForgeProjectileAddons.cs): points in the component's
+    space, plus a cover picture of its art layers above each one."""
+    import publish as pub
+    import sparks as sp
+    import beams as bm
+    import bells as bl
+    out = {'sparks': [], 'beams': [], 'bells': []}
+    n = 0
+    for i, layer in enumerate(layers):
+        kind = layer.get('kind')
+        if kind not in ADDON_KINDS or layer.get('hidden'):
+            continue
+        if kind == 'bells':
+            # the ring placed as on a combatant's slot (bells.py), in the component's space = the piece sprite's
+            entry, cover = bl._entry('', c['uid'], layers, i, layer, [], {}, lambda msg: None)
+            on = layer.get('on') or {}
+            entry.update({'slot': '', 'on': ['Always'] if on.get('always', True) else ['Jolted'],
+                          'shake': [t for t in on.get('proj') or [] if t in PROJ_BELL_SHAKES]})
+            if cover is not None:
+                file = os.path.join(folder, '%s_bells%d_cover.png' % (c['uid'], n))
+                cover.save(file)
+                _meta(file, 'texture')
+                written.add(os.path.basename(file))
+                entry['cover'] = 'ForgeProjectiles/%s/%s' % (name, os.path.basename(file)[:-4])
+            n += 1
+            out['bells'].append(entry)
+            continue
+        followed = next((l for l in layers if l.get('uid') == layer.get('follow') and not l.get('kind')), None)
+        a, b, d, e, cx, cy = pub._layer_affine(followed or layer)
+        entry = {}
+        above = _art(layers[i + 1:])
+        if above:
+            image, pivot = bake_component(above)
+            file = os.path.join(folder, '%s_%s%d_cover.png' % (c['uid'], kind, n))
+            image.save(file)
+            _meta(file, 'texture')
+            written.add(os.path.basename(file))
+            entry.update({'cover': 'ForgeProjectiles/%s/%s' % (name, os.path.basename(file)[:-4]), 'coverPivotX': round(pivot[0], 5), 'coverPivotY': round(pivot[1], 5)})
+        n += 1
+        if kind == 'spark':
+            tx, ty = (float(v) for v in (layer.get('tip') or [0, 0]))
+            entry.update({'x': round(a * tx + b * ty + cx, 3), 'y': round(d * tx + e * ty + cy, 3), 'scale': float(layer.get('scale', sp.DEFAULT_SCALE))})
+            out['sparks'].append(entry)
+        else:
+            eyes = []
+            for eye in layer.get('eyes') or []:
+                x, y = float(eye[0]), float(eye[1])
+                eyes += [round(a * x + b * y + cx, 3), round(d * x + e * y + cy, 3)]
+            if not eyes:
+                continue
+            ang = math.radians(float(layer.get('angle', 0.0)))
+            dx, dy = math.cos(ang), math.sin(ang)
+            entry.update({'eyes': eyes, 'dirX': round(a * dx + b * dy, 5), 'dirY': round(d * dx + e * dy, 5),
+                          'on': [t for t in ((layer.get('on') or {}).get('proj') or ['always']) if t in PROJ_BEAM_TRIGGERS]})
+            for k in bm.LOOK:
+                v = layer.get(k, bm.DEFAULTS[k])
+                entry[k] = v if k == 'color' else float(v)
+            out['beams'].append(entry)
+    return out
+
+
+# what turns a projectile's eye beams on: steady while it's there, or a flash when it appears, hits or bounces
+PROJ_BEAM_TRIGGERS = ('always', 'spawn', 'hit', 'bounce')
+
+
 def publish(project):
     """Uploads the projectile to the game: Resources/ForgeProjectiles/<name>.json (its components and physics), a picture
     per component in <name>/, and its name in index.txt. Returns the game name."""
@@ -781,7 +860,8 @@ def publish(project):
     out = []
     for c in comps:
         p = dict(physics(c['type']), **c['physics'])
-        layers = [l for l in (project['slots'].get(c['uid']) or {}).get('layers', []) if not l.get('hidden')]
+        stack = (project['slots'].get(c['uid']) or {}).get('layers', [])
+        layers = _art(stack)  # add-ons aren't baked: the game draws them on each piece
         entry = {'uid': c['uid'], 'name': c['name'], 'type': c['type'], 'spawn': p.get('spawn', 'fire'),
                  'of': index_of.get(p.get('of'), -1) if p.get('spawn') != 'fire' else -1, 'image': '', 'pivotX': 0.5, 'pivotY': 0.5, 'ribbonImage': ''}
         for k in GAME_FIELDS:
@@ -807,6 +887,17 @@ def publish(project):
             _meta(file, 'texture')
             written.add(os.path.basename(file))
             entry.update({'image': 'ForgeProjectiles/%s/%s' % (name, c['uid']), 'pivotX': round(pivot[0], 5), 'pivotY': round(pivot[1], 5)})
+            entry['picks'] = []
+            if (project['slots'].get(c['uid']) or {}).get('random') and len(layers) > 1:
+                # a random component: each piece shows one of its art layers (ForgeProjectiles.Comp.picks)
+                for i, layer in enumerate(layers):
+                    image, pivot = bake_component([layer])
+                    file = os.path.join(folder, '%s_pick%d.png' % (c['uid'], i + 1))
+                    image.save(file)
+                    _meta(file, 'texture')
+                    written.add(os.path.basename(file))
+                    entry['picks'].append({'image': 'ForgeProjectiles/%s/%s' % (name, os.path.basename(file)[:-4]), 'pivotX': round(pivot[0], 5), 'pivotY': round(pivot[1], 5)})
+            entry.update(_addons(project, c, stack, folder, name, written))
         out.append(entry)
     # pictures of components that are gone
     for f in os.listdir(folder):

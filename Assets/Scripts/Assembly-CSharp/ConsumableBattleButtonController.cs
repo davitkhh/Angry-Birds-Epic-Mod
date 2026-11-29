@@ -50,6 +50,29 @@ public class ConsumableBattleButtonController : MonoBehaviour
 
 	private CharacterControllerBattleGroundBase m_cachedOverCharacter;
 
+	// Papers targeting: a press that ends before the potion moves far is a click (PaperTargeting.ToggleConsumable)
+	private const float ClickMaxMove = 18f;
+
+	private const float ClickMaxTime = 0.4f;
+
+	private const float SelectedScale = 1.15f;
+
+	private Vector3 m_PressPos;
+
+	private float m_PressTime;
+
+	private bool m_ClickCandidate;
+
+	private Vector3? m_IconScale;
+
+	public BattleMgrBase BattleMgr
+	{
+		get
+		{
+			return m_battleMgr;
+		}
+	}
+
 	public Transform DraggableClone
 	{
 		get
@@ -229,6 +252,16 @@ public class ConsumableBattleButtonController : MonoBehaviour
 		{
 			return;
 		}
+		if (m_ClickCandidate && (dragPos - m_PressPos).magnitude > ClickMaxMove)
+		{
+			// a real drag: a click selection's targeting goes away and the drag works as usual
+			m_ClickCandidate = false;
+			PaperTargeting.CancelConsumable(this);
+		}
+		if (m_ClickCandidate)
+		{
+			return;
+		}
 		if (m_CurrentGlow == null)
 		{
 			m_CurrentGlow = m_battleMgr.m_CurrentGlow;
@@ -302,7 +335,148 @@ public class ConsumableBattleButtonController : MonoBehaviour
 
 	private void DragOnRelease(GameObject obj)
 	{
+		if (m_ClickCandidate && TargetingStyle.UsesPapers && Time.realtimeSinceStartup - m_PressTime < ClickMaxTime && !m_battleMgr.m_LockControlHUDs)
+		{
+			m_ClickCandidate = false;
+			UndoTakeForClick();
+			PaperTargeting.ToggleConsumable(this);
+			return;
+		}
+		m_ClickCandidate = false;
 		OnDragRelease(Input.mousePosition);
+	}
+
+	// The press took a copy of the potion (DragOnPress); a click puts it straight back.
+	private void UndoTakeForClick()
+	{
+		foreach (var item in m_battleMgr.m_CharacterInteractionBlockedItems)
+		{
+			item.SetActive(false);
+		}
+		if (m_DraggableTransformClone)
+		{
+			UnityEngine.Object.Destroy(m_DraggableTransformClone.gameObject);
+			m_DraggableTransformClone = null;
+		}
+		m_battleMgr.LockDragVisualizationByCode = false;
+		m_battleMgr.m_BattleUI.m_ConsumableBar.SetBackgroundButtonActive(true);
+	}
+
+	// Selected by a click: the potion is a little bigger
+	public void SetClickSelected(bool selected)
+	{
+		if (m_ConsumableIconSprite == null)
+		{
+			return;
+		}
+		var t = m_ConsumableIconSprite.cachedTransform;
+		if (!m_IconScale.HasValue)
+		{
+			m_IconScale = t.localScale;
+		}
+		t.localScale = selected ? m_IconScale.Value * SelectedScale : m_IconScale.Value;
+	}
+
+	// Usable here (healing_all: on any participating bird when one is hurt)
+	public bool HealsEveryone
+	{
+		get
+		{
+			var nameId = GetItemNameId();
+			return nameId != null && nameId.Contains("healing_all");
+		}
+	}
+
+	private string GetItemNameId()
+	{
+		if (m_instantBuyOffer != null)
+		{
+			return m_instantBuyOffer.NameId;
+		}
+		var item = m_consumable as ConsumableItemGameData;
+		return item != null ? item.BalancingData.NameId : null;
+	}
+
+	// The checks a drop makes before the item is used (changes nothing)
+	public bool CanUseOn(CharacterControllerBattleGroundBase target)
+	{
+		if (target == null || m_battleMgr == null)
+		{
+			return false;
+		}
+		var model = target.GetModel();
+		if (model == null || !model.IsParticipating || !model.CanUseConsumable || m_battleMgr.AnyCharacterIsActingOrInQueue())
+		{
+			return false;
+		}
+		var nameId = GetItemNameId();
+		if (nameId == null)
+		{
+			return false;
+		}
+		if (nameId.Contains("healing_all"))
+		{
+			if (!m_battleMgr.Model.m_CombatantsPerFaction[Faction.Birds].Any(c => c.IsParticipating && c.CurrentHealth < c.ModifiedHealth))
+			{
+				return false;
+			}
+		}
+		else if (nameId.Contains("heal") && model.CurrentHealth == model.ModifiedHealth)
+		{
+			return false;
+		}
+		if (nameId.Contains("rage") && m_battleMgr.Model.m_CurrentRage >= 100f)
+		{
+			return false;
+		}
+		if (nameId.Contains("purify") && !model.CurrrentEffects.Values.Any(v => v.m_EffectType == SkillEffectTypes.Curse))
+		{
+			return false;
+		}
+		return true;
+	}
+
+	// Uses (buying first, for an instant offer) the item on target; false when it couldn't be bought.
+	public bool UseOn(CharacterControllerBattleGroundBase target)
+	{
+		if (!CanUseOn(target))
+		{
+			return false;
+		}
+		if (m_instantBuyOffer != null)
+		{
+			var failed = new List<Requirement>();
+			if (!DIContainerLogic.GetShopService().IsOfferBuyable(DIContainerInfrastructure.GetCurrentPlayer(), m_instantBuyOffer, out failed))
+			{
+				m_startDrag = false;
+				DebugLog.Error("Failed to Buy Consumable!");
+				var requirement = failed.FirstOrDefault(r => r.RequirementType == RequirementType.PayItem);
+				if (requirement != null)
+				{
+					IInventoryItemGameData data = null;
+					if (DIContainerLogic.InventoryService.TryGetItemGameData(DIContainerInfrastructure.GetCurrentPlayer().InventoryGameData, requirement.NameId, out data) && data.ItemBalancing.NameId == "lucky_coin")
+					{
+						m_battleMgr.m_BattleUI.m_ConsumableBar.m_LuckyCoinsController.SwitchToShop();
+					}
+				}
+				return false;
+			}
+			DIContainerLogic.GetShopService().BuyShopOffer(DIContainerInfrastructure.GetCurrentPlayer(), m_instantBuyOffer, "buyConsumable_instant");
+			SetModel(m_Model, m_battleMgr, m_level);
+			DIContainerLogic.InventoryService.TryGetItemGameData(m_battleMgr.Model.m_ControllerInventory, m_Model.NameId, out m_consumable);
+			ConsumableClickedForCombatant(m_consumable as ConsumableItemGameData, target.GetModel(), false);
+			Invoke("LeaveConsumableBar", DIContainerInfrastructure.GetCoreStateMgr().m_GenericUI.UpdateCoinsBar());
+			DIContainerInfrastructure.GetCoreStateMgr().m_GenericUI.UpdateCoinsBar();
+			DIContainerInfrastructure.GetCoreStateMgr().m_GenericUI.UpdateLuckyCoinsBar();
+			m_battleMgr.m_BattleUI.m_ConsumableBar.UpdateCoinValues();
+			return true;
+		}
+		if (m_consumable != null)
+		{
+			ConsumableClickedForCombatant(m_consumable as ConsumableItemGameData, target.GetModel());
+			return true;
+		}
+		return false;
 	}
 
 	public void OnDragRelease(Vector3 releasePos)
@@ -523,10 +697,14 @@ public class ConsumableBattleButtonController : MonoBehaviour
 
 	public void DragOnPress(GameObject obj)
 	{
+		m_ClickCandidate = false;
 		if (m_battleMgr.m_LockControlHUDs)
 		{
 			return;
 		}
+		m_PressPos = Input.mousePosition;
+		m_PressTime = Time.realtimeSinceStartup;
+		m_ClickCandidate = TargetingStyle.UsesPapers;
 		m_startDrag = true;
 		if (m_startDrag)
 		{

@@ -7,7 +7,7 @@ const ctx = canvas.getContext('2d');
 
 const S = {
   rigs: [], rig: null, lib: [], skills: [], icons: [], colors: {}, projects: [],
-  project: null, clip: 0, time: 0, playing: true, speed: 1, loop: true,
+  project: null, clip: 0, time: 0, playing: true, speed: 1, loop: false,
   view: { zoom: 1, x: 0, y: 0 }, selected: null,
   side: 'game', spriteSide: 'pig', cat: 'Headgear', search: '', rigFilter: '', split: new Set(), splitAll: false,
   level: 1, undo: [], redo: [], snapshot: '', viewJob: null, drawn: [], anchors: [], drag: null, hoverSlot: null, gizmo: null, idTouched: false,
@@ -43,7 +43,8 @@ function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
 }
 const slugify = s => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-const spriteUrl = key => '/sprite/' + encodeURIComponent(key);
+// ?v= changes when art on disk does (pollArt), so the browser fetches the new picture
+const spriteUrl = key => '/sprite/' + encodeURIComponent(key) + (S.artVersion ? '?v=' + S.artVersion : '');
 const iconUrl = (atlas, icon) => `/ngui/${encodeURIComponent(atlas)}/${encodeURIComponent(icon)}`;
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -317,11 +318,13 @@ function drawSpring(V, base, spring, look) {
 const isBeams = l => !!l && l.kind === 'beams';
 const BEAM_KINDS = [['Support', 'Every support ability'], ['Attack', 'Every attack']];
 const BEAM_LOOK = { color: 'FFD940', length: 430, spread: 36, duration: 0.75, delay: 0.1, intensity: 1, angle: 0 };
+// On a projectile there are no abilities: its beams shine all the time, or flash when a piece appears, hits or bounces.
+const PROJ_BEAM_TRIGGERS = [['always', 'All the time'], ['spawn', 'When it appears'], ['hit', 'When it hits'], ['bounce', 'When it bounces']];
 function makeBeams(follow, preset) {
   const p = preset || {};
   const layer = { uid: newUid(), kind: 'beams', src: 'beams:eye', name: 'Eye beams', w: 120, h: 72, pivot: [0, 0], tx: 0, ty: 0, rot: 0, sx: 1, sy: 1, shear: 0,
     follow: follow ? follow.uid : null, eyes: (p.eyes || [[0, 0]]).map(e => [e[0], e[1]]),
-    on: { types: [...((p.on && p.on.types) || ['Support'])], abilities: [] } };
+    on: { types: [...((p.on && p.on.types) || ['Support'])], abilities: [], proj: ['always'] } };
   for (const k of Object.keys(BEAM_LOOK)) layer[k] = p[k] ?? BEAM_LOOK[k];
   return layer;
 }
@@ -342,6 +345,10 @@ function beamFollowed(slot, layer) {
 // What the beams turn on for, as a short phrase.
 function beamTriggers(layer) {
   const on = layer.on || {};
+  if (S.mode === 'projectile') {
+    const list = on.proj || ['always'];
+    return PROJ_BEAM_TRIGGERS.filter(([k]) => list.includes(k)).map(([, label]) => label.toLowerCase()).join(', ') || 'nothing';
+  }
   const parts = (on.types || []).map(t => t === 'Support' ? 'support' : 'attacks');
   const named = (S.project.abilities || []).filter(a => (on.abilities || []).includes(a.uid) && !(on.types || []).includes(a.type));
   parts.push(...named.map(a => a.name || 'unnamed'));
@@ -398,9 +405,13 @@ function beamRgb(hex) {
 }
 // Drawn over the whole character as in the game (additive light), then the slot's layers above the beams over them.
 function drawBeams(V, base, now) {
-  for (const b of S.beamDraw || []) {
-    const level = beamLevel(b.layer, now);
-    if (level <= 0.003) continue;
+  for (const b of S.beamDraw || []) drawBeamOne(b, V, base, beamLevel(b.layer, now));
+}
+// One beams layer at a brightness: b = { layer, slot, M (its slot's sprite space -> rig), above: [drawn layers over it] }.
+// Also used for a projectile's pieces (projectiles.js, V = identity, M = the piece's matrix on screen).
+function drawBeamOne(b, V, base, level) {
+  {
+    if (level <= 0.003) return;
     const L = b.layer, A = beamMatrix(b.slot, L), S2 = mul(V, b.M);
     const rgb = beamRgb(L.color), core = rgb.map(c => Math.round(c + (255 - c) * 0.65));
     const ang = num(L.angle) * Math.PI / 180;
@@ -455,7 +466,7 @@ function drawBeams(V, base, now) {
 // The edited beams' eyes (cyan crosses; the one being placed blinks).
 function drawBeamEyes() {
   const s = activeLayer(S.selected);
-  if (!isBeams(s) || S.mode === 'projectile' || $('tab-slots').hidden) return;
+  if (!isBeams(s) || $('tab-slots').hidden) return;
   const b = (S.beamDraw || []).find(x => x.layer === s);
   if (!b) return;
   const P = mul(mul(viewMatrix(), b.M), beamMatrix(b.slot, s));
@@ -471,7 +482,7 @@ function drawBeamEyes() {
 }
 // "Place" on an eye: the next click on the canvas puts it there.
 canvas.addEventListener('pointerdown', e => {
-  if (!S.beamPlace || e.button !== 0 || S.mode === 'projectile') return;
+  if (!S.beamPlace || e.button !== 0 || $('tab-slots').hidden) return;
   e.stopImmediatePropagation(); e.preventDefault();
   const { slot: key, uid, i } = S.beamPlace;
   S.beamPlace = null;
@@ -497,7 +508,7 @@ function beamsPanel(key, slot, s) {
   const box = h('div', { class: 'beamsPanel' });
   box.append(h('div', { class: 'row between' }, h('h4', {}, 'Eye beams'),
     h('button', { title: 'Shine once, as in battle', onclick: () => flashBeams(null, s.uid) }, 'Flash')));
-  box.append(h('div', { class: 'dim' }, s.hidden ? 'Hidden: these beams never shine.' : `Shine when this combatant uses: ${beamTriggers(s)}.`));
+  box.append(h('div', { class: 'dim' }, s.hidden ? 'Hidden: these beams never shine.' : S.mode === 'projectile' ? `Shine on each piece: ${beamTriggers(s)}.` : `Shine when this combatant uses: ${beamTriggers(s)}.`));
   // where the beams sit: on an art layer (moving, turning and flipping with it) or their own placement
   box.append(h('label', { class: 'fieldRow' }, 'Shine from',
     h('select', { onchange: ev => edit(() => {
@@ -513,11 +524,18 @@ function beamsPanel(key, slot, s) {
   const on = s.on || (s.on = { types: [], abilities: [] });
   const toggle = (list, v, yes) => { const i = list.indexOf(v); if (yes && i < 0) list.push(v); if (!yes && i >= 0) list.splice(i, 1); };
   const turns = h('div', { class: 'beamOn' }, h('div', { class: 'dim' }, 'Turns on for'));
-  for (const [type, label] of BEAM_KINDS) {
+  if (S.mode === 'projectile') {
+    const list = on.proj || (on.proj = ['always']);
+    for (const [k, label] of PROJ_BEAM_TRIGGERS) {
+      turns.append(h('label', { class: 'check', title: k === 'always' ? 'A steady shine while the piece is there' : k === 'spawn' ? 'A flash as each piece appears (a fired one: as it is launched)' : `A flash each time its shot ${k === 'hit' ? 'hits' : 'bounces'} (fired components)` },
+        h('input', { type: 'checkbox', checked: list.includes(k), onchange: ev => edit(() => toggle(list, k, ev.target.checked)) }), label));
+    }
+  }
+  if (S.mode !== 'projectile') for (const [type, label] of BEAM_KINDS) {
     turns.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: (on.types || []).includes(type),
       onchange: ev => edit(() => toggle(on.types || (on.types = []), type, ev.target.checked)) }), label));
   }
-  for (const a of (S.project.abilities || []).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
+  for (const a of (S.mode === 'projectile' ? [] : S.project.abilities || []).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
     const byType = (on.types || []).includes(a.type);
     turns.append(h('label', { class: 'check sub', title: byType ? `Already on: every ${a.type.toLowerCase()} turns them on` : '' },
       h('input', { type: 'checkbox', checked: byType || (on.abilities || []).includes(a.uid), disabled: byType,
@@ -560,7 +578,7 @@ function beamsPanel(key, slot, s) {
 // the game's physics and ring when knocked: always, or for the abilities ticked. Layers above it draw over the bells.
 const isBells = l => !!l && l.kind === 'bells';
 // layers that aren't art (never baked, no picture to swap)
-const isOverlay = l => isBeams(l) || isBells(l);
+const isOverlay = l => isBeams(l) || isBells(l) || isSpark(l);
 const BELL_KINDS = [['Attack', 'Every attack'], ['Support', 'Every support ability'], ['Rage', 'Rage']];
 const BELL_RINGS = [['RingPlain', 'Whole ring'], ['Ring', 'Behind the scythe handle (Dark Cupid)'], ['', 'No ring']];
 // Same numbers as ScytheBells.cs
@@ -583,7 +601,7 @@ function makeBells(follow) {
   const preset = follow && cfg && cfg.presets.find(p => String(follow.src || '').endsWith(':' + p.art));
   return { uid: newUid(), kind: 'bells', src: 'bells:icon', name: 'Bells', w: 120, h: 120, pivot: [0, 0], tx: 0, ty: 0, rot: 0, sx: 1, sy: 1, shear: 0,
     follow: follow ? follow.uid : null, ring: preset ? [...preset.ringCentre] : [0, 0], ringArt: preset ? preset.ring : 'RingPlain', materials: [],
-    on: { always: true, types: ['Attack'], abilities: [] } };
+    on: { always: true, types: ['Attack'], abilities: [], proj: ['hit'] } };
 }
 // Adds a bells layer just above `over` (or on top), hanging off it or the slot's top art layer.
 function addBells(slotKey, over) {
@@ -609,9 +627,15 @@ function bellMatrix(slot, layer) {
   return slotMatrix(bellFollowed(slot, layer) || layer);
 }
 // What makes the bells ring, as a short phrase.
+// On a projectile there are no abilities: its bells get a jolt (and ring out a while) when a piece appears, hits or bounces.
+const PROJ_BELL_SHAKES = [['spawn', 'When it appears'], ['hit', 'When it hits'], ['bounce', 'When it bounces']];
 function bellTriggers(layer) {
   const on = layer.on || {};
   const parts = on.always ? ['any knock'] : [];
+  if (S.mode === 'projectile') {
+    parts.push(...PROJ_BELL_SHAKES.filter(([k]) => (on.proj || []).includes(k)).map(([, label]) => label.toLowerCase().replace('when ', 'jolted when ')));
+    return parts.length ? parts.join(', ') : 'nothing (silent swing)';
+  }
   parts.push(...(on.types || []).map(t => t === 'Support' ? 'support' : t === 'Rage' ? 'rage' : 'attacks'));
   const named = (S.project.abilities || []).filter(a => (on.abilities || []).includes(a.uid) && !(on.types || []).includes(a.type));
   parts.push(...named.map(a => a.name || 'unnamed'));
@@ -697,10 +721,11 @@ function playBellStrike(entry, metal, amplitude, delay, screenX) {
 }
 
 /* -- physics: ScytheBells.Simulate/Knock/SwingClapper, in the bone's sprite units */
-function bellSim(layer, cfg) {
-  let sim = S.bellSim[layer.uid];
+function bellSim(layer, cfg, key) {
+  key = key || layer.uid;
+  let sim = S.bellSim[key];
   if (!sim || sim.bells.length !== cfg.bells.length) {
-    sim = S.bellSim[layer.uid] = { bells: cfg.bells.map(e => ({ e, a: 0, w: 0, c: 0, cw: 0, acc: 0, ringStart: -1e9, ringStr: 0, lastDing: -1e9, lastSound: -1e9 })),
+    sim = S.bellSim[key] = { bells: cfg.bells.map(e => ({ e, a: 0, w: 0, c: 0, cw: 0, acc: 0, ringStart: -1e9, ringStr: 0, lastDing: -1e9, lastSound: -1e9 })),
       settled: false, last: null, vel: [0, 0], mirrored: false, seed: Math.random() * 100, dings: [], t: 0 };
   }
   return sim;
@@ -714,7 +739,7 @@ function stepBells(sim, cfg, layer, dt, acc, now, screenX) {
   const mass = b => b.e.scale ** 3 * b.metal.density;
   const steps = Math.min(40, Math.max(1, Math.ceil(dt * 600))), h = dt / steps, hang = num(cfg.hangRadius, 2.65);
   const order = sim.mirrored ? -1 : 1;
-  const armed = bellsArmed(layer, now);
+  const armed = bellsArmed(layer, now) || (sim.armedUntil || 0) > now;  // armedUntil: a projectile piece's own jolt
   const strike = (b, speed, impact, strikerMass, t) => {
     if (!armed) return;
     if (impact >= BELL.minAudible && t - b.lastSound >= 0.03) {
@@ -782,12 +807,22 @@ function bellsBehindBody(d, list) {
   return !!body && d.depth > body.depth;  // SmoothMoves: a higher depth is further back
 }
 function drawBells(V, base, now, pass, list) {
-  const cfg = bellCfg(), atlas = img('bells:atlas');
   const seen = S.bellSeen || (S.bellSeen = new Set());
   if (pass === 'behind') seen.clear();
   for (const d of S.bellDraw || []) {
-    if (!cfg || !atlas.complete || !atlas.naturalWidth) continue;
     if ((pass === 'behind') !== bellsBehindBody(d, list)) continue;
+    seen.add(d.layer.uid);
+    drawBellOne(d, V, base, now);
+  }
+  // bells not drawn this frame start from rest when they come back (a projectile piece's sets: drawBellOne)
+  if (pass === 'front') for (const uid of Object.keys(S.bellSim)) if (!uid.includes('#') && !seen.has(uid)) S.bellSim[uid].settled = false;
+}
+// One set of bells: d = { layer, slot, M (its slot's sprite space -> rig), above: [drawn layers over it] }. key: its own
+// simulation (a projectile's pieces each swing their own bells: projectiles.js, V = identity, M = the piece on screen).
+function drawBellOne(d, V, base, now, key) {
+  const cfg = bellCfg(), atlas = img('bells:atlas');
+  {
+    if (!cfg || !atlas.complete || !atlas.naturalWidth) return;
     const covered = d.above.some(x => x.image.complete && x.image.naturalWidth);
     let ctx = canvas.getContext('2d');
     if (covered) {
@@ -796,8 +831,12 @@ function drawBells(V, base, now, pass, list) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, bellLayer.width, bellLayer.height);
     }
-    const L = d.layer, sim = bellSim(L, cfg);
-    seen.add(L.uid);
+    const L = d.layer, sim = bellSim(L, cfg, key);
+    if (key) {
+      // a piece's bells not drawn for a moment (a new shot) start from rest
+      if (sim.seenAt != null && (now - sim.seenAt > 250 || now < sim.seenAt)) sim.settled = false;
+      sim.seenAt = now;
+    }
     const A = bellMatrix(d.slot, L), ring = L.ring || [0, 0];
     const spr = apply(A, num(ring[0]), num(ring[1]));       // ring centre, sprite space
     const M = d.M, centre = apply(M, spr[0], spr[1]);       // rig space (y up)
@@ -838,7 +877,7 @@ function drawBells(V, base, now, pass, list) {
       if (!s) return;
       const [x, y, w, hh] = s.rect, top = atlas.naturalHeight - y - hh;
       ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = alpha * (d.alpha ?? 1);  // d.alpha: a projectile piece fading out
       ctx.transform(along[0], along[1], down[0], down[1], origin[0], origin[1]);
       ctx.drawImage(atlas, x, top, w, hh, 0, 0, s.size[0], s.size[1]);
       ctx.restore();
@@ -912,13 +951,11 @@ function drawBells(V, base, now, pass, list) {
       main.restore();
     }
   }
-  // bells not drawn this frame start from rest when they come back
-  if (pass === 'front') for (const uid of Object.keys(S.bellSim)) if (!seen.has(uid)) S.bellSim[uid].settled = false;
 }
 // The edited bells' ring centre (cyan cross; blinks while being placed).
 function drawBellRing() {
   const s = activeLayer(S.selected);
-  if (!isBells(s) || S.mode === 'projectile' || $('tab-slots').hidden) return;
+  if (!isBells(s) || $('tab-slots').hidden) return;
   const d = (S.bellDraw || []).find(x => x.layer === s);
   if (!d) return;
   const [x, y] = apply(mul(mul(viewMatrix(), d.M), bellMatrix(d.slot, s)), num(s.ring[0]), num(s.ring[1]));
@@ -929,7 +966,7 @@ function drawBellRing() {
   ctx.restore();
 }
 canvas.addEventListener('pointerdown', e => {
-  if (!S.bellPlace || e.button !== 0 || S.mode === 'projectile') return;
+  if (!S.bellPlace || e.button !== 0 || $('tab-slots').hidden) return;
   e.stopImmediatePropagation(); e.preventDefault();
   const uid = S.bellPlace;
   S.bellPlace = null;
@@ -942,7 +979,7 @@ canvas.addEventListener('pointerdown', e => {
 // Dragging bells: grab a set by its ring or a bell (on the Slots tab) and move where it hangs. The grabbed point keeps
 // its offset from the ring, and moving the ring swings the bells as in the game.
 function bellsUnder(p) {
-  if (S.mode === 'projectile' || !$('tab-slots') || $('tab-slots').hidden) return null;
+  if (!$('tab-slots') || $('tab-slots').hidden) return null;
   // the set drawn on top (later in the list) wins; the selected set before others
   const list = [...(S.bellDraw || [])].reverse().sort((a, b) => (b.layer === activeLayer(S.selected)) - (a.layer === activeLayer(S.selected)));
   for (const d of list) for (const hit of d.hits || []) if (Math.hypot(p[0] - hit.p[0], p[1] - hit.p[1]) <= hit.r) return d;
@@ -1037,11 +1074,19 @@ function bellsPanel(key, slot, s) {
   const rings = h('div', { class: 'beamOn' }, h('div', { class: 'dim' }, 'Ring out on'));
   rings.append(h('label', { class: 'check', title: 'Strikes ring whenever the bells knock (walking, getting hit...), not only during the abilities below' },
     h('input', { type: 'checkbox', checked: !!on.always, onchange: ev => edit(() => { on.always = ev.target.checked; }) }), 'Any knock (always)'));
-  for (const [type, label] of BELL_KINDS) {
+  if (S.mode === 'projectile') {
+    const list = on.proj || (on.proj = []);
+    rings.append(h('div', { class: 'dim' }, 'Jolt them (and let them ring out)'));
+    for (const [k, label] of PROJ_BELL_SHAKES) {
+      rings.append(h('label', { class: 'check sub', title: k === 'spawn' ? 'As each piece appears (a fired one: as it is launched)' : `Each time its shot ${k === 'hit' ? 'hits' : 'bounces'} (fired components)` },
+        h('input', { type: 'checkbox', checked: list.includes(k), onchange: ev => edit(() => toggle(list, k, ev.target.checked)) }), label));
+    }
+  }
+  if (S.mode !== 'projectile') for (const [type, label] of BELL_KINDS) {
     rings.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: (on.types || []).includes(type),
       onchange: ev => edit(() => toggle(on.types || (on.types = []), type, ev.target.checked)) }), label));
   }
-  for (const a of (S.project.abilities || []).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
+  for (const a of (S.mode === 'projectile' ? [] : S.project.abilities || []).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
     const byType = (on.types || []).includes(a.type);
     rings.append(h('label', { class: 'check sub', title: byType ? `Already on: every ${a.type.toLowerCase()} rings them` : '' },
       h('input', { type: 'checkbox', checked: byType || (on.abilities || []).includes(a.uid), disabled: byType,
@@ -1049,7 +1094,249 @@ function bellsPanel(key, slot, s) {
       h('span', { class: 'swatch', style: `background:#${a.color || '888'}` }), `${a.name || 'Unnamed'} (${a.type.toLowerCase()})`));
   }
   box.append(rings);
-  box.append(h('div', { class: 'dim' }, 'An ability ticked here also jolts the bells as its animation starts. Layers above this one in the slot draw over the bells.'));
+  box.append(h('div', { class: 'dim' }, S.mode === 'projectile' ? 'Each piece swings its own bells as it flies. Layers above this one in the component draw over the bells.' : 'An ability ticked here also jolts the bells as its animation starts. Layers above this one in the slot draw over the bells.'));
+  return box;
+}
+
+/* ---------------------------------------------------------------- fuse spark (game: FuseSpark.cs, server: sparks.py) */
+
+// A spark layer sits in a slot's stack like bells: never baked. The PigBomb's lit-fuse spark (a red star with a yellow
+// one riding on it) sits on the fuse tip of the art it follows (the tip is in that art's pixels, from its centre, y up)
+// and plays the PigBomb's Idle clip forever. As in the game it isn't parented to the bone's turn: it keeps its own
+// upright rocking, scaled with the bone. It draws over everything below it in its slot (and the rest of the character);
+// the slot's layers above it, and the bones drawn in front of its slot, draw over it where they overlap it (the game's
+// stencil "cover" and BoneFrontCover). A slot can have several, each over the ones below it.
+const isSpark = l => !!l && l.kind === 'spark';
+S.sparkSeed = {};
+function sparkCfg() {
+  if (!S.sparkCfg && !S.sparkCfgLoading) {
+    S.sparkCfgLoading = true;
+    api('/api/spark').then(c => { S.sparkCfg = c; }).catch(() => {}).finally(() => { S.sparkCfgLoading = false; });
+  }
+  return S.sparkCfg;
+}
+// The game's own spark spot for this art (FuseSparkConfig entries made for it), in the art's space (from its centre, y up).
+function sparkPreset(art) {
+  const cfg = sparkCfg();
+  if (!art || !cfg) return null;
+  const p = cfg.presets.find(x => x.art === art.name || x.art === art.item || String(art.src || '').endsWith(':' + x.art) || String(art.src || '').endsWith('/' + x.art + '.png'));
+  if (!p) return null;
+  const kx = num(art.w, p.size[0]) / (p.size[0] || 1), ky = num(art.h, p.size[1]) / (p.size[1] || 1);
+  return { tip: [round((p.tip[0] - p.size[0] / 2) * kx, 1), round((p.size[1] / 2 - p.tip[1]) * ky, 1)], scale: p.scale * kx, art: p.art };
+}
+function makeSpark(follow) {
+  const preset = sparkPreset(follow), cfg = sparkCfg();
+  return { uid: newUid(), kind: 'spark', src: 'spark:icon', name: 'Fuse spark', w: 120, h: 120, pivot: [0, 0], tx: 0, ty: 0, rot: 0, sx: 1, sy: 1, shear: 0,
+    follow: follow ? follow.uid : null, tip: preset ? preset.tip : [0, 0], scale: preset ? round(preset.scale, 3) : (cfg ? cfg.scale : 0.42) };
+}
+// Adds a spark layer just above `over` (or on top), on it or the slot's top art layer.
+function addSpark(slotKey, over) {
+  const slot = ensureSlot(slotKey);
+  const art = over && !isOverlay(over) ? over : [...slot.layers].reverse().find(l => !isOverlay(l)) || null;
+  const layer = makeSpark(art);
+  const at = over ? slot.layers.indexOf(over) + 1 : slot.layers.length;
+  slot.layers.splice(at, 0, layer);
+  slot.active = layer.uid;
+  return layer;
+}
+// The spark that comes with art that has a lit fuse: added just above it unless that art already has one.
+function addDefaultSpark(slotKey, art) {
+  const slot = ensureSlot(slotKey);
+  if (slot.layers.some(l => isSpark(l) && l.follow === art.uid)) return null;
+  const active = slot.active, layer = addSpark(slotKey, art);
+  slot.active = active || art.uid;  // keep editing the art that was dropped
+  return layer;
+}
+function sparkFollowed(slot, layer) {
+  return (layer.follow && slot && slot.layers.find(l => l.uid === layer.follow && !isOverlay(l))) || null;
+}
+function sparkMatrix(slot, layer) {
+  return slotMatrix(sparkFollowed(slot, layer) || layer);
+}
+// SmoothMoves keys with flat tangents (FuseSpark.Ease / Segment / Sample*): keys are flat runs of `stride` numbers.
+function sparkSample(keys, stride, frame, comp) {
+  const count = Math.floor(keys.length / stride);
+  if (count < 2) return count ? keys[comp] : 1;
+  let i = count - 2, u = 1;
+  for (let k = 0; k < count - 1; k++) {
+    const f0 = keys[k * stride], f1 = keys[(k + 1) * stride];
+    if (frame <= f1) { i = k; u = f1 > f0 ? Math.min(1, Math.max(0, (frame - f0) / (f1 - f0))) : 1; break; }
+  }
+  const a = keys[i * stride + comp], b = keys[(i + 1) * stride + comp];
+  return a + (b - a) * u * u * (3 - 2 * u);
+}
+// The spark's tip and pose in rig space (y up) this frame, or null.
+function sparkPose(d, now) {
+  const cfg = sparkCfg();
+  if (!cfg) return null;
+  const L = d.layer, A = sparkMatrix(d.slot, L), tip = L.tip || [0, 0];
+  const at = apply(d.M, ...apply(A, num(tip[0]), num(tip[1])));
+  const M = d.M, unit = (Math.hypot(M[0], M[1]) + Math.hypot(M[2], M[3])) / 2 || 1;
+  const mirrored = M[0] * M[3] - M[1] * M[2] < 0;
+  const clip = cfg.clip;
+  const seed = S.sparkSeed[L.uid] ?? (S.sparkSeed[L.uid] = Math.random() * clip.frames / clip.fps);
+  const t = now / 1000 * (S.speed || 1) + seed;
+  const frame = ((t * clip.fps) % clip.frames + clip.frames) % clip.frames;
+  const sx = sparkSample(clip.outerScale, 3, frame, 1), sy = sparkSample(clip.outerScale, 3, frame, 2);
+  let angle = sparkSample(clip.outerRotation, 2, frame, 1);
+  if (mirrored) angle = -angle;
+  const pulse = sparkSample(clip.innerScale, 2, frame, 1);
+  return { at, size: unit * num(L.scale, cfg.scale), sx, sy, angle, pulse };
+}
+// After the character: each spark over its slot's art, then the slot's layers above it laid onto the spark's pixels only.
+const sparkLayer = document.createElement('canvas');
+function drawSparks(V, base, now) {
+  for (const d of S.sparkDraw || []) drawSparkOne(d, V, base, now);
+}
+// One spark: d = { layer, slot, M (its slot's sprite space -> rig), above: [drawn layers over it] }. Also used for a
+// projectile's pieces (projectiles.js, V = identity, M = the piece's matrix on screen).
+function drawSparkOne(d, V, base, now) {
+  const cfg = sparkCfg();
+  if (!cfg) return;
+  const outer = img('spark:outer'), inner = img('spark:inner');
+  {
+    const p = sparkPose(d, now);
+    if (!p) return;
+    const covered = d.above.some(x => x.image.complete && x.image.naturalWidth);
+    let g = ctx;
+    if (covered) {
+      if (sparkLayer.width !== canvas.width || sparkLayer.height !== canvas.height) { sparkLayer.width = canvas.width; sparkLayer.height = canvas.height; }
+      g = sparkLayer.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, sparkLayer.width, sparkLayer.height);
+    }
+    const r = p.angle * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    const star = (im, size, k) => {
+      if (!im.complete || !im.naturalWidth) return;
+      // rig space: the star turned by the clip's angle, squashed by its scale; the image is y down, so flip it
+      const R = [c * k * p.sx, s * k * p.sx, -s * k * p.sy, c * k * p.sy, p.at[0], p.at[1]];
+      g.setTransform(...mul(base, mul(mul(V, R), [1, 0, 0, -1, 0, 0])));
+      g.drawImage(im, -size[0] / 2, -size[1] / 2, size[0], size[1]);
+    };
+    star(outer, cfg.outer, p.size);
+    star(inner, cfg.inner, p.size * p.pulse);
+    d.screenTip = apply(V, p.at[0], p.at[1]);
+    if (covered) {
+      g.save();
+      g.globalCompositeOperation = 'source-atop';
+      d.above.forEach(x => {
+        if (!x.image.complete || !x.image.naturalWidth) return;
+        g.setTransform(...mul(base, mul(mul(mul(V, x.M), x.local), [1, 0, 0, -1, 0, 0])));
+        g.drawImage(x.image, -x.w / 2, -x.h / 2, x.w, x.h);
+      });
+      g.restore();
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(sparkLayer, 0, 0);
+      ctx.restore();
+    }
+  }
+}
+// The edited spark's tip (cyan cross; blinks while being placed).
+function drawSparkTip() {
+  const s = activeLayer(S.selected);
+  if (!isSpark(s) || $('tab-slots').hidden) return;
+  const d = (S.sparkDraw || []).find(x => x.layer === s);
+  if (!d) return;
+  const [x, y] = apply(mul(mul(viewMatrix(), d.M), sparkMatrix(d.slot, s)), num(s.tip[0]), num(s.tip[1]));
+  ctx.save();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = S.sparkPlace === s.uid && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#3dd6ff';
+  ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke();
+  ctx.restore();
+}
+function sparkArtPoint(d, p) {
+  return apply(invert(mul(mul(viewMatrix(), d.M), sparkMatrix(d.slot, d.layer))), p[0], p[1]);
+}
+canvas.addEventListener('pointerdown', e => {
+  if (!S.sparkPlace || e.button !== 0 || $('tab-slots').hidden) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const uid = S.sparkPlace;
+  S.sparkPlace = null;
+  const d = (S.sparkDraw || []).find(x => x.layer.uid === uid);
+  if (!d) { toast('That slot isn\'t drawn in this frame'); renderInspector(); return; }
+  const p = sparkArtPoint(d, pointerPos(e));
+  d.layer.tip = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+  touch(); renderInspector();
+}, true);
+// Dragging a spark: grab it (on the Slots tab) and move its tip.
+function sparkUnder(p) {
+  if (!$('tab-slots') || $('tab-slots').hidden) return null;
+  const sel = activeLayer(S.selected);
+  const list = [...(S.sparkDraw || [])].sort((a, b) => (b.layer === sel) - (a.layer === sel));
+  const zoom = Math.hypot(...viewMatrix().slice(0, 2)) || 1;
+  for (const d of list) {
+    if (!d.screenTip) continue;
+    // the whole star (the PigBomb spark's outer star at its widest), not just the tip
+    const pose = sparkPose(d, vnow()), cfg = sparkCfg();
+    const r = Math.max(12, (pose ? pose.size : 0.42) * ((cfg && cfg.outer[0]) || 92) / 2 * zoom);
+    if (Math.hypot(p[0] - d.screenTip[0], p[1] - d.screenTip[1]) <= r) return d;
+  }
+  return null;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (S.sparkPlace || S.bellPlace || S.beamPlace || e.button !== 0 || !S.rig) return;
+  const d = sparkUnder(pointerPos(e));
+  if (!d) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* not a live pointer */ }
+  const at = sparkArtPoint(d, pointerPos(e));
+  S.sparkDrag = { uid: d.layer.uid, offset: [num(d.layer.tip[0]) - at[0], num(d.layer.tip[1]) - at[1]], moved: false };
+  d.slot.active = d.layer.uid;
+  canvas.style.cursor = 'grabbing';
+  if (S.selected !== d.key) selectSlot(d.key); else { renderInspector(); renderSlots(); }
+}, true);
+canvas.addEventListener('pointermove', e => {
+  const g = S.sparkDrag;
+  if (!g) {
+    if (!S.gesture && !S.bellDrag && sparkUnder(pointerPos(e))) { e.stopImmediatePropagation(); canvas.style.cursor = 'grab'; }
+    return;
+  }
+  e.stopImmediatePropagation();
+  const d = (S.sparkDraw || []).find(x => x.layer.uid === g.uid);
+  if (!d) return;
+  const at = sparkArtPoint(d, pointerPos(e));
+  d.layer.tip = [Math.round((at[0] + g.offset[0]) * 10) / 10, Math.round((at[1] + g.offset[1]) * 10) / 10];
+  g.moved = true;
+}, true);
+canvas.addEventListener('pointerup', e => {
+  const g = S.sparkDrag;
+  if (!g) return;
+  e.stopImmediatePropagation();
+  S.sparkDrag = null;
+  canvas.style.cursor = '';
+  if (g.moved) touch();
+  renderInspector();
+}, true);
+function sparkPanel(key, slot, s) {
+  sparkCfg();
+  const edit = fn => { fn(); touch(); renderInspector(); renderSlots(); };
+  const art = slot.layers.filter(l => !isOverlay(l));
+  const followed = sparkFollowed(slot, s);
+  const box = h('div', { class: 'beamsPanel sparkPanel' });
+  box.append(h('div', { class: 'row between' }, h('h4', {}, 'Fuse spark')));
+  box.append(h('div', { class: 'dim' }, s.hidden ? 'Hidden: this spark isn\'t on this combatant.' :
+    'The PigBomb\'s lit-fuse spark, animated as in the game. It sits on the fuse tip and draws over the character; layers above it in this slot draw over it. Drag it on the canvas to move it.'));
+  box.append(h('label', { class: 'fieldRow' }, 'On',
+    h('select', { onchange: ev => edit(() => {
+      const next = slot.layers.find(l => l.uid === ev.target.value) || null;
+      // keep the tip where it is on screen
+      const from = sparkMatrix(slot, s);
+      if (!next) { const f = followed; if (f) Object.assign(s, { tx: f.tx, ty: f.ty, rot: f.rot, sx: f.sx, sy: f.sy, shear: f.shear, w: f.w, h: f.h, pivot: f.pivot }); }
+      const T = mul(invert(next ? slotMatrix(next) : slotMatrix(s)), from);
+      s.tip = apply(T, num(s.tip[0]), num(s.tip[1])).map(v => Math.round(v * 10) / 10);
+      s.follow = next ? next.uid : null;
+    }) }, ...art.map(l => h('option', { value: l.uid, selected: followed === l }, l.name)), h('option', { value: '', selected: !followed }, 'Its own placement'))));
+  const placing = S.sparkPlace === s.uid;
+  const preset = sparkPreset(followed);
+  box.append(h('div', { class: 'row bellRing' },
+    h('label', {}, 'X', h('input', { type: 'number', step: 1, value: s.tip[0], onchange: ev => edit(() => { s.tip[0] = num(ev.target.value); }) })),
+    h('label', {}, 'Y', h('input', { type: 'number', step: 1, value: s.tip[1], onchange: ev => edit(() => { s.tip[1] = num(ev.target.value); }) })),
+    h('button', { class: placing ? 'on' : '', title: 'Click on the character to put the spark there (or just drag it on the canvas)', onclick: () => { S.sparkPlace = placing ? null : s.uid; renderInspector(); } }, placing ? 'Click the canvas…' : 'Place'),
+    preset ? h('button', { title: `The fuse tip of ${preset.art} (FuseSparkConfig.json)`, onclick: () => edit(() => { s.tip = [...preset.tip]; s.scale = round(preset.scale, 3); }) }, 'Fuse tip') : null));
+  box.append(h('div', { class: 'fields' },
+    h('label', { title: 'Sprite pixels per pixel of the PigBomb\'s spark art. The grilled corn dynamite\'s is 0.42; the PigBomb\'s own is about 1.' }, 'Size',
+      h('input', { type: 'number', step: 0.02, min: 0.05, value: round(num(s.scale, 0.42), 3), onchange: ev => edit(() => { s.scale = Math.max(0.01, num(ev.target.value, 0.42)); }) }))));
   return box;
 }
 
@@ -1080,7 +1367,39 @@ function viewMatrix(off = charOffset()) {
   return [z, 0, 0, -z, S.view.x + off[0] * S.view.zoom, S.view.y - off[1] * S.view.zoom];
 }
 function visibleLayers(slot) {
-  return slot && !slot.hidden ? slot.layers.filter(l => !l.hidden) : [];
+  const shown = slot && !slot.hidden ? slot.layers.filter(l => !l.hidden) : [];
+  if (!slot || !slot.random) return shown;
+  // a random slot shows one of its art layers (the one picked, or selected in the layer list)
+  const art = shown.filter(l => !isOverlay(l));
+  const picked = art.find(l => l.uid === slot.active) || art.find(l => l.uid === (shown.find(o => o.uid === slot.active) || {}).follow) || art[0];
+  return pickedLayers(shown, picked);
+}
+// A random slot's layers with only `picked` of its art: add-ons stay when they follow it (or nothing).
+function pickedLayers(shown, picked) {
+  if (!picked) return shown;
+  return shown.filter(l => l === picked || (isOverlay(l) ? !l.follow || l.follow === picked.uid : false));
+}
+const randomArt = slot => slot && slot.random ? slot.layers.filter(l => !l.hidden && !isOverlay(l)) : [];
+// Random slots pick again, as a new character would in the game.
+function rollRandomSlots() {
+  for (const slot of Object.values((S.project && S.project.slots) || {})) {
+    const art = randomArt(slot);
+    if (art.length > 1) slot.active = art[Math.floor(Math.random() * art.length)].uid;
+  }
+}
+function randomRow(key, slot) {
+  const art = slot.layers.filter(l => !l.hidden && !isOverlay(l));
+  if (art.length < 2 && !slot.random) return null;
+  const projectile = S.mode === 'projectile';
+  return h('div', { class: 'row between randomRow' },
+    h('label', { class: 'check', title: projectile ? 'Each piece shows one of these art layers, picked at random' : 'Each character shows one of these art layers, picked at random when it appears' },
+      h('input', { type: 'checkbox', checked: !!slot.random, onchange: ev => { if (ev.target.checked) slot.random = true; else delete slot.random; touch(); renderInspector(); renderSlots(); } }),
+      `Random: ${projectile ? 'each piece' : 'each character'} shows one of the ${art.length} art layers`),
+    slot.random && art.length > 1 ? h('button', { title: 'Show another one of them here (the layer list picks one too)', onclick: () => {
+      const others = art.filter(l => l.uid !== slot.active);
+      slot.active = others[Math.floor(Math.random() * others.length)].uid;
+      renderInspector();
+    } }, '🎲 Pick another') : null);
 }
 function collectDraw() {
   const rig = S.rig, clip = rig.clips[S.clip];
@@ -1090,6 +1409,7 @@ function collectDraw() {
   const list = [];
   S.beamDraw = [];
   S.bellDraw = [];
+  S.sparkDraw = [];
   const anchors = new Map();
   const pirate = S.project.variant ? rig.variants[S.project.variant] || null : rig.base || null;  // texture variant map, or the rig's default look (PigPirate: pirate)
   rig.bones.forEach(bone => {
@@ -1116,9 +1436,15 @@ function collectDraw() {
       list.push(...drawn);
       // eye beams: drawn after the character, then the art above them in the stack again (drawBeams)
       stack.forEach((layer, i) => {
-        if (isBeams(layer)) S.beamDraw.push({ key: bone.slot, slot, layer, M, above: drawn.filter(d => stack.indexOf(d.assigned) > i) });
+        // where it sits in the draw order: just over the slot's art below it (else under all of it); everything drawn
+        // after that (the slot's art above it, bones in front of the slot) covers it, worked out once sorted
+        const below = drawn.filter(d => stack.indexOf(d.assigned) < i).pop();
+        const at = { below, first: drawn[0] };
+        if (isBeams(layer)) S.beamDraw.push({ key: bone.slot, slot, layer, M, at, above: [] });
         // bells: one set per slot, on the bone drawn this frame (a slot with a Body twin draws one of them)
-        if (isBells(layer) && !S.bellDraw.some(b => b.layer === layer)) S.bellDraw.push({ key: bone.slot, slot, layer, M, depth: row[2], above: drawn.filter(d => stack.indexOf(d.assigned) > i) });
+        if (isBells(layer) && !S.bellDraw.some(b => b.layer === layer)) S.bellDraw.push({ key: bone.slot, slot, layer, M, depth: row[2], at, above: [] });
+        // fuse sparks: on the bone drawn this frame
+        if (isSpark(layer) && !S.sparkDraw.some(b => b.layer === layer)) S.sparkDraw.push({ key: bone.slot, slot, layer, M, depth: row[2], at, above: [] });
       });
     } else {
       let key = row[1], x0 = row[3], y0 = row[4], x1 = row[5], y1 = row[6];
@@ -1133,6 +1459,12 @@ function collectDraw() {
   });
   // SmoothMoves: a lower depth draws on top. Within a slot, later layers draw on top.
   list.sort((a, b) => b.depth - a.depth || b.bone.node - a.bone.node || a.seq - b.seq);
+  // add-ons: covered by everything drawn after their place (as the game's covers redraw the slot's layers above them
+  // and BoneFrontCover the bones in front of their slot)
+  for (const d of [...S.beamDraw, ...S.bellDraw, ...S.sparkDraw]) {
+    const pos = d.at.below ? list.indexOf(d.at.below) + 1 : list.indexOf(d.at.first);
+    d.above = pos >= 0 ? list.slice(pos).filter(x => x.image && x.slot !== 'Shadow') : [];
+  }
   if (hasLooks()) {
     // Drop target on the canvas: the spring, or under the pod when it has none.
     const body = rig.paths.indexOf('Root/Body');
@@ -1193,6 +1525,7 @@ function draw(now = vnow()) {
   }
   drawBeams(V, base, now);
   drawBells(V, base, now, 'front', list);
+  drawSparks(V, base, now);
   drawGhosts(base, V, false);
   drawFlights(now, base);
   ctx.setTransform(...base);
@@ -1245,6 +1578,7 @@ function drawGizmo() {
   drawFxPoints();
   drawBeamEyes();
   drawBellRing();
+  drawSparkTip();
   S.gizmo = null;
   const d = selectedDrawn();
   if (!d) return;
@@ -1526,18 +1860,22 @@ function handAt(clipIndex, time) {
 const shotEnd = (to, list) => { const t = to === 'center' ? targetCentre(list) : list[Math.min(to, list.length - 1)]; return [t.x, t.y]; };
 // Plays the ability's clip; a ranged attack fires its projectiles at the targets as it would in battle.
 function playAbility(a) {
+  rollRandomSlots();
   playClipNamed(abilityClip(a) || defaultClip(a));
+  S.abilityClip = S.clip;  // this clip plays once, as the game does, then the character idles
   if (S.pathAbility !== a.uid) { S.targetCountSet = null; S.targetControlsKey = null; }
   S.pathAbility = a.uid;
-  S.shotPlan = shotFor(a);
-  const walk = meleeMove(a);
+  const idle = a.template === 'DoNothingSkill';  // only its reaction: no walk, shot or effects
+  S.shotPlan = idle ? null : shotFor(a);
+  const walk = idle ? null : meleeMove(a);
   S.move = walk ? { ...walk, uid: a.uid, phase: 'attack', off: [0, 0], elapsed: 0 } : null;
   // The skill's own effects play with the shot (start, movement, impact on the targets).
-  S.fxPlan = (a.type === 'Attack' || a.type === 'Support') && S.rig ? { clip: S.clip, uid: a.uid, asset: abilityAsset(a), done: new Set(), last: 0,
+  S.fxPlan = !idle && (a.type === 'Attack' || a.type === 'Support') && S.rig ? { clip: S.clip, uid: a.uid, asset: abilityAsset(a), done: new Set(), last: 0,
     impactOnHit: !!S.shotPlan && impactOnHit(a), impactAt: null } : null;
   if (S.fxPlan) prefetchFx(a);
   if (a.type === 'Attack' || a.type === 'Support' || a.type === 'Combo') { flashBeams(a); shakeBells(a); }
   if (!targetOnScreen()) fitView();
+  renderAbilityPlays();
 }
 /* Melee attacks walk to their target and back, as in battle: the clip's "Movement" event starts
    PlayGoToAttackPosition (a straight 0.2 s move to the first target, stopping the two OffsetFromEnemyX short of it),
@@ -1569,6 +1907,8 @@ function moveEnd(m) {
 }
 const charOffset = () => (S.move && S.move.off) || [0, 0];
 const clipIndex = name => S.rig ? S.rig.clips.findIndex(c => c.name === name) : -1;
+// SmoothMoves clips set to Loop or PingPong (Idle, Move_Loop...) loop like they do in the game.
+const clipLoops = clip => clip.wrap === 2 || clip.wrap === 4;
 function setClip(i) { if (i >= 0) { S.clip = i; S.time = 0; S.playing = true; $('clipSelect').value = i; syncPlay(); } }
 // dt: game seconds since the last frame (0 while paused)
 function updateMove(dt) {
@@ -2052,6 +2392,12 @@ function fxEvent(uid, kind, pos) {
   const timing = { launch: 'ProjectileLaunch', hit: 'ProjectileHit', bounce: 'ProjectileBounce', end: 'ProjectileEnd', slowmo: 'SlowMotion', slowmoEnd: 'SlowMotionEnd' }[kind];
   if (timing) spawnSkillFx(timing, plan, vnow(), null, pos);
 }
+// An effect's size for one play: random between its Min and Max when Random size is on (ForgeEffectExtras.Rescale).
+function randomFxScale(e) {
+  if (!e.randomScale) return 1;
+  const a = num(e.scaleMin, 0.8), b = num(e.scaleMax, 1.2);
+  return Math.max(0.01, Math.min(a, b) + Math.random() * Math.abs(b - a));
+}
 function spawnSkillFx(timing, plan, now, only, atPos) {
   const a = S.project.abilities.find(x => x.uid === plan.uid);
   const entry = { list: a ? effectsFor(a) : null };
@@ -2122,7 +2468,7 @@ function spawnSkillFx(timing, plan, now, only, atPos) {
     const useBoneRot = ['1', 'true', 'True', true].includes(raw.UseTargetBoneRotation);
     // its offset: x toward the enemy (pigs face left), y up
     const fwd = S.rig && S.rig.side === 'bird' ? 1 : -1, offset = [(e.offsetX || 0) * fwd * (e.target === 'Target' || e.target === 'TargetArea' ? -1 : 1), e.offsetY || 0];
-    for (const at of spots) S.fxPlaying.push({ name, t0, at, mirror, speed: S.speed, text, follow, attachPt: follow >= 0 ? attachPt : null, turn: e.turn || 0, turnWith: e.turnWith || 'anchor', turnBone, useBoneRot, offset });
+    for (const at of spots) S.fxPlaying.push({ name, t0, at, mirror, speed: S.speed, text, follow, attachPt: follow >= 0 ? attachPt : null, turn: (e.turn || 0) + (e.randomTurn ? (e.turnMin ?? 0) + Math.random() * ((e.turnMax ?? 360) - (e.turnMin ?? 0)) : 0), scale: randomFxScale(e), turnWith: e.turnWith || 'anchor', turnBone, useBoneRot, offset });
   }
 }
 function updateSkillFx(now) {
@@ -2186,6 +2532,7 @@ function drawSkillFx(now, base) {
     p.lastAt = at; p.lastRot = rot;
     let root = mul(W, [1, 0, 0, 1, at[0], at[1]]);
     if (rot) root = mul(root, [Math.cos(rot), Math.sin(rot), -Math.sin(rot), Math.cos(rot), 0, 0]);
+    if (p.scale && p.scale !== 1) root = mul(root, [p.scale, 0, 0, p.scale, 0, 0]);
     if (p.mirror) root = mul(root, [-1, 0, 0, 1, 0, 0]);
     drawFxTree(entry, t, root, base, null, p);
     return true;
@@ -2483,7 +2830,8 @@ function tick(real) {
       if (S.time >= clip.length) {
         // a melee attack holds its last frame: updateMove carries on with the walk back
         if (S.move && S.move.phase === 'attack' && S.move.clip === S.clip) S.time = clip.length;
-        else if (S.loop || S.move) S.time %= clip.length;  // idling at the target, or stepping back: keeps going
+        else if (S.loop || S.move || (S.clip !== S.abilityClip && clipLoops(clip))) S.time %= clip.length;  // idling at the target, stepping back, or a looping clip such as Idle
+        else if (S.clip === S.abilityClip && S.rig.restClip >= 0 && S.clip !== S.rig.restClip) { S.abilityClip = -1; setClip(S.rig.restClip); renderAbilityPlays(); }  // an ability done: back to idle
         else { S.time = clip.length; S.playing = false; syncPlay(); }
       }
     }
@@ -2709,10 +3057,42 @@ canvas.addEventListener('wheel', e => {
 
 /* ---------------------------------------------------------------- library */
 
-const CATS = [['Headgear', 'Headgear'], ['MainHand', 'Main hand'], ['OffHand', 'Off hand'], ['Feature', 'Features'], ['Projectile', 'Projectiles'], ['Effect', 'Effects']];
+const CATS = [['Headgear', 'Headgear'], ['MainHand', 'Main hand'], ['OffHand', 'Off hand'], ['Feature', 'Features'], ['ProjectileSprite', 'Projectile sprites'], ['Effect', 'Effects']];
 // Effects (effects.library_items: the game's effect and projectile art, particle and trail textures) are the same for
 // pigs and birds, and load the first time the category is opened.
 const sideOk = i => i.side === S.side || i.cat === 'Effect';
+/* ---------------------------------------------------------------- art that changes on disk */
+
+// A linked ArtSource picture (art_links.json: the corn art being iterated on), an uploaded PNG or a game atlas repacked
+// in Unity: the server's stamp changes, and the open window drops its pictures, reloads the library and gives layers
+// using art that changed size its new size (placement kept).
+async function pollArt() {
+  if (document.hidden || !S.lib || S.artPolling) return;
+  S.artPolling = true;
+  try {
+    const { stamp } = await api('/api/art_stamp');
+    if (!S.artStamp) { S.artStamp = stamp; return; }
+    if (stamp === S.artStamp) return;
+    S.artStamp = stamp;
+    S.artVersion = stamp;
+    images.clear();
+    S.sparkCfg = null; sparkCfg();
+    const fx = S.lib.filter(i => i.cat === 'Effect');  // from /api/fx_library, unchanged
+    S.lib = (await api('/api/library')).concat(fx);
+    const sizes = new Map();
+    for (const item of S.lib) for (const part of Object.values(item.parts || {})) if (part && part.key) sizes.set(part.key, part);
+    let resized = 0;
+    for (const slot of Object.values((S.project && S.project.slots) || {})) {
+      for (const l of slot.layers || []) {
+        const art = !isOverlay(l) && sizes.get(l.src);
+        if (art && (art.w !== l.w || art.h !== l.h)) { l.w = art.w; l.h = art.h; resized++; }
+      }
+    }
+    renderLibrary(); renderSlots();
+    if (!$('inspector').contains(document.activeElement)) renderInspector();
+    if (resized) touch();
+  } catch (e) { /* the server is busy or gone: next time */ } finally { S.artPolling = false; }
+}
 function ensureEffects() {
   if (S.lib.some(i => i.cat === 'Effect') || S.fxLibLoading) return true;
   S.fxLibLoading = true;
@@ -2724,8 +3104,21 @@ function ensureEffects() {
 const projectileOwner = name => (name.split('_')[1] || '');
 const projectileLabel = name => name.replace(/^Projectile_/, '');
 function filteredProjectiles() {
-  const q = S.search.trim().toLowerCase();
-  return (S.projectiles || []).filter(n => (!S.rigFilter || projectileOwner(n) === S.rigFilter) && (!q || n.toLowerCase().includes(q)));
+  const q = (S.gameSearch || '').trim().toLowerCase();
+  return (S.projectiles || []).filter(n => (!S.gameRig || projectileOwner(n) === S.gameRig) && (!q || n.toLowerCase().includes(q) || projectileLabel(n).toLowerCase().includes(q)));
+}
+// View existing → Projectiles: the projectiles attacks can fire (the game's and the ones uploaded from the Projectiles section).
+function renderUsableProjectiles() {
+  const owners = [...new Set((S.projectiles || []).map(projectileOwner))].sort();
+  if (S.gameRig && !owners.includes(S.gameRig)) S.gameRig = '';
+  $('rigFilter').replaceChildren(h('option', { value: '' }, 'All characters'), ...owners.map(r => h('option', { value: r, selected: r === S.gameRig }, r)));
+  $('searchInput').placeholder = 'Search projectiles';
+  gridItems = filteredProjectiles();
+  gridShown = 0;
+  $('grid').replaceChildren();
+  $('grid').scrollTop = 0;
+  $('libCount').textContent = `${gridItems.length} projectiles`;
+  appendGrid();
 }
 function projectileCard(name) {
   const el = h('div', { class: 'card projectile', title: `${projectileLabel(name)}. Drag it onto an attack in the Abilities tab to make that attack fire it.` },
@@ -2756,7 +3149,7 @@ function setAbilityProjectile(a, name) {
 }
 function filteredLibrary() {
   const q = S.search.trim().toLowerCase();
-  return S.lib.filter(i => sideOk(i) && i.cat === S.cat && (!S.rigFilter || i.rig === S.rigFilter || i.beams === true || i.bells === true) && (!q || i.name.toLowerCase().includes(q) || i.rig.toLowerCase().includes(q)));
+  return S.lib.filter(i => sideOk(i) && i.cat === S.cat && (!S.rigFilter || i.rig === S.rigFilter || i.beams === true || i.bells === true || i.spark === true) && (!q || i.name.toLowerCase().includes(q) || i.rig.toLowerCase().includes(q)));
 }
 let gridItems = [], gridShown = 0;
 function setSide(side) {
@@ -2775,22 +3168,8 @@ function renderLibrary() {
   $('dropZone').style.display = game ? 'none' : '';
   $('rigFilter').title = game ? 'Only combatants on this base' : 'Only sprites from this character';
   if (game) { renderCombatants(); return; }
+  if (!CATS.some(([k]) => k === S.cat)) S.cat = 'Headgear';  // usable projectiles moved to View existing
   $('catChips').replaceChildren(...CATS.map(([k, label]) => h('button', { class: S.cat === k ? 'on' : '', onclick: () => { S.cat = k; renderLibrary(); } }, label)));
-  const projectiles = S.cat === 'Projectile';
-  $('splitAll').closest('label').style.visibility = projectiles ? 'hidden' : '';
-  $('dropZone').style.display = projectiles ? 'none' : '';
-  if (projectiles) {
-    const owners = [...new Set((S.projectiles || []).map(projectileOwner))].sort();
-    if (S.rigFilter && !owners.includes(S.rigFilter)) S.rigFilter = '';
-    $('rigFilter').replaceChildren(h('option', { value: '' }, 'All characters'), ...owners.map(r => h('option', { value: r, selected: r === S.rigFilter }, r)));
-    gridItems = filteredProjectiles();
-    gridShown = 0;
-    $('grid').replaceChildren();
-    $('grid').scrollTop = 0;
-    $('libCount').textContent = `${gridItems.length} projectiles`;
-    appendGrid();
-    return;
-  }
   document.querySelectorAll('#sideTabs button').forEach(b => b.classList.toggle('on', b.dataset.side === S.side));
   if (S.cat === 'Effect' && !ensureEffects()) {
     $('grid').replaceChildren(h('p', { class: 'dim' }, 'Loading the game\'s effects… (the first time takes a little while)'));
@@ -2810,7 +3189,7 @@ function renderLibrary() {
 function appendGrid() {
   const next = gridItems.slice(gridShown, gridShown + 90);
   gridShown += next.length;
-  $('grid').append(...next.map(S.side === 'game' ? combatantCard : S.cat === 'Projectile' ? projectileCard : card));
+  $('grid').append(...next.map(S.side === 'game' ? (S.gameFilter === 'projectiles' ? projectileCard : combatantCard) : card));
 }
 function partBox(sprite) {
   // Places one part the way the rig would: centre at -pivot * size relative to the bone.
@@ -2841,7 +3220,7 @@ function card(item) {
   const count = [parts.front, parts.back, parts.arrow].filter(Boolean).length;
   const label = item.name.replace(/^(Headgear|MainHand|OffHand)_/, '');
   const hint = hasPair ? ' Double-click to ' + (split ? 'join' : 'separate') + ' its layers.' : '';
-  const el = h('div', { class: 'card' + (split ? ' split' : ''), style: split ? `grid-column:span ${count}` : null, title: item.blush ? `${item.blush} blush (the Piglette's): drop on any slot (Face, Body, a helmet...) to add it as a layer there, right where you let go.` : item.bells === true ? 'Bells: drop on a weapon (or any slot) to hang a ring with two bells off it; they swing and ring when chosen abilities are used.' : item.beams === true ? 'Eye beams: drop on a helmet (or any slot) to make its eyes shine when chosen abilities are used.' : `${label} (${item.rig}).${hint}${item.beams ? ' Its eyes shine on support abilities (eye beams layer).' : ''}` });
+  const el = h('div', { class: 'card' + (split ? ' split' : ''), style: split ? `grid-column:span ${count}` : null, title: item.blush ? `${item.blush} blush (the Piglette's): drop on any slot (Face, Body, a helmet...) to add it as a layer there, right where you let go.` : item.spark === true ? 'Fuse spark: drop on a weapon (or any slot) to put the PigBomb\'s animated lit-fuse spark on its fuse tip.' : item.bells === true ? 'Bells: drop on a weapon (or any slot) to hang a ring with two bells off it; they swing and ring when chosen abilities are used.' : item.beams === true ? 'Eye beams: drop on a helmet (or any slot) to make its eyes shine when chosen abilities are used.' : `${label} (${item.rig}).${hint}${item.beams ? ' Its eyes shine on support abilities (eye beams layer).' : ''}` });
   if (split) {
     for (const [part, name] of [['front', 'Front'], ['back', 'Back'], ['arrow', 'Arrow']]) {
       if (!parts[part]) continue;
@@ -2896,7 +3275,7 @@ window.addEventListener('pointermove', e => {
   }
   if (S.pendingDrag && !S.drag && Math.hypot(e.clientX - S.pendingDrag.x, e.clientY - S.pendingDrag.y) > 4) {
     const { item, part, joined } = S.pendingDrag;
-    S.drag = { item, part, joined, preferKind: item.cat === 'Feature' && item.beams !== true && item.bells !== true ? 'feature' : 'gear' };
+    S.drag = { item, part, joined, preferKind: item.cat === 'Feature' && item.beams !== true && item.bells !== true && item.spark !== true ? 'feature' : 'gear' };
     S.pendingDrag = null;
     const sprite = item.parts[part];
     const ghost = $('dragGhost');
@@ -2958,11 +3337,18 @@ function replaceLayerArt(slotKey, uid, item, part, joined) {
     if (addBells(slotKey, isOverlay(layer) ? null : layer)) { selectSlot(slotKey); touch(); }
     return;
   }
+  if (item.spark === true) {
+    // the Fuse spark tile on a layer: a spark just above it, on its fuse tip
+    if (!layer) return;
+    if (addSpark(slotKey, isOverlay(layer) ? null : layer)) { selectSlot(slotKey); touch(); }
+    return;
+  }
   if (isOverlay(layer)) { toast(`${layer.name} has no picture to swap; drop the art on an art layer`); return; }
   const sprite = item.parts[part];
   if (!layer || !sprite) return;
   const swap = (l, sp) => Object.assign(l, { src: sp.key, name: sp.name, item: item.name, w: sp.w, h: sp.h });
   swap(layer, sprite);
+  if (item.spark && typeof item.spark === 'object' && part === 'front') addDefaultSpark(slotKey, layer);
   if (joined && layer.pair && item.parts.back && part !== 'back') {
     for (const [k, other] of Object.entries(S.project.slots)) {
       if (k === slotKey) continue;
@@ -2977,7 +3363,8 @@ function replaceLayerArt(slotKey, uid, item, part, joined) {
 }
 function preferredSlot(item, part, key) {
   if (item.beams === true) return key === 'Headgear';
-  if (item.bells === true) return key === 'MainHand';
+  if (item.bells === true || item.spark === true) return key === 'MainHand';
+  if (item.cat === 'ProjectileSprite') return key === 'MainHand';  // a thing to throw
   if (item.cat === 'Feature') return key === item.group || key.startsWith(item.group);
   if (part === 'back') return key === item.cat + '_Back';
   if (part === 'arrow') return key === 'MainHand_Arrow';
@@ -3073,24 +3460,31 @@ function assign(item, part, slotKey, joined, at) {
     return;
   }
   if (item.bells === true) {
-    if (S.mode === 'projectile') { toast('Bells go on a combatant'); return; }
     const layer = addBells(slotKey, null);
     if (!layer) return;
     selectSlot(slotKey); touch();
     toast(`Bells in ${slotKey}: they ring on ${bellTriggers(layer)}`);
     return;
   }
+  if (item.spark === true) {
+    const layer = addSpark(slotKey, null);
+    if (!layer) return;
+    selectSlot(slotKey); touch();
+    if (!sparkFollowed(S.project.slots[slotKey], layer)) toast(`Fuse spark in ${slotKey}: put some art in the slot for it to sit on`);
+    return;
+  }
   if (item.beams === true) {
-    if (S.mode === 'projectile') { toast('Eye beams go on a combatant'); return; }
     addBeams(slotKey, null);
     selectSlot(slotKey); touch();
-    toast(`Eye beams in ${slotKey}: they shine on ${beamTriggers(activeLayer(slotKey))}`);
+    toast(`Eye beams${S.mode === 'projectile' ? '' : ' in ' + slotKey}: they shine on ${beamTriggers(activeLayer(slotKey))}`);
     return;
   }
   const layer = addLayer(slotKey, makeLayer(item.parts[part], item.name));
   if (S.rig.slotByKey[slotKey].kind === 'feature') fitToOriginal(layer, slotKey);
   // art that has the game's own beams (the basic Stoneguard helmet) brings them along, just above it
   if (item.beams && typeof item.beams === 'object' && part === 'front' && S.mode !== 'projectile') addBeams(slotKey, layer, item.beams);
+  // art with a lit fuse (the grilled corn dynamite) brings its Fuse spark along, on its fuse tip
+  if (item.spark && typeof item.spark === 'object' && part === 'front') addDefaultSpark(slotKey, layer);
   if (joined) {
     if (item.parts.back) {
       const backKey = slotKey + '_Back';
@@ -3142,6 +3536,7 @@ function renderSlots() {
       h('div', { class: 'slotThumb', style: thumbStyle }),
       h('div', {}, h('div', { class: 'slotName' }, def.key), h('div', { class: 'slotInfo' }, info)),
       h('div', { class: 'slotActions' },
+        ...slotClipButtons(def.key, layers),
         canHide ? h('button', { title: hidden ? 'Show this slot again' : 'Hide this slot on this combatant, keeping its art', onclick: ev => { ev.stopPropagation(); setSlotHidden(def.key, !hidden); } }, hidden ? 'Show' : 'Hide') : null,
         layers.length ? h('button', { title: 'Remove all art from this slot', onclick: ev => { ev.stopPropagation(); clearSlot(def.key); } }, 'Clear') : null));
   };
@@ -3155,7 +3550,8 @@ function renderSlots() {
       h('div', { class: 'slotActions' }, look ? h('button', { title: 'Take the spring off: the drone flies again', onclick: ev => { ev.stopPropagation(); setLook(''); } }, 'Clear') : null)));
   }
   $('slotList').replaceChildren(...group('Equipment', gear), ...group('Features', features));
-  $('emptyHint').textContent = Object.keys(S.project.slots).length ? '' : 'Drag art from the library onto a slot on the character, or onto a row in the Slots list. Scroll to zoom, drag empty space to pan.';
+  $('emptyHint').textContent = S.rig.unreadable ? `The Forge can't read the ${S.rig.id} base's SmoothMoves rig, so it isn't drawn. Its abilities and stats can still be edited and updated in the game.`
+    : Object.keys(S.project.slots).length ? '' : 'Drag art from the library onto a slot on the character, or onto a row in the Slots list. Scroll to zoom, drag empty space to pan.';
 }
 function clearSlot(key) {
   const slot = S.project.slots[key];
@@ -3165,6 +3561,55 @@ function clearSlot(key) {
   touch();
   renderInspector();
   renderSlots();
+}
+/* Copy / paste of a slot's contents (all its layers, add-ons included), between slots, combatants and projectile
+   components: the clipboard is kept across restarts, like the effects one. Pasting adds the layers on top of what the
+   slot has. */
+function slotClip() {
+  if (S.slotClip === undefined) { try { S.slotClip = JSON.parse(localStorage.getItem('forge.slotClip') || 'null'); } catch (e) { S.slotClip = null; } }
+  return S.slotClip;
+}
+function slotLabel(key) {
+  const c = S.mode === 'projectile' && (S.project.components || []).find(x => x.uid === key);
+  return c ? c.name : key;
+}
+function copySlot(key) {
+  const slot = S.project.slots[key];
+  if (!slot || !slot.layers.length) return;
+  S.slotClip = { from: `${S.project.name || S.project.id} · ${slotLabel(key)}`, project: S.project.id, layers: JSON.parse(JSON.stringify(slot.layers)) };
+  try { localStorage.setItem('forge.slotClip', JSON.stringify(S.slotClip)); } catch (e) { /* storage is optional */ }
+  toast(`Copied ${slotLabel(key)} (${slot.layers.length} layer${slot.layers.length === 1 ? '' : 's'})`);
+  renderSlots();
+}
+function pasteSlot(key) {
+  const clip = slotClip();
+  if (!clip || !clip.layers || !clip.layers.length) return;
+  const ids = {};
+  const layers = JSON.parse(JSON.stringify(clip.layers));
+  for (const l of layers) ids[l.uid] = l.uid = newUid();
+  for (const l of layers) {
+    delete l.pair;  // a front/back link stays with the slots it was made in
+    if (l.follow) l.follow = ids[l.follow] || null;
+    // abilities that trigger an add-on are the copied combatant's own
+    if (l.on && l.on.abilities && clip.project !== S.project.id) l.on.abilities = [];
+  }
+  const slot = S.project.slots[key] || (S.project.slots[key] = { layers: [], hidden: false });
+  // one fuse spark per slot (FuseSpark.cs keeps one): the pasted one takes over
+  const replaced = layers.some(l => l.kind === 'spark') ? slot.layers.filter(l => l.kind === 'spark') : [];
+  slot.layers = slot.layers.filter(l => !replaced.includes(l)).concat(layers);
+  slot.active = layers[layers.length - 1].uid;
+  if (S.mode === 'projectile' && typeof window.rebuildProjectile === 'function') window.rebuildProjectile();
+  touch();
+  S.selected = key;
+  renderInspector();
+  renderSlots();
+  toast(`Added ${clip.from} to ${slotLabel(key)}` + (replaced.length ? ' (its fuse spark replaces the one it had)' : ''));
+}
+function slotClipButtons(key, layers) {
+  const clip = slotClip();
+  return [
+    layers.length ? h('button', { class: 'iconBtn', title: 'Copy this slot\'s art and add-ons (paste them into any slot or projectile component)', 'aria-label': 'Copy slot', onclick: ev => { ev.stopPropagation(); copySlot(key); } }, '⧉') : null,
+    clip && clip.layers && clip.layers.length ? h('button', { title: `Add the copied ${clip.from} (${clip.layers.length} layer${clip.layers.length === 1 ? '' : 's'}) on top of this slot's art`, onclick: ev => { ev.stopPropagation(); pasteSlot(key); } }, 'Paste') : null];
 }
 function removeLayer(key, layer) {
   const slot = S.project.slots[key];
@@ -3255,6 +3700,8 @@ function renderInspector() {
   }
   box.append(h('div', { class: 'row between' }, h('h3', {}, S.selected + (slot.hidden ? ' (hidden)' : '')), h('span', { class: 'dim' }, 'Drop more art to add a layer')));
   box.append(layerList(S.selected, slot));
+  const rnd = randomRow(S.selected, slot);
+  if (rnd) box.append(rnd);
   if (slotBone(S.selected) && S.mode !== 'projectile') box.append(pivotRow(S.selected));
   if (isBeams(s)) {
     box.append(beamsPanel(S.selected, slot, s));
@@ -3265,6 +3712,11 @@ function renderInspector() {
     box.append(bellsPanel(S.selected, slot, s));
     if (bellFollowed(slot, s)) return;
     box.append(h('div', { class: 'dim' }, 'Their own placement:'));
+  }
+  if (isSpark(s)) {
+    box.append(sparkPanel(S.selected, slot, s));
+    if (sparkFollowed(slot, s)) return;
+    box.append(h('div', { class: 'dim' }, 'Its own placement:'));
   }
   box.append(h('div', { class: 'row between' }, h('span', { class: 'dim' }, s.name),
     linkedOf(s) ? h('button', { title: 'Move this layer separately from its front or back', onclick: () => { const o = linkedOf(s); delete o.pair; delete s.pair; touch(); renderInspector(); renderSlots(); } }, 'Separate front and back')
@@ -3468,7 +3920,16 @@ function clipHash(name) {
   for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   return h & 0xFFFFFF;
 }
+// Skills that do nothing (Sneer, Stumble, Weeping Cry...) only play a reaction, as DoNothingSkill does in the game.
+const DO_NOTHING_CLIPS = [['laugh', 'Action_Laugh'], ['mourn', 'Mourn'], ['tumble', 'Action_Fail'], ['attention', 'Action_Attention']];
+function reactionClip(a) {
+  if (!a || a.template !== 'DoNothingSkill') return null;
+  const p = paramsOf(a), hit = DO_NOTHING_CLIPS.find(([k]) => k in p);
+  return hit && S.rig && S.rig.clips.some(c => c.name === hit[1]) ? hit[1] : null;
+}
 function defaultClip(a) {
+  const reaction = reactionClip(a);
+  if (reaction) return reaction;
   if (a.type === 'Support') return 'Action_Support';
   const own = 'Action_Attack_' + ((S.project.weapon || {}).animationIndex || 1);
   return S.rig.clips.some(c => c.name === own) ? own : 'Action_Attack_1';
@@ -3500,12 +3961,11 @@ function animationRow(a) {
   const current = abilityClip(a);
   const usable = S.rig.clips.filter(c => c.name !== 'Base');
   const label = c => { const t = (c.tags || []).filter(x => ['Movement', 'Impact', 'Projectile'].includes(x)); return t.length ? `${c.name} (${t.join(', ')})` : c.name; };
-  const play = () => playAbility(a);
   const select = h('select', { 'aria-label': 'Animation for this ability', onchange: ev => { a.anim = ev.target.value; touch(); renderAbilities(); playAbility(a); } },
     h('option', { value: '', selected: !current }, `Usual: ${defaultClip(a)}`),
     ...usable.map(c => h('option', { value: c.name, selected: c.name === current }, label(c))));
   const missing = current ? missingEvents(a, current) : [];
-  return [h('div', { class: 'row animRow' }, h('label', {}, 'Animation', select), h('button', { class: 'iconBtn', title: 'Play it on the character', 'aria-label': 'Play this animation', onclick: play }, '▶')),
+  return [h('div', { class: 'row animRow' }, h('label', {}, 'Animation', select)),
     missing.length ? h('span', { class: 'warnNote' }, `${current} has no ${missing.join(' or ')} event, so ${missing.map(m => EVENT_NOTES[m]).join(', and ')}.`) : null];
 }
 // How an attack reaches its target, overriding its weapon: ranged/melee (skill parameter anim_ranged) and the projectile
@@ -3567,7 +4027,7 @@ function projectileRow(a) {
     onclick: () => pickProjectile(current, usual, name => { a.projectile = name; touch(); renderAbilities(); playAbility(a); }) },
     current ? projectileLabel(current) : usual, h('span', { class: 'dim' }, ' ▾'));
   const shown = current || (w.isRanged && w.projectile && (S.projectiles || []).includes(w.projectile) ? w.projectile : '');
-  rows.push(h('div', { class: 'row animRow projectileDrop', title: 'Drag a projectile from the library\'s Projectiles onto this attack' },
+  rows.push(h('div', { class: 'row animRow projectileDrop', title: 'Drag a projectile from View existing → Projectiles onto this attack' },
     shown ? h('img', { src: `/projectileicon/${encodeURIComponent(shown)}`, alt: '' }) : null,
     h('label', {}, 'Projectile', select)));
   const clip = abilityClip(a) || defaultClip(a);
@@ -3919,6 +4379,18 @@ function effectsSection(a) {
         h('label', {}, 'X offset', h('input', { type: 'number', step: 5, value: e.offsetX || 0, title: 'Moved this far; positive is toward the enemy', onchange: ev => edit(l => { l[i].offsetX = num(ev.target.value, 0); }) })),
         h('label', {}, 'Y offset', h('input', { type: 'number', step: 5, value: e.offsetY || 0, title: 'Moved this far up', onchange: ev => edit(l => { l[i].offsetY = num(ev.target.value, 0); }) })),
         h('label', {}, 'Turn °', h('input', { type: 'number', step: 5, value: e.turn || 0, onchange: ev => edit(l => { l[i].turn = num(ev.target.value, 0); }) })),
+        h('label', { class: 'check', title: 'Each time it plays, a random extra turn between From and To (°) on top of Turn °' },
+          h('input', { type: 'checkbox', checked: !!e.randomTurn, onchange: ev => edit(l => { if (ev.target.checked) l[i].randomTurn = true; else delete l[i].randomTurn; }) }), ' Random turn'),
+        ...(e.randomTurn ? [
+          h('label', {}, 'From °', h('input', { type: 'number', step: 5, value: e.turnMin ?? 0, onchange: ev => edit(l => { l[i].turnMin = num(ev.target.value, 0); }) })),
+          h('label', {}, 'To °', h('input', { type: 'number', step: 5, value: e.turnMax ?? 360, onchange: ev => edit(l => { l[i].turnMax = num(ev.target.value, 360); }) }))] : []),
+        h('label', { class: 'check', title: 'Each time it plays, a random size between Min and Max (× its usual size)' },
+          h('input', { type: 'checkbox', checked: !!e.randomScale, onchange: ev => edit(l => {
+            if (ev.target.checked) { l[i].randomScale = true; l[i].scaleMin ??= 0.8; l[i].scaleMax ??= 1.2; } else { delete l[i].randomScale; }
+          }) }), ' Random size'),
+        ...(e.randomScale ? [
+          h('label', {}, 'Min ×', h('input', { type: 'number', step: 0.05, min: 0.05, value: e.scaleMin ?? 0.8, onchange: ev => edit(l => { l[i].scaleMin = Math.max(0.05, num(ev.target.value, 0.8)); }) })),
+          h('label', {}, 'Max ×', h('input', { type: 'number', step: 0.05, min: 0.05, value: e.scaleMax ?? 1.2, onchange: ev => edit(l => { l[i].scaleMax = Math.max(0.05, num(ev.target.value, 1.2)); }) }))] : []),
         h('label', {}, 'Turns with', sel(turnOptions(), e.turnWith === 'bone' ? 'bone:' + (e.bone || '') : (e.turnWith || 'anchor'), 'What it turns with',
           v => edit(l => { if (v.startsWith('bone:')) { l[i].turnWith = 'bone'; l[i].bone = v.slice(5); } else { l[i].turnWith = v; delete l[i].bone; } })))]),
       h('button', { class: 'iconBtn', title: 'Copy this effect (paste it into any ability)', 'aria-label': 'Copy effect', onclick: () => setFxClip([e]) }, '⧉'),
@@ -3938,7 +4410,6 @@ function effectsSection(a) {
       h('div', { class: 'row' },
         h('button', { onclick: () => pickEffect('', name => edit(l => l.push(fxFromPick(name, { timing: 'Impact', delay: 0, target: 'Target',
           anchor: 'Center', prefab: '', doNotMirror: false, onHit: false, onHitPrefix: '', raw: {} })))) }, '+ Add effect'),
-        h('button', { onclick: () => playAbility(a), title: 'Play the ability with these effects' }, '▶ Preview'),
         list && list.length ? h('button', { onclick: () => setFxClip(list), title: 'Copy all of these effects' }, '⧉ Copy all') : null,
         fxClip() && fxClip().length ? h('button', { onclick: () => edit(l => l.push(...JSON.parse(JSON.stringify(fxClip())))),
           title: 'Add the copied effects: ' + fxClip().map(fxRowLabel).join(', ') }, `Paste ${fxClip().length === 1 ? fxRowLabel(fxClip()[0]) : fxClip().length + ' effects'}`) : null,
@@ -4061,7 +4532,17 @@ function statusOf(a) {
   if (a.source) return a.nameId ? ['', 'Own copy of a game ability'] : ['', 'From the game: ' + a.source];
   return ['pending', 'Not written yet. Battle uses a stand-in until Claude writes it.'];
 }
+// The top bar's play buttons: one per ability that animates (passives don't).
+function renderAbilityPlays() {
+  const box = $('abilityPlays');
+  if (!box) return;
+  const list = S.mode === 'projectile' || !S.project ? [] : (S.project.abilities || []).filter(a => a.type !== 'Passive');
+  box.replaceChildren(...list.map(a => h('button', { class: 'abilityPlay' + (S.pathAbility === a.uid && S.clip === S.abilityClip ? ' on' : ''), style: `--strip:#${a.color || '888'}`,
+    title: `Play ${a.name || 'this ability'} on the character`, onclick: () => playAbility(a) }, h('span', { class: 'playTri', 'aria-hidden': 'true' }, '▶'), a.name || 'Unnamed')));
+  box.hidden = !list.length;
+}
 function renderAbilities() {
+  renderAbilityPlays();
   refreshBeamsPanel();
   const list = S.project.abilities;
   syncGenerateAll();
@@ -4387,13 +4868,17 @@ async function loadRig(id) {
   }
   S.rig = rig;
   $('clipSelect').replaceChildren(...rig.clips.map((c, i) => h('option', { value: i }, c.name)));
-  S.clip = rig.restClip; S.time = 0;
+  S.clip = rig.restClip; S.time = 0; S.abilityClip = -1;
   $('clipSelect').value = S.clip;
   if (S.project.variant && !Object.keys(rig.variants[S.project.variant] || {}).length && !(rig.looks || {})[S.project.variant]) S.project.variant = '';
   const dropped = Object.keys(S.project.slots).filter(k => !rig.slotByKey[k]);
   dropped.forEach(k => delete S.project.slots[k]);
   if (dropped.length) toast(`${id} has no ${dropped.join(', ')} slot, so that art was removed`);
   if (!rig.slotByKey[S.selected]) S.selected = null;
+  // a base the Forge can't read (gamedata.unreadable_rig): nothing to draw or dress, so no Slots tab
+  const slotsTab = document.querySelector('#sideNav button[data-tab=slots]');
+  slotsTab.hidden = !!rig.unreadable && S.mode !== 'projectile';
+  if (slotsTab.hidden && !$('tab-slots').hidden) setTab('abilities');
   renderBase();
   fitView();
   renderSlots();
@@ -4411,6 +4896,7 @@ async function openProject(project) {
   syncExistingMode();
   if (S.side !== 'game') S.side = (S.rigs.find(r => r.id === project.rig) || {}).side || 'pig';
   await loadRig(project.rig);
+  syncExistingMode();  // again with its rig (an unreadable base can't be duplicated)
   if (!project.statsEdited && !project.id) project.stats = await api('/api/stats/' + encodeURIComponent(project.rig));
   resetHistory();
   renderLibrary(); renderProjectList(); renderAbilities(); renderTooltip(); renderStats();
@@ -4491,7 +4977,7 @@ $('variantBtn').addEventListener('click', () => { if (isExisting()) openAddVaria
 
 // A new variant: <parent>_<suffix>, a copy of the parent's row as the game has it, ticked for its edits. Its health,
 // attack and scale are the parent's times the ratios; picking a suffix fills in what the game's variants of that kind
-// usually have (bird3: 0.83x health, boss: 2.17x, ...).
+// usually have (boss: 2.17x, ...). No birdN suffixes: the game builds _birdX variants from BirdXBalancingData.json.
 async function openAddVariant(parentId) {
   if (!S.existing) await loadExisting();
   if (!S.variantPresets) { try { S.variantPresets = await api('/api/variant_presets'); } catch (e) { S.variantPresets = []; } }
@@ -4504,7 +4990,8 @@ async function openAddVariant(parentId) {
   const presetFor = sfx => presets.find(p => p.suffix === sfx);
   let n = 2;
   while (!free('v' + n)) n++;
-  const first = (presets.find(p => free(p.suffix) && /^bird\d+$/.test(p.suffix)) || { suffix: 'v' + n }).suffix;
+  const first = 'v' + n;
+  const birdX = sfx => /^bird\d+(_.+)?$/.test(sfx);
   let manual = false;
   const modal = $('modal');
   modal.className = '';
@@ -4530,13 +5017,13 @@ async function openAddVariant(parentId) {
     if (suffixChanged && !manual) fill(p);
     const tpl = p && p.template ? p : null;
     typical.textContent = tpl ? `Template: ${tpl.note}.` : p ? `Typical in the game for ${p.suffix} variants (median of ${p.count}): ${p.hp}× health, ${p.attack}× attack, ${p.scale}× scale.`
-      : /^bird\d+$/.test(input.value) ? `No ${input.value} variants in the game yet: set the ratios yourself (bird1 ${(presetFor('bird1') || {}).hp ?? '?'}×, bird3 ${(presetFor('bird3') || {}).hp ?? '?'}× health).` : '';
+      : birdX(input.value) ? `Every pig has its ${input.value.split('_')[0]} variant already: the game builds it from BirdXBalancingData.json. Add a special-case row there for different abilities or stats.` : '';
     const add = k => (tpl && k === 'hp' && tpl.hpAdd) || 0;
     const show = (k, v, digits) => { result[k].textContent = `${v ?? '?'} → ${v == null ? '?' : digits ? Math.round(v * num(ratio[k].value, 1) * 1000) / 1000 : Math.max(1, Math.round(v * num(ratio[k].value, 1)) + add(k))}`; };
     show('hp', base.hp); show('attack', base.attack); show('scale', base.scale, true);
     preview.textContent = `${parentId}_${input.value}` + (tpl && tpl.namePrefix ? ` "${tpl.namePrefix}${S.project.name || parentId}"` : '');
     const badRatio = Object.values(ratio).some(el => !(num(el.value, 0) > 0));
-    const bad = !/^[a-z0-9][a-z0-9_]*$/.test(input.value) ? 'Use lowercase letters, digits and underscores' : !free(input.value) ? 'That one exists already' : badRatio ? 'Ratios must be above 0' : '';
+    const bad = !/^[a-z0-9][a-z0-9_]*$/.test(input.value) ? 'Use lowercase letters, digits and underscores' : birdX(input.value) ? 'birdN variants come from BirdXBalancingData' : !free(input.value) ? 'That one exists already' : badRatio ? 'Ratios must be above 0' : '';
     problem.textContent = bad;
     go.disabled = !!bad;
   }
@@ -4687,8 +5174,9 @@ $('existingBtn').addEventListener('click', () => setSide(S.side === 'game' ? S.s
 
 // The Combatants tab of the library: the game's pigs as tiles, variants folded under their parent.
 function renderCombatants() {
-  $('catChips').replaceChildren(...[['all', 'All'], ['updated', 'Updated by the Forge']].map(([k, label]) =>
+  $('catChips').replaceChildren(...[['all', 'All'], ['updated', 'Updated by the Forge'], ['projectiles', 'Projectiles']].map(([k, label]) =>
     h('button', { class: (S.gameFilter || 'all') === k ? 'on' : '', onclick: () => { S.gameFilter = k; renderLibrary(); } }, label)));
+  if (S.gameFilter === 'projectiles') { renderUsableProjectiles(); return; }
   if (!S.existing) {
     $('grid').replaceChildren(h('p', { class: 'dim' }, 'Loading…'));
     loadExisting().then(() => { if (S.side === 'game') renderLibrary(); }).catch(e => toast(e.message));
@@ -4710,7 +5198,7 @@ function renderCombatants() {
     if (!hit(r) && !kidHits.length) continue;
     shown++;
     items.push({ x: r, root: r, kids, variant: false });
-    // Its variants, each folding its own (a subvariant: the dynamite rogue's bird3 under the dynamite rogue)
+    // Its variants, each folding its own (a subvariant: a variant of a variant)
     const addKids = p => S.existing.pigs.filter(x => x.parent === p).sort((a, b) => a.id.localeCompare(b.id)).forEach(k => {
       items.push({ x: k, root: r, kids: existingDescendants(k.id), variant: true });
       if (open.has(k.id)) addKids(k.id);
@@ -4732,23 +5220,24 @@ function refreshCombatants(keep = $('grid').scrollTop) {
   while (gridShown < gridItems.length && grid.scrollHeight < keep + grid.clientHeight + 200) appendGrid();
   grid.scrollTop = keep;
 }
-// Variants mostly share their parent's name: the tile shows what sets it apart, such as bird3 or boss.
+// Variants mostly share their parent's name: the tile shows what sets it apart, such as boss.
 function variantLabel(x, root) {
   const suffix = x.id.startsWith(root.id + '_') ? x.id.slice(root.id.length + 1) : x.id;
   return x.name === root.name ? suffix : `${x.name} · ${suffix}`;
 }
 function combatantCard({ x, root, kids, variant }) {
-  const why = x.supported ? '' : `The Forge can't draw the ${x.rig} base yet, so this one can't be opened.`;
+  const why = x.supported ? '' : `The Forge can't read the ${x.rig} base, so it isn't drawn. Click to open its abilities and stats.`;
   const current = isExisting() && S.project.id === x.id;
   const open = S.existingOpen.has(x.id);
   const el = h('div', { class: 'card combatant' + (variant ? ' variant' : '') + (x.supported ? '' : ' off') + (current ? ' current' : ''),
     title: `${x.name}\n${x.id} · ${x.rig}\n${x.hp} HP · ${x.attack} ATK${x.updatedAt ? '\nUpdated ' + x.updatedAt : ''}\n${why || 'Click to view and edit it.'}`,
-    onclick: () => { if (x.supported) openExisting(x.id); } },
+    onclick: () => openExisting(x.id) },
     x.supported ? h('img', { class: 'cIcon', src: `/pigicon/${encodeURIComponent(x.id)}?v=${x.look || ''}`, alt: '', loading: 'lazy', draggable: false }) : h('div', { class: 'cNoIcon' }, x.rig),
     h('span', { class: 'cName' }, variant ? (depthBelow(x.id, root.id) > 1 ? '↳ ' : '') + variantLabel(x, S.existingById[x.parent] || root) : x.name));
   if (variant && depthBelow(x.id, root.id) > 1) el.classList.add('sub');
   if (x.updatedAt) el.append(h('span', { class: 'cEdited' }, 'Edited'));
   if (kids.length) {
+    el.classList.add('hasKids');
     const own = S.existing.pigs.filter(k => k.parent === x.id).length;
     el.append(h('button', { class: 'cKids', title: open ? 'Hide its variants' : `Show its ${own} variant${own === 1 ? '' : 's'}` + (kids.length > own ? ` (${kids.length} with theirs)` : ''),
       onclick: ev => { ev.stopPropagation(); if (open) S.existingOpen.delete(x.id); else S.existingOpen.add(x.id); refreshCombatants(); } }, open ? '−' : `+${own}`));
@@ -4781,7 +5270,7 @@ function syncExistingMode() {
   $('uploadBtn').title = ex ? 'Write the edits into this game combatant, and into its ticked variants (Stats tab)' : '';
   $('exportBtn').disabled = ex;
   $('deleteBtn').disabled = ex && !deletableVariant();
-  $('duplicateBtn').hidden = !ex;
+  $('duplicateBtn').hidden = !ex || !!(S.rig && S.rig.unreadable);  // a copy needs art the Forge can draw
   renderVariantNav();
   $('variantBtn').hidden = !ex;
   $('deleteBtn').title = !ex ? 'Delete this combatant' : deletableVariant() ? 'Take this Forge-added variant out of the game'
@@ -5089,7 +5578,7 @@ function setupResizer(id, cssVar, fromLeft) {
 }
 setupResizer('resizeLeft', '--library-width', true);
 setupResizer('resizeRight', '--side-width', false);
-$('clipSelect').addEventListener('change', e => { S.clip = +e.target.value; S.time = 0; S.playing = true; syncPlay(); });
+$('clipSelect').addEventListener('change', e => { S.clip = +e.target.value; S.abilityClip = -1; S.time = 0; S.playing = true; syncPlay(); renderAbilityPlays(); });
 $('playBtn').addEventListener('click', () => {
   const clip = S.rig.clips[S.clip];
   if (!S.playing && S.time >= clip.length) S.time = 0;
@@ -5161,6 +5650,8 @@ async function boot() {
   const pill = $('unityState');
   pill.textContent = data.unity ? 'Unity open' : 'Unity closed: upload encodes in batch mode';
   pill.classList.toggle('on', data.unity);
+  sparkCfg();  // so a Fuse spark dropped right away already finds its art's fuse tip
+  setInterval(pollArt, 2000);
   [S.lib, S.skills, S.icons, S.powerLevels, S.projectiles, S.allFx] = await Promise.all([api('/api/library'), api('/api/skills'), api('/api/icons'), api('/api/powerlevels'),
     api('/api/projectiles'), api('/api/allfx').catch(() => null)]);
   await openProject(blankProject('MinionPig'));

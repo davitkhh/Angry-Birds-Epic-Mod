@@ -98,10 +98,12 @@ def section(text, key, stops):
 
 def parse_atlas(guid):
     """{name: {name, x, y, w, h (pixel rect, top-left origin), size, pivot}} plus texture path."""
-    with _lock:
-        if guid in _atlases:
-            return _atlases[guid]
     path = asset_path(guid)
+    with _lock:
+        cached = _atlases.get(guid)
+    # an atlas repacked in Unity (new sprite rects or picture) is read again
+    if cached and cached.get('_stamp') == _atlas_stamp(path, cached.get('texture')):
+        return cached
     if not path:
         return None
     text = read_text(path)
@@ -137,9 +139,21 @@ def parse_atlas(guid):
         atlas['sprites'][name] = entry
         if entry['guid']:
             atlas['byGuid'][entry['guid']] = name
+    atlas['_stamp'] = _atlas_stamp(path, tex_path)
     with _lock:
         _atlases[guid] = atlas
     return atlas
+
+
+def _mtime(path):
+    try:
+        return os.path.getmtime(path) if path else 0
+    except OSError:
+        return 0
+
+
+def _atlas_stamp(path, texture):
+    return (_mtime(path), _mtime(texture))
 
 
 def _image(path):
@@ -171,6 +185,9 @@ def sprite_image(key):
     if source == 'bells':  # a bells layer's picture or the bells atlas (bells.py); the bells themselves are drawn live
         import bells
         return bells.sprite_image(name)
+    if source == 'spark':  # a fuse spark layer's picture or the PigBomb FX stars (sparks.py); the spark itself is drawn live
+        import sparks
+        return sparks.sprite_image(name)
     if source == 'blush':  # one cheek of the Piglette's blush (blush_image)
         return blush_image(name)
     if source == 'upload':
@@ -190,8 +207,12 @@ def sprite_image(key):
 def sprite_png(key):
     safe = re.sub(r'[^\w.-]', '_', key)
     path = os.path.join(CACHE, 'sprites', safe + '.png')
-    live = key.startswith(('upload:', 'look:', 'beams:', 'bells:', 'blush:'))  # uploads and looks (drawn from SpringDrone.cs) aren't cached
-    if live or not os.path.exists(path):
+    live = key.startswith(('upload:', 'look:', 'beams:', 'bells:', 'spark:', 'blush:'))  # uploads and looks (drawn from SpringDrone.cs) aren't cached
+    stale = False
+    if not live and os.path.exists(path):
+        atlas = parse_atlas(key.partition(':')[0]) if re.match(r'^[0-9a-f]{32}:', key) else None
+        stale = bool(atlas) and os.path.getmtime(path) < max(atlas['_stamp'])  # the game's atlas changed since
+    if live or stale or not os.path.exists(path):
         buf = io.BytesIO()
         sprite_image(key).save(buf, 'PNG')
         if live:
@@ -556,7 +577,19 @@ def rig_mtime(rig_id):
     return max(os.path.getmtime(p) for p in paths if p and os.path.exists(p))
 
 
+def unreadable_rig(rig_id):
+    """A base the Forge can't read (no SmoothMoves rig it understands: Dr. Eggman, the GungHo pigs...): one invisible
+    Root bone and an empty Idle clip, so its combatants open for their stats and abilities with nothing drawn."""
+    return {'id': rig_id, 'side': 'pig', 'unreadable': True, 'bodyCenter': [0.0, 45.0], 'offsetFromEnemyX': 100.0, 'paths': ['Root'], 'parents': [-1],
+            'bones': [{'node': 0, 'name': 'Root', 'slot': 'Root', 'bone': 0, 'sprite': 0}], 'slots': [],
+            'clips': [{'name': 'Idle', 'fps': 24.0, 'wrap': 2, 'length': 24.0, 'steps': 24, 'tracks': {'0': {'p': [0.0, 0.0], 'r': 0.0, 's': [1.0, 1.0]}},
+                       'tex': {'0': [[0, None, 0]]}, 'tags': [], 'events': []}],
+            'textures': {}, 'variants': {}, 'base': {}, 'looks': {}}
+
+
 def rig_json(rig_id):
+    if not any(r['id'] == rig_id for r in rig_list()):
+        return json.dumps(unreadable_rig(rig_id), separators=(',', ':')).encode()
     path = os.path.join(CACHE, 'rigs', '%s.%d.json' % (rig_id, CACHE_VERSION))
     if os.path.exists(path) and os.path.getmtime(path) >= rig_mtime(rig_id):
         data = open(path, 'rb').read()
@@ -840,7 +873,7 @@ def rig_icon(rig_id, variant='', slots=None, path=None):
         slot = slots.get(bone['slot'])
         if slot and slot.get('hidden'):
             continue
-        layers = [l for l in (slot or {}).get('layers', []) if not l.get('hidden') and l.get('kind') not in ('beams', 'bells')]
+        layers = [l for l in (slot or {}).get('layers', []) if not l.get('hidden') and l.get('kind') not in ('beams', 'bells', 'spark')]
         if layers:
             for seq, l in enumerate(layers):
                 rot = math.radians(l.get('rot', 0))
@@ -999,15 +1032,19 @@ def library():
                 item['weapon'] = w
         result.append(item)
     result.extend(uploaded_items())
+    result.extend(projectile_sprite_items())
     result.extend(look_items())
     import beams  # Eye beams tiles, and the game's beams presets on the art that has them (Headgear_StoneGuard)
     result.extend(beams.library_items())
     beams.decorate(result)
     import bells  # the Bells tile (bells.py)
     result.extend(bells.library_items())
+    import sparks  # the Fuse spark tile (sparks.py)
+    result.extend(sparks.library_items())
+    sparks.decorate(result)
     result.extend(blush_items())
-    # Eye beams, Bells and the blushes lead the Features
-    result.sort(key=lambda i: (i['side'], i['cat'], i.get('beams') is not True and i.get('bells') is not True and not i.get('blush'), i['name']))
+    # Eye beams, Bells, the Fuse spark and the blushes lead the Features
+    result.sort(key=lambda i: (i['side'], i['cat'], i.get('beams') is not True and i.get('bells') is not True and i.get('spark') is not True and not i.get('blush'), i['name']))
     return result
 
 
@@ -1054,6 +1091,67 @@ def blush_items():
     return out
 
 
+ART_LINKS = os.path.join(DATA, 'art_links.json')
+
+
+def art_links():
+    try:
+        with open(ART_LINKS, encoding='utf-8') as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if not k.startswith('_') and isinstance(v, str)}
+
+
+def sync_art_links():
+    """Copies each linked source (art_links.json) over its Forge library copy when they differ. Returns the copied
+    library keys (upload:<path>)."""
+    changed = []
+    for rel, source in art_links().items():
+        src = os.path.normpath(os.path.join(ROOT, source))
+        dst = os.path.normpath(os.path.join(UPLOADS, rel))
+        if not dst.startswith(UPLOADS + os.sep) or not os.path.isfile(src):
+            continue
+        try:
+            with open(src, 'rb') as f:
+                data = f.read()
+            if os.path.exists(dst):
+                with open(dst, 'rb') as f:
+                    if f.read() == data:
+                        continue
+            Image.open(io.BytesIO(data)).verify()  # a script still writing it: try again next time
+        except Exception:
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        tmp = dst + '.tmp'
+        with open(tmp, 'wb') as f:
+            f.write(data)
+        os.replace(tmp, dst)
+        if not os.path.exists(dst + '.meta'):
+            with open(dst + '.meta', 'w') as f:
+                f.write(new_meta(uuid.uuid4().hex))
+        changed.append('upload:' + rel.replace(os.sep, '/'))
+    return changed
+
+
+def art_stamp():
+    """Syncs linked art, then a stamp of every picture the library shows (Forge uploads and the game atlases read so
+    far) and the fuse spark config: it changes whenever one of them does."""
+    sync_art_links()
+    parts = []
+    for path in sorted(glob.glob(os.path.join(UPLOADS, '*', '*', '*.png'))):
+        parts.append('%s:%s' % (path, _mtime(path)))
+    with _lock:
+        atlases = list(_atlases.values())
+    for a in atlases:
+        if a.get('texture'):
+            parts.append('%s:%s' % (a['texture'], _mtime(a['texture'])))
+        parts.append('%s:%s' % (a['guid'], _mtime(asset_path(a['guid']))))
+    parts.append(str(_mtime(os.path.join(ASSETS, 'Resources', 'FuseSparkConfig.json'))))
+    import hashlib
+    return hashlib.sha1('\n'.join(parts).encode()).hexdigest()[:16]
+
+
 def uploaded_items():
     out = {}
     for path in glob.glob(os.path.join(UPLOADS, '*', '*', '*.png')):
@@ -1062,6 +1160,8 @@ def uploaded_items():
         if side_dir not in ('Birds', 'Pigs'):
             continue
         side = 'bird' if side_dir == 'Birds' else 'pig'
+        if cat == UPLOAD_PROJECTILE_DIR:
+            cat = 'ProjectileSprite'
         name = file[:-4]
         part = 'back' if name.endswith('_Back') else 'front'
         front = name[:-5] if part == 'back' else name
@@ -1075,7 +1175,45 @@ def uploaded_items():
         if 'front' not in item['parts']:
             item['parts'] = {'front': item['parts']['back']}
         result.append(item)
+        if item['cat'] == 'ProjectileSprite':
+            # projectile art is the same for pigs and birds
+            other = 'bird' if item['side'] == 'pig' else 'pig'
+            result.append(dict(item, side=other, id=item['id'].replace('/%s/' % item['side'], '/%s/' % other, 1)))
     return result
+
+
+# Projectile sprites: art for projectiles that isn't a projectile yet (no flight). Uploads go in _Forge/Pigs/Projectile.
+UPLOAD_PROJECTILE_DIR = 'Projectile'
+_projectile_sprites = {}
+
+
+def projectile_sprite_items():
+    """The pictures the game's projectiles are made of, as plain art (category ProjectileSprite), one tile per distinct
+    picture, grouped by the projectile it comes from. Cached per catalog."""
+    import projectiles
+    names = projectile_catalog()
+    key = tuple(names)
+    if key in _projectile_sprites:
+        return _projectile_sprites[key]
+    items, seen = [], set()
+    for name in names:
+        try:
+            layers = projectiles.game_layers(name)
+        except Exception:
+            continue
+        short = re.sub(r'^Projectile_', '', name)
+        for layer in layers:
+            src, w, h = layer['src'], abs(layer.get('w') or 0), abs(layer.get('h') or 0)
+            if src in seen or w <= 1 or h <= 1:
+                continue
+            seen.add(src)
+            label = short if layer.get('name') in (None, '', 'Sprite', name) else '%s · %s' % (short, layer['name'])
+            for side in ('pig', 'bird'):
+                items.append({'id': 'projsprite/%s/%s' % (side, src), 'side': side, 'rig': 'Projectile', 'name': label, 'cat': 'ProjectileSprite',
+                              'group': short.split('_')[0], 'parts': {'front': {'key': src, 'name': label, 'w': w, 'h': h, 'pivot': [0, 0]}}})
+    _projectile_sprites.clear()
+    _projectile_sprites[key] = items
+    return items
 
 
 def new_meta(guid):
@@ -1085,13 +1223,15 @@ def new_meta(guid):
 
 def add_upload(side, cat, filename, data_b64):
     """Writes an uploaded PNG plus .meta into the game's content folder. Returns the file's path under Assets."""
-    if side not in ('bird', 'pig') or cat not in ('Headgear', 'MainHand', 'OffHand', 'Feature'):
+    if side not in ('bird', 'pig') or cat not in ('Headgear', 'MainHand', 'OffHand', 'Feature', 'ProjectileSprite'):
         raise ValueError('bad side or category')
+    if cat == 'ProjectileSprite':
+        side, cat = 'pig', UPLOAD_PROJECTILE_DIR  # one shared folder: projectile art is the same for pigs and birds
     stem = re.sub(r'\.png$', '', os.path.basename(filename), flags=re.I)
     stem = re.sub(r'[^A-Za-z0-9_-]+', '_', stem).strip('_')
     if not stem:
         raise ValueError('bad file name')
-    if not stem.startswith(('Headgear', 'MainHand', 'OffHand')) and cat != 'Feature':
+    if not stem.startswith(('Headgear', 'MainHand', 'OffHand', 'Projectile')) and cat != 'Feature':
         stem = cat + '_' + stem
     raw = base64.b64decode(data_b64.split(',', 1)[-1])
     im = Image.open(io.BytesIO(raw)).convert('RGBA')

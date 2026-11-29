@@ -54,7 +54,36 @@ namespace Chimera.Library.Components.Services
 		public void ClearBalancingData()
 		{
 			this.m_dataCache.Clear();
+			this.m_resolvedCache.Clear();
 		}
+
+		// Builds balancing data that has no row of its own (ABH: BirdXVariants makes pig _birdX variants from their base
+		// pig). Called only when a lookup finds no row; the result (or null) is cached per type and NameId. Resolved rows
+		// are not added to GetBalancingDataList.
+		public Func<Type, string, object> ResolveMissing;
+
+		private object Resolve(Type type, string nameId)
+		{
+			if (this.ResolveMissing == null)
+			{
+				return null;
+			}
+			Dictionary<string, object> byName;
+			if (!this.m_resolvedCache.TryGetValue(type, out byName))
+			{
+				byName = new Dictionary<string, object>();
+				this.m_resolvedCache.Add(type, byName);
+			}
+			object resolved;
+			if (!byName.TryGetValue(nameId, out resolved))
+			{
+				resolved = this.ResolveMissing(type, nameId);
+				byName[nameId] = resolved;
+			}
+			return resolved;
+		}
+
+		private readonly Dictionary<Type, Dictionary<string, object>> m_resolvedCache = new Dictionary<Type, Dictionary<string, object>>();
 
 		public T GetBalancingData<T>(string nameId) where T : class, IBalancingData
 		{
@@ -145,6 +174,11 @@ namespace Chimera.Library.Components.Services
 							}
 							return balancingData as T;
 						}
+					}
+					var resolved = this.Resolve(typeof(T), nameId) as T;
+					if (resolved != null)
+					{
+						return resolved;
 					}
 					if (this.Log != null)
 					{

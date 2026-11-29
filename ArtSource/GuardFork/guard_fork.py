@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 SS = 8
 W, H = 231, 48
+WM = W + 8              # fork mask canvas (room for the tine points)
 ROPE = (119, 144)       # columns of the rope wrap (original pixels re-used)
 TIE_END = 141          # left of this the fork is hidden by the rope: flat metal
 STICK_CUT = 40          # wooden stick this much shorter (rope moves left with it)
@@ -36,6 +37,13 @@ HEAD_X = 140            # original pixels right of this are the old fork head
 TANG_TOP = 23.0
 TANG_BOTTOM = [(126.0, 24.6), (128.5, 25.3), (133.0, 27.0), (137.0, 28.2),
                (140.0, 31.2), (146.0, None)]
+# tine points: taper starts at TIP_START of the tine length, concave by TIP_CURVE,
+# tips pushed out by TIP_EXTEND so the points don't shorten the tines
+TIP_START = 0.76
+TIP_CURVE = 1.0
+TIP_EXTEND = 2.0
+TIP_OUTLINE_LEN = 4.0   # outline thins to nothing over this many px before the point
+TIP_OUTLINE_END = 0.9   # ...ending this far past the fill's point
 GAP_ROOTS = (184.0, 186.5, 189.5)  # where each tine gap starts in the original
 
 OUTLINE = (10, 42, 70)
@@ -100,17 +108,51 @@ def measure(alpha):
             for i, (a, b) in enumerate(r):
                 tines[4 - len(r) + i].append((x, (a + b) / 2, (b - a) / 2))
     fitted = []
-    tips = [222.5, 225.5, 228.0, 230.0]
+    tips = [222.5 + TIP_EXTEND, 225.5 + TIP_EXTEND, 228.0 + TIP_EXTEND, 230.0 + TIP_EXTEND]
     for t, tip in zip(tines, tips):
-        xs = [p[0] for p in t if p[0] < tip - 2]
-        cs = [p[1] for p in t if p[0] < tip - 2]
-        hs = [p[2] for p in t if p[0] < tip - 2]
+        xs = [p[0] for p in t if p[0] < tip - 2 - TIP_EXTEND]
+        cs = [p[1] for p in t if p[0] < tip - 2 - TIP_EXTEND]
+        hs = [p[2] for p in t if p[0] < tip - 2 - TIP_EXTEND]
         fitted.append((fit(xs, cs, 2), statistics.median(hs), tip))
     return body_top, body_bot, fitted
 
 
+X0 = 180.0                              # tines start (hidden inside the shoulder)
+
+
+def tine_half(tines, i, x):
+    """Half-width of tine i at x: slight taper, then a sharp point at its tip."""
+    c, hw, tip = tines[i]
+    t = max(0.0, (x - X0) / (tip - X0))
+    w = hw * (1.04 - 0.22 * t)
+    if t > TIP_START:                # sharpened point (was rounded)
+        k = (t - TIP_START) / (1 - TIP_START)
+        w *= max(0.0, 1 - k) ** TIP_CURVE
+    return w
+
+
+def tip_outline_clip(tines):
+    """Mask that limits the outline near each tip to a wedge that also comes to
+    a point (plain dilation leaves a 2px dark block on the end of each point)."""
+    m = Image.new('L', (WM * SS, H * SS), 255)
+    d = ImageDraw.Draw(m)
+    for i, (c, hw, tip) in enumerate(tines):
+        x_a, x_b = tip - TIP_OUTLINE_LEN, tip + 3.0
+        xs = [x_a + (x_b - x_a) * j / 60 for j in range(61)]
+        cut = [(x, c(x) - tine_half(tines, i, x) - 1.15) for x in xs] + \
+              [(x, c(x) + tine_half(tines, i, x) + 1.15) for x in xs[::-1]]
+        d.polygon([(x * SS, y * SS) for x, y in cut], fill=0)
+        end = tip + TIP_OUTLINE_END
+        xs = [x_a + (end - x_a) * j / 60 for j in range(61)]
+        def wo(x):
+            return tine_half(tines, i, x) + 1.0 * max(0.0, (end - x) / (end - x_a))
+        keep = [(x, c(x) - wo(x)) for x in xs] + [(x, c(x) + wo(x)) for x in xs[::-1]]
+        d.polygon([(x * SS, y * SS) for x, y in keep], fill=255)
+    return m
+
+
 def build_mask(body_top, body_bot, tines):
-    m = Image.new('L', (W * SS, H * SS), 0)
+    m = Image.new('L', (WM * SS, H * SS), 0)   # wider: the points pass x=231 before HEAD_SHIFT
     d = ImageDraw.Draw(m)
     s = SS
 
@@ -123,16 +165,8 @@ def build_mask(body_top, body_bot, tines):
     pts.append((tip_x - 0.4, (TANG_TOP + tip_y) / 2))
     d.polygon([(x * s, y * s) for x, y in pts], fill=255)
 
-    X0 = 180.0                          # tines start (hidden inside the shoulder)
-
     def half(i, x):
-        c, hw, tip = tines[i]
-        t = max(0.0, (x - X0) / (tip - X0))
-        w = hw * (1.04 - 0.22 * t)
-        if t > 0.86:
-            k = (t - 0.86) / 0.14
-            w *= math.sqrt(max(0.0, 1 - k * k))
-        return w
+        return tine_half(tines, i, x)
 
     # neck + shoulder, blending into the outer edges of the first/last tine
     JOIN = (184.0, 194.0)
@@ -184,9 +218,9 @@ def dilate(mask, px):
     return mask.filter(ImageFilter.MaxFilter(int(px * SS) | 1))
 
 
-def render_fork(mask):
+def render_fork(mask, tines):
     # outline straddles the traced edge so the silhouette keeps its size
-    outer = dilate(mask, 1.0)
+    outer = ImageChops.multiply(dilate(mask, 1.0), tip_outline_clip(tines))
     inner = erode(mask, 1.1)
     shadow = ImageChops.subtract(inner, shifted(inner, 0, -2.6))
     deep = ImageChops.subtract(inner, shifted(inner, 0, -1.1))
@@ -210,7 +244,7 @@ def render_fork(mask):
     paint(DEEP, ImageChops.multiply(ImageChops.multiply(deep, shadow), not_tie))
     paint(HILITE, hl)
     paint(TIE_METAL, ImageChops.multiply(mask, tie))
-    return layer.resize((W, H), Image.LANCZOS)
+    return layer.resize((WM, H), Image.LANCZOS)
 
 
 def classify(p):
@@ -230,7 +264,7 @@ def main(src, out):
     A = orig.getchannel('A').load()
     alpha = [[A[x, y] for x in range(W)] for y in range(H)]
     body_top, body_bot, tines = measure(alpha)
-    fork = render_fork(build_mask(body_top, body_bot, tines))
+    fork = render_fork(build_mask(body_top, body_bot, tines), tines)
 
     stick = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     rope = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -261,7 +295,7 @@ def main(src, out):
     short.alpha_composite(stick.crop((ROPE[0], 0, HEAD_X, H)), (ROPE[0] - STICK_CUT, 0))
     stick = short
     rope = rope.transform(rope.size, Image.AFFINE, (1, 0, STICK_CUT, 0, 1, 0))
-    fork = fork.transform(fork.size, Image.AFFINE, (1, 0, HEAD_SHIFT, 0, 1, 0))
+    fork = fork.transform((W, H), Image.AFFINE, (1, 0, HEAD_SHIFT, 0, 1, 0))
 
     res = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     res.alpha_composite(stick)

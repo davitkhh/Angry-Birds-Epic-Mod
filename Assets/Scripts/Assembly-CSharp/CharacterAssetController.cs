@@ -12,6 +12,48 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 {
 	protected ICharacter Model;
 
+	// Boss rigs made by BossRigBuilder (event bosses, Kraken tentacles) play through the BoneAnimation, whose Animation is
+	// on a child; the old Mecanim/legacy bosses through the root's Animator/Animation. A clip the rig doesn't have (Tinker
+	// has no Reaction) is skipped like the Animator did.
+	protected float PlayClip(string clipName)
+	{
+		if (HasNoBoneAnimation)
+		{
+			return base.gameObject.PlayAnimationOrAnimatorState(clipName);
+		}
+		if (FindClipName(clipName) == null)
+		{
+			return 0f;
+		}
+		PlayAnimation(clipName);
+		return GetAnimationLength(clipName);
+	}
+
+	protected float ClipLength(string clipName)
+	{
+		if (HasNoBoneAnimation)
+		{
+			return base.gameObject.GetAnimationOrAnimatorStateLength(clipName);
+		}
+		return FindClipName(clipName) != null ? GetAnimationLength(clipName) : 0f;
+	}
+
+	protected void StopClips(List<string> clipNames)
+	{
+		if (HasNoBoneAnimation)
+		{
+			base.gameObject.StopAnimationOrAnimatorState(clipNames, this);
+			return;
+		}
+		foreach (var clipName in clipNames)
+		{
+			if (FindClipName(clipName) != null)
+			{
+				StopAnimation(clipName);
+			}
+		}
+	}
+
 	public ICharacter CharacterModel
 	{
 		get { return Model; }
@@ -468,16 +510,18 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 			m_BoneAnimation.HideBone(boneName, true);
 			m_BoneItems.Remove(boneName);
 			ScytheBells.Refresh(this);
+			FuseSpark.Refresh(this);
 			return;
 		}
 		var itemAssetName = GetHeadgearPlacement(itemGameData.ItemAssetName.Replace("_Ancient", string.Empty));
-		if (!SwapBoneToTexture(boneName, triggerFrameBone.originalTextureGUID, itemAssetName + suffix))
+		var textureName = ForgePick(itemAssetName, suffix);
+		if (!SwapBoneToTexture(boneName, triggerFrameBone.originalTextureGUID, textureName))
 		{
 			m_BoneAnimation.HideBone(boneName, true);
 		}
 		else
 		{
-			m_BoneTextures[boneName] = itemAssetName + suffix;
+			m_BoneTextures[boneName] = textureName;
 		}
 		if (m_BoneTextures.ContainsKey(boneName) && itemGameData.ItemBalancing != null)
 		{
@@ -489,6 +533,8 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 		}
 		// Bells hanging off the gear (the belled Dark Cupid scythe, Forge bells layers).
 		ScytheBells.Refresh(this);
+		// Animated spark on a lit fuse (grilled corn dynamite).
+		FuseSpark.Refresh(this);
 	}
 
 	// The texture each bone was last given by its equipment or the Forge (HelmetBeams finds the helmet worn this way).
@@ -586,6 +632,41 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 	};
 
 	private int m_HeadgearPlacement = -1;
+
+	// Combatant Forge random slots: a slot with several pictures is baked as <asset><suffix>, <asset>__Pick2<suffix>,
+	// <asset>__Pick3<suffix>... Each character picks one once per asset (the front and back of an item pick alike); a
+	// half with fewer pictures than the pick keeps its first.
+	private readonly Dictionary<string, int> m_ForgePicks = new Dictionary<string, int>();
+
+	private string ForgePick(string assetName, string suffix)
+	{
+		if (m_BoneAnimation == null || !assetName.StartsWith(ForgeAssetPrefix))
+		{
+			return assetName + suffix;
+		}
+		int pick;
+		if (!m_ForgePicks.TryGetValue(assetName, out pick))
+		{
+			var count = 1;
+			while (HasTexture(assetName + "__Pick" + (count + 1) + suffix))
+			{
+				count++;
+			}
+			if (count == 1)
+			{
+				return assetName + suffix;
+			}
+			pick = UnityEngine.Random.Range(1, count + 1);
+			m_ForgePicks[assetName] = pick;
+		}
+		var picked = assetName + "__Pick" + pick + suffix;
+		return pick > 1 && HasTexture(picked) ? picked : assetName + suffix;
+	}
+
+	private bool HasTexture(string textureName)
+	{
+		return m_BoneAnimation.textureAtlases.Any(a => a != null && a.textureNames.Contains(textureName));
+	}
 
 	private string GetHeadgearPlacement(string itemAssetName)
 	{
@@ -760,7 +841,7 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 			{
 				boneKey = boneKey.Substring(0, boneKey.Length - 2);
 			}
-			var forgeName = assetName + "__" + boneKey;
+			var forgeName = ForgePick(assetName + "__" + boneKey, string.Empty);
 			var forgeAtlas = atlases.FirstOrDefault(a => a.textureNames.Contains(forgeName));
 			if (forgeAtlas == null)
 			{
@@ -782,6 +863,7 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 			m_BoneTextures[bone.boneName] = forgeName;
 		}
 		ScytheBells.Refresh(this);
+		FuseSpark.Refresh(this);
 	}
 
 	private readonly List<GameObject> m_CarriedHandItems = new List<GameObject>();

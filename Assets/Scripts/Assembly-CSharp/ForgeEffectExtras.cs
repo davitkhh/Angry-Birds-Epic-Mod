@@ -50,6 +50,14 @@ public static class ForgeEffectExtras
 		// rotation: an extra turn (degrees), and what it turns with: "anchor" (the bone it sits on, the game's way),
 		// "upright" (never turns) or "bone" (follows the named bone of the combatant)
 		public float turn;
+		// a random extra turn each time it plays, between turnMin and turnMax (degrees)
+		public bool randomTurn;
+		public float turnMin;
+		public float turnMax = 360f;
+		// a random size each time it plays, between scaleMin and scaleMax (x its usual size)
+		public bool randomScale;
+		public float scaleMin = 0.8f;
+		public float scaleMax = 1.2f;
 		// moved this far (rig units; x toward the enemy) from where it would be
 		public float offsetX;
 		public float offsetY;
@@ -95,6 +103,11 @@ public static class ForgeEffectExtras
 		{
 			return;
 		}
+		var extra = s.turn + (s.randomTurn ? UnityEngine.Random.Range(Mathf.Min(s.turnMin, s.turnMax), Mathf.Max(s.turnMin, s.turnMax)) : 0f);
+		if (s.randomScale)
+		{
+			Rescale(spawned, UnityEngine.Random.Range(Mathf.Min(s.scaleMin, s.scaleMax), Mathf.Max(s.scaleMin, s.scaleMax)));
+		}
 		if (Mathf.Abs(s.offsetX) > 0.001f || Mathf.Abs(s.offsetY) > 0.001f)
 		{
 			var unit = character != null && character.m_AssetController != null ? Mathf.Abs(character.m_AssetController.transform.lossyScale.y) : 1f;
@@ -111,12 +124,34 @@ public static class ForgeEffectExtras
 			}
 			var turn = spawned.AddComponent<ForgeTurn>();
 			turn.Target = target;
-			turn.Offset = s.turn;
+			turn.Offset = extra;
 			turn.LateUpdate();
 		}
-		else if (Mathf.Abs(s.turn) > 0.01f)
+		else if (Mathf.Abs(extra) > 0.01f)
 		{
-			spawned.transform.rotation = spawned.transform.rotation * Quaternion.Euler(0f, 0f, s.turn);
+			spawned.transform.rotation = spawned.transform.rotation * Quaternion.Euler(0f, 0f, extra);
+		}
+	}
+
+	// The whole effect k times its size: its transform, and the particles of systems that don't follow it (a system in
+	// Local scaling mode only scales with its own transform; Shape mode scales the emitter shape, not the particles).
+	public static void Rescale(GameObject spawned, float k)
+	{
+		if (spawned == null || k <= 0f || Mathf.Abs(k - 1f) < 0.001f)
+		{
+			return;
+		}
+		spawned.transform.localScale *= k;
+		foreach (var ps in spawned.GetComponentsInChildren<ParticleSystem>(true))
+		{
+			var main = ps.main;
+			var mode = main.scalingMode;
+			if (mode == ParticleSystemScalingMode.Hierarchy || (mode == ParticleSystemScalingMode.Local && ps.transform == spawned.transform))
+			{
+				continue;
+			}
+			main.startSizeMultiplier *= k;
+			main.startSpeedMultiplier *= k;
 		}
 	}
 

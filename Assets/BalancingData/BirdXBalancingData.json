@@ -1,0 +1,525 @@
+[
+  {
+    "NameId": "bird1",
+    "HealthRatio": 0.5,
+    "AttackRatio": 0.5
+  },
+  {
+    "NameId": "bird2",
+    "HealthRatio": 0.7,
+    "AttackRatio": 0.65
+  },
+  {
+    "NameId": "bird3",
+    "HealthRatio": 0.83,
+    "AttackRatio": 0.8
+  },
+  {
+    "NameId": "bird4",
+    "HealthRatio": 0.9,
+    "AttackRatio": 0.9
+  },
+  {
+    "NameId": "pig_brute_brute_bird1",
+    "AttackRatio": 0.71,
+    "LootTableDefeatBonus": {
+      "loot_pig6_defeated_gold": 1,
+      "loot_pig6_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "SizeScale": 1.0,
+    "PigStrength": 6,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_brute_brute_bird1_tut",
+    "HealthRatio": 0.46,
+    "AttackRatio": 0.43,
+    "LootTableDefeatBonus": {
+      "loot_pig6_defeated_gold": 1,
+      "loot_pig6_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "PigStrength": 6,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_brute_brute_bird2",
+    "HealthRatio": 0.592,
+    "AttackRatio": 0.43,
+    "SkillNameIds": [
+      "pig_attack_brute_brute_bird2"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_brute_brute_bird2"
+        ]
+      }
+    ],
+    "LootTableDefeatBonus": {
+      "loot_pig6_defeated_gold": 1,
+      "loot_pig6_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "PigStrength": 6
+  },
+  {
+    "NameId": "pig_brute_brute_bird3",
+    "HealthRatio": 0.797,
+    "AttackRatio": 0.71
+  },
+  {
+    "NameId": "pig_caster_pyropig_bird2",
+    "HealthRatio": 0.51,
+    "AttackRatio": 0.58,
+    "SkillNameIds": [
+      "pig_attack_caster_pyropig"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_caster_pyropig"
+        ]
+      }
+    ]
+  },
+  {
+    "NameId": "pig_caster_pyropig_bird3",
+    "HealthRatio": 0.755
+  },
+  {
+    "NameId": "pig_caster_pyropig_bird2_harder",
+    "HealthRatio": 0.53,
+    "AttackRatio": 0.58,
+    "SkillNameIds": [
+      "pig_attack_caster_pyropig"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_caster_pyropig"
+        ]
+      }
+    ]
+  },
+  {
+    "NameId": "pig_caster_pyropig_bird2_hardest",
+    "HealthRatio": 0.53,
+    "AttackRatio": 0.68,
+    "SkillCombos": [
+      {
+        "Percentage": 65.0,
+        "ComboChain": [
+          "pig_attack_caster_pyropig"
+        ]
+      },
+      {
+        "Percentage": 35.0,
+        "ComboChain": [
+          "pig_support_caster_pyropig"
+        ]
+      }
+    ]
+  },
+  {
+    "NameId": "pig_caster_pyropig_bird2_1",
+    "HealthRatio": 0.51,
+    "AttackRatio": 0.58,
+    "SkillCombos": [
+      {
+        "Percentage": 65.0,
+        "ComboChain": [
+          "pig_attack_caster_pyropig"
+        ]
+      },
+      {
+        "Percentage": 35.0,
+        "ComboChain": [
+          "pig_support_caster_pyropig"
+        ]
+      }
+    ]
+  },
+  {
+    "NameId": "pig_golden_pig_bird3",
+    "HealthRatio": 0.825
+  },
+  {
+    "NameId": "pig_knight_guard_captain_bird3",
+    "HealthRatio": 0.823,
+    "AttackRatio": 0.82
+  },
+  {
+    "NameId": "pig_knight_guard_captain_bird1",
+    "HealthRatio": 0.8,
+    "AttackRatio": 0.32,
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_support_knight_guard_captain",
+          "pig_attack_knight_guard_captain",
+          "pig_attack_knight_guard_captain",
+          "pig_attack_knight_guard_captain"
+        ]
+      }
+    ],
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_knight_guard_yellow_bird3",
+    "HealthRatio": 0.825
+  },
+  {
+    "NameId": "pig_minion_bird_catcher_bird2",
+    "AttackRatio": 0.69,
+    "PigStrength": 3,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_bird_catcher_bird3",
+    "HealthRatio": 0.85,
+    "AttackRatio": 0.85
+  },
+  {
+    "NameId": "pig_minion_bird_catcher_bird1",
+    "HealthRatio": 0.59,
+    "PigStrength": 3,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_corporal_bird2",
+    "HealthRatio": 0.756,
+    "AttackRatio": 0.76,
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_corporal",
+          "pig_attack_minion_corporal",
+          "pig_support_minion_corporal"
+        ]
+      }
+    ]
+  },
+  {
+    "NameId": "pig_minion_corporal_bird3",
+    "HealthRatio": 0.88,
+    "AttackRatio": 0.88
+  },
+  {
+    "NameId": "pig_minion_guard_bird1",
+    "HealthRatio": 0.45,
+    "AttackRatio": 0.33,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_guard_bird2",
+    "HealthRatio": 0.69,
+    "LootTableDefeatBonus": {
+      "loot_pig4_defeated_gold": 1,
+      "loot_pig4_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "PigStrength": 5
+  },
+  {
+    "NameId": "pig_minion_guard_bird3",
+    "HealthRatio": 0.85,
+    "AttackRatio": 0.56
+  },
+  {
+    "NameId": "pig_minion_guard_bird2_castle",
+    "HealthRatio": 0.517,
+    "AttackRatio": 0.44,
+    "SkillNameIds": [
+      "pig_attack_minion_guard_castle"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_guard_castle"
+        ]
+      }
+    ],
+    "LootTableDefeatBonus": {
+      "loot_pig4_defeated_gold": 1,
+      "loot_pig4_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "PigStrength": 5
+  },
+  {
+    "NameId": "pig_minion_guard_fork_bird2_castle",
+    "HealthRatio": 0.517
+  },
+  {
+    "NameId": "pig_minion_guard_fork_bird3",
+    "HealthRatio": 0.76,
+    "AttackRatio": 0.72
+  },
+  {
+    "NameId": "pig_minion_phat_loot_bird2",
+    "HealthRatio": 0.52
+  },
+  {
+    "NameId": "pig_minion_phat_loot_bird3",
+    "HealthRatio": 0.765
+  },
+  {
+    "NameId": "pig_minion_rogue_bird1",
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_01"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_01"
+        ]
+      }
+    ],
+    "PigStrength": 4,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_rogue_bird1_1hit",
+    "HealthRatio": 0.45,
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_01"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_01"
+        ]
+      }
+    ],
+    "PigStrength": 4,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_rogue_bird1_25",
+    "HealthRatio": 1.14,
+    "AttackRatio": 1.5,
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_01",
+      "pig_attack_minion_rogue_02"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 70.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_01"
+        ]
+      },
+      {
+        "Percentage": 30.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_02"
+        ]
+      }
+    ],
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_rogue_bird2",
+    "HealthRatio": 0.8,
+    "AttackRatio": 0.6,
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_01"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_01"
+        ]
+      }
+    ],
+    "PigStrength": 4,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_rogue_bird3",
+    "HealthRatio": 0.91,
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_01",
+      "pig_attack_minion_rogue_02"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_01"
+        ]
+      },
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_02"
+        ]
+      }
+    ]
+  },
+  {
+    "NameId": "pig_minion_rogue_dynamite_bird2",
+    "HealthRatio": 0.8,
+    "AttackRatio": 0.7
+  },
+  {
+    "NameId": "pig_minion_rogue_dynamite_bird3",
+    "HealthRatio": 0.9,
+    "AttackRatio": 0.85
+  },
+  {
+    "NameId": "pig_minion_rogue_leader_bird1",
+    "HealthRatio": 0.3,
+    "AttackRatio": 0.43,
+    "PigStrength": 4,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_rogue_leader_bird2",
+    "HealthRatio": 0.48,
+    "AttackRatio": 0.5,
+    "PigStrength": 4,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_rogue_leader_bird3",
+    "HealthRatio": 0.5,
+    "AttackRatio": 0.5
+  },
+  {
+    "NameId": "pig_minion_rogue_miniboss_bird2",
+    "HealthRatio": 1.0,
+    "AttackRatio": 1.0,
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_miniboss"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_miniboss"
+        ]
+      }
+    ],
+    "LootTableDefeatBonus": {
+      "loot_pig3_defeated_gold": 1,
+      "loot_pig3_defeated_exp": 1,
+      "loot_pigsmall_defeated_mastery": 1
+    }
+  },
+  {
+    "NameId": "pig_minion_rogue_miniboss_bird3",
+    "HealthRatio": 1.0,
+    "AttackRatio": 1.0
+  },
+  {
+    "NameId": "pig_minion_stickpig_bird1",
+    "HealthRatio": 0.64,
+    "AttackRatio": 0.58,
+    "SkillNameIds": [
+      "pig_attack_minion_stickpig_01"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_stickpig_01"
+        ]
+      }
+    ],
+    "PigStrength": 3,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_stickpig_bird1_1hit",
+    "HealthRatio": 0.29,
+    "AttackRatio": 0.58,
+    "SkillNameIds": [
+      "pig_attack_minion_stickpig_01"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_stickpig_01"
+        ]
+      }
+    ],
+    "PigStrength": 3,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_stickpig_bird2",
+    "HealthRatio": 0.69,
+    "AttackRatio": 0.58,
+    "SkillNameIds": [
+      "pig_attack_minion_stickpig_01"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_minion_stickpig_01"
+        ]
+      }
+    ],
+    "PigStrength": 3,
+    "IgnoreDifficulty": true
+  },
+  {
+    "NameId": "pig_minion_stickpig_bird3",
+    "HealthRatio": 0.84
+  },
+  {
+    "NameId": "pig_minion_stickpig_bird2_25",
+    "HealthRatio": 0.89,
+    "AttackRatio": 0.92
+  },
+  {
+    "NameId": "pig_moustache_big_boss_bird2",
+    "HealthRatio": 0.65,
+    "AttackRatio": 0.58
+  },
+  {
+    "NameId": "pig_moustache_big_boss_bird3",
+    "HealthRatio": 0.826
+  },
+  {
+    "NameId": "pig_moustache_big_boss_bird2_castle",
+    "HealthRatio": 0.487,
+    "AttackRatio": 0.58
+  },
+  {
+    "NameId": "pig_moustache_foreman_bird2",
+    "HealthRatio": 0.72,
+    "AttackRatio": 0.8
+  },
+  {
+    "NameId": "pig_moustache_foreman_bird3",
+    "HealthRatio": 0.86,
+    "AttackRatio": 0.92
+  },
+  {
+    "NameId": "pig_moustache_pirate_captain_boss_bird3",
+    "HealthRatio": 0.824
+  },
+  {
+    "NameId": "pig_pirate_matey_bird3",
+    "HealthRatio": 0.8
+  },
+  {
+    "NameId": "pig_minion_rogue_shield_bird3",
+    "DefaultInventoryNameId": "pig_forge_pig_minion_rogue_shield__e0_inv2"
+  }
+]

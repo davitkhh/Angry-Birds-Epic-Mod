@@ -186,12 +186,13 @@ dialog.small { width: 330px; }
 .card.combatant.variant.sub { background: #27241d; box-shadow: inset 3px 0 0 #8a6d3b; }
 .variantBox label.check.blocked { opacity: 0.55; }
 .card.combatant.current { border-color: var(--accent); }
-.card.combatant.off { opacity: .5; cursor: default; }
-.card.combatant.off:hover { border-color: transparent; }
+.card.combatant.off { opacity: .5; }
+.card.combatant.off:hover { opacity: .8; }
 .cKids { position: absolute; right: 2px; top: 2px; font-size: 10px; padding: 0 6px; border-radius: 8px; background: #000b; color: var(--accent); border-color: transparent; }
 .cTick { position: absolute; left: 3px; top: 3px; margin: 0; }
 .cDup { position: absolute; top: 2px; left: 2px; font-size: 11px; padding: 0 5px; background: #000b; border-color: transparent; opacity: 0; }
 .card.combatant.variant .cDup { left: auto; right: 2px; }
+.card.combatant.variant.hasKids .cDup { top: 21px; }  /* under its +N variants button */
 .card.combatant:hover .cDup, .cDup:focus-visible { opacity: 1; }
 .cEdited { position: absolute; left: 50%; top: 3px; transform: translateX(-50%); font-size: 9px; background: #000b; color: var(--ok); padding: 0 4px; border-radius: 3px; }
 .variantBox { grid-column: 1 / -1; background: var(--bg); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
@@ -435,3 +436,9 @@ button.usedChip:hover { border-color: var(--accent); }
 
 /* a delete button with its word next to the cross (ability effects) */
 .deleteBtn { flex: none; white-space: nowrap; padding: 2px 8px; font-size: 12px; }
+
+/* the top bar's ability play buttons */
+#abilityPlays { gap: 4px; flex-wrap: wrap; }
+.abilityPlay { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; font-size: 12px; border-left: 3px solid var(--strip); max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.abilityPlay .playTri { font-size: 9px; color: var(--strip); }
+.abilityPlay.on { border-color: var(--strip); background: #ffffff14; }

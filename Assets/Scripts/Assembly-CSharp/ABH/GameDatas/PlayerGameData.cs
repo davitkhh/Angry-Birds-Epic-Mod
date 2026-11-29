@@ -284,6 +284,7 @@ namespace ABH.GameDatas
 			}
 			GrantBlueAmmoBows();
 			GrantBombRocket();
+			GrantRedSword09();
 			if (this.Data.TutorialTracks != null && this.Data.TutorialTracks.ContainsKey("tutorial_equip_crafted_item"))
 			{
 				this.Data.TutorialTracks.Remove("tutorial_equip_crafted_item");
@@ -567,6 +568,25 @@ namespace ABH.GameDatas
 			var level = bomb.MainHandItem != null ? bomb.MainHandItem.ItemData.Level : Data.Level;
 			DIContainerLogic.InventoryService.AddItem(InventoryGameData, level, 1, "bird_weapon_black_bomb_rocket", 1, "grant_bomb_rocket", EquipmentSource.Crafting);
 			Data.EquippedSkins[BombRocketGrantKey] = "1";
+		}
+
+		// One-time grant (2026-11-25) of Red's extra-hit sword (bird_weapon_red_sword_09, ExtraHitWeapon), like the ones above.
+		private const string RedSword09GrantKey = "grant:red_sword_09";
+
+		private void GrantRedSword09()
+		{
+			if (Data.EquippedSkins == null || Data.EquippedSkins.ContainsKey(RedSword09GrantKey) || m_Birds == null)
+			{
+				return;
+			}
+			var red = m_Birds.FirstOrDefault(b => b != null && b.BalancingData != null && b.BalancingData.NameId == "bird_red");
+			if (red == null)
+			{
+				return;
+			}
+			var level = red.MainHandItem != null ? red.MainHandItem.ItemData.Level : Data.Level;
+			DIContainerLogic.InventoryService.AddItem(InventoryGameData, level, 1, "bird_weapon_red_sword_09", 1, "grant_red_sword_09", EquipmentSource.Crafting);
+			Data.EquippedSkins[RedSword09GrantKey] = "1";
 		}
 
 		// In the player's inventory or equipped on any bird

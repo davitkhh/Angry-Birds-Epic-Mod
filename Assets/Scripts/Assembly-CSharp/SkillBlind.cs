@@ -53,6 +53,47 @@ public class SkillBlind : MonoBehaviour
 	[SerializeField]
 	private List<GameObject> m_ChargeProgressDivider = new List<GameObject>();
 
+	// The name strip (PaperTargeting builds its papers from copies of a blind)
+	public UISprite Plate
+	{
+		get
+		{
+			return m_Background;
+		}
+	}
+
+	public UILabel NameLabel
+	{
+		get
+		{
+			return m_SkillName;
+		}
+	}
+
+	public GameObject SkillIconRoot
+	{
+		get
+		{
+			return m_SkillIcon != null ? m_SkillIcon.gameObject : null;
+		}
+	}
+
+	public GameObject PerkBackgroundRoot
+	{
+		get
+		{
+			return m_PerkBackgroundRoot;
+		}
+	}
+
+	public UILabel DescriptionLabel
+	{
+		get
+		{
+			return m_SkillDescription;
+		}
+	}
+
 	// The skill charge bar, cloned for the ammo regen bar in the character overlay
 	public GameObject ChargeProgressTemplate
 	{
@@ -114,7 +155,7 @@ public class SkillBlind : MonoBehaviour
 		{
 			m_ChargeProgressRoot.SetActive(false);
 		}
-		m_SkillDescription.text = skill.GetLocalizedDescription(invoker);
+		m_SkillDescription.text = ABH.GameDatas.Battle.ExtraHitWeapon.DecorateDescription(skill, skill.GetLocalizedDescription(invoker));
 		if (DIContainerInfrastructure.GetGenericIconAtlasAssetProvider().ContainsAsset(skill.Model.Balancing.IconAtlasId))
 		{
 			var gameObject = DIContainerInfrastructure.GetGenericIconAtlasAssetProvider().GetObject(skill.Model.Balancing.IconAtlasId) as GameObject;
@@ -180,15 +221,18 @@ public class SkillBlind : MonoBehaviour
 		if (m_Background)
 		{
 			AmmoUI.ShowOnSkillPlate(m_Background, m_SkillName, skill, invoker);
+			// Rage strips are a bar of the side's rage, like an ammo bar
+			RagePlateBar.ShowOnSkillPlate(m_Background, skill, invoker);
 			// Clockwork: the planned move's card carries the targeting cog.
 			ABH.GameDatas.Battle.Skills.ClockworkPlanner.ShowOnSkillCard(m_Background, skill, invoker);
 		}
 	}
 
-	// Support-typed skills that read as attacks to the player (they target an ally or bomb, but hurt birds).
+	// Support-typed skills that read as attacks to the player (they target an ally, but hurt birds).
+	// Porky's Chop Chop (ShortenChargesAndThrowBombs) stays a support: it works on his bombs.
 	private static SkillTargetTypes GetDisplayTargetType(SkillBattleDataBase skill)
 	{
-		if (skill is ShortenChargesAndThrowBombs || skill is GoadAllyIntoAttack)
+		if (skill is GoadAllyIntoAttack)
 		{
 			return SkillTargetTypes.Attack;
 		}

@@ -51,10 +51,6 @@ public class OptionsMgr : MonoBehaviour
 	[SerializeField]
 	public UIGrid m_ButtonGrid;
 
-	private bool m_SoundOn;
-
-	private bool m_MusicOn;
-
 	public bool m_Open;
 
 	private bool m_IsLoading;
@@ -86,7 +82,9 @@ public class OptionsMgr : MonoBehaviour
 		m_Background.GetComponent<UISprite>().width = 314;
 		m_ButtonGrid.Reposition();
 #endif
+		AudioVolumePopup.Install(this); // separate music / sound buttons, each opening a volume popup
 		TargetingStyle.Install(this); // battle targeting style toggle (drag / slingshot)
+		HealthBarStyle.Install(this); // battle health bar style toggle (hidden / no chunks / minimized / classic)
 		WorldMapGear.Install(this); // which gear the world map birds wear (world map only)
 	}
 
@@ -97,7 +95,7 @@ public class OptionsMgr : MonoBehaviour
 		{
 			m_OptionsPanelAnimation.Play("OptionsPanel_Enter");
 		}
-		m_SoundButtonIcon.spriteName = DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted ? m_SoundOffSprite : m_SoundOnSprite;
+		m_SoundButtonIcon.spriteName = AudioVolumePopup.SoundSpriteName(m_SoundOnSprite, m_SoundOffSprite);
 		if (!m_Open && openOptions)
 		{
 			OpenOptions();
@@ -108,10 +106,6 @@ public class OptionsMgr : MonoBehaviour
 	private void RegisterEventHandler()
 	{
 		DeRegisterEventHandler();
-		if (m_SoundButton)
-		{
-			m_SoundButton.Clicked += m_SoundButton_Clicked;
-		}
 		if (m_OptionsButton)
 		{
 			m_OptionsButton.Clicked += m_OptionsButton_Clicked;
@@ -146,46 +140,6 @@ public class OptionsMgr : MonoBehaviour
 		if (!DIContainerInfrastructure.LocationStateMgr || !DIContainerInfrastructure.LocationStateMgr.IsBirdWalking())
 		{
 			DIContainerInfrastructure.GetCoreStateMgr().m_BonusCodeManager.Enter();
-		}
-	}
-
-	private void m_SoundButton_Clicked()
-	{
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(0): " + DIContainerInfrastructure.AudioManager.IsMuted(0));
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(1): " + DIContainerInfrastructure.AudioManager.IsMuted(1));
-		DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted = !DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted;
-		DIContainerInfrastructure.GetCurrentPlayer().Data.IsSoundMuted = DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted;
-		if (DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted)
-		{
-			DIContainerInfrastructure.AudioManager.AddMuteReason(0, "Data.IsMusicMuted");
-		}
-		else
-		{
-			DIContainerInfrastructure.AudioManager.RemoveMuteReason(0, "Data.IsMusicMuted");
-		}
-		if (DIContainerInfrastructure.GetCurrentPlayer().Data.IsSoundMuted)
-		{
-			DIContainerInfrastructure.AudioManager.AddMuteReason(1, "Data.IsSoundMuted");
-		}
-		else
-		{
-			DIContainerInfrastructure.AudioManager.RemoveMuteReason(1, "Data.IsSoundMuted");
-		}
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(0) afterwards: " + DIContainerInfrastructure.AudioManager.IsMuted(0));
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(1) afterwards: " + DIContainerInfrastructure.AudioManager.IsMuted(1));
-		DIContainerInfrastructure.GetPlayerPrefsService().SetInt("audio_mute", DIContainerInfrastructure.GetCurrentPlayer().Data.IsSoundMuted ? 1 : 0);
-		DIContainerInfrastructure.GetCurrentPlayer().SavePlayerData();
-		if (DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted)
-		{
-			m_SoundButtonIcon.spriteName = m_SoundOffSprite;
-			m_SoundOn = false;
-			m_MusicOn = false;
-		}
-		else
-		{
-			m_SoundButtonIcon.spriteName = m_SoundOnSprite;
-			m_SoundOn = true;
-			m_MusicOn = true;
 		}
 	}
 
@@ -307,10 +261,6 @@ public class OptionsMgr : MonoBehaviour
 
 	private void DeRegisterEventHandler()
 	{
-		if (m_SoundButton)
-		{
-			m_SoundButton.Clicked -= m_SoundButton_Clicked;
-		}
 		if (m_OptionsButton)
 		{
 			m_OptionsButton.Clicked -= m_OptionsButton_Clicked;

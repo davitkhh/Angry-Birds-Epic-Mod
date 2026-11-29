@@ -49,10 +49,6 @@ public class BattlePausedPopup : MonoBehaviour
 	[SerializeField]
 	public UIInputTrigger m_ContinueButton;
 
-	private bool m_SoundOn;
-
-	private bool m_MusicOn;
-
 	private Vector3 m_topleftPixel;
 
 	private Vector3 m_lowerRightPixel;
@@ -81,6 +77,9 @@ public class BattlePausedPopup : MonoBehaviour
 			uIPanel.enabled = true;
 		}
 		m_isInitialized = true;
+		HealthBarStyle.InstallInPauseMenu(this); // health bar style toggle above the sound button
+		TargetingStyle.InstallInPauseMenu(this); // targeting style toggle above the health bar style one
+		AudioVolumePopup.InstallInPauseMenu(this); // music button right of the sound button; each opens a volume popup
 		DIContainerInfrastructure.GetCoreStateMgr().m_GameIsPaused = false;
 		if (DIContainerLogic.InventoryService.GetItemValue(DIContainerInfrastructure.GetCurrentPlayer().InventoryGameData, "unlock_replay") > 0 && DIContainerLogic.GetBattleService().IsReplayAllowed(m_BattleMgr.Model))
 		{
@@ -101,58 +100,11 @@ public class BattlePausedPopup : MonoBehaviour
 		DIContainerInfrastructure.AdService.AddPlacement(m_PauseAdPlacementId, x, y, width, height);
 	}
 
-	private void m_SoundButton_Clicked()
-	{
-		SwitchSound();
-	}
-
-	private void SwitchSound()
-	{
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(0): " + DIContainerInfrastructure.AudioManager.IsMuted(0));
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(1): " + DIContainerInfrastructure.AudioManager.IsMuted(1));
-		DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted = !DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted;
-		DIContainerInfrastructure.GetCurrentPlayer().Data.IsSoundMuted = DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted;
-		if (DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted)
-		{
-			DIContainerInfrastructure.AudioManager.AddMuteReason(0, "Data.IsMusicMuted");
-		}
-		else
-		{
-			DIContainerInfrastructure.AudioManager.RemoveMuteReason(0, "Data.IsMusicMuted");
-		}
-		if (DIContainerInfrastructure.GetCurrentPlayer().Data.IsSoundMuted)
-		{
-			DIContainerInfrastructure.AudioManager.AddMuteReason(1, "Data.IsSoundMuted");
-		}
-		else
-		{
-			DIContainerInfrastructure.AudioManager.RemoveMuteReason(1, "Data.IsSoundMuted");
-		}
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(0) afterwards: " + DIContainerInfrastructure.AudioManager.IsMuted(0));
-		DebugLog.Log("DIContainerInfrastructure.AudioManager.IsMuted(1) afterwards: " + DIContainerInfrastructure.AudioManager.IsMuted(1));
-		DIContainerInfrastructure.GetPlayerPrefsService().SetInt("audio_mute", DIContainerInfrastructure.GetCurrentPlayer().Data.IsSoundMuted ? 1 : 0);
-		DIContainerInfrastructure.GetCurrentPlayer().SavePlayerData();
-		if (DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted)
-		{
-			m_SoundButtonIcon.spriteName = m_SoundOffSprite;
-			m_SoundOn = false;
-			m_MusicOn = false;
-		}
-		else
-		{
-			m_SoundButtonIcon.spriteName = m_SoundOnSprite;
-			m_SoundOn = true;
-			m_MusicOn = true;
-			DIContainerInfrastructure.AudioManager.PlaySound("UI_Gen_Button_Released");
-		}
-	}
-
 	private void RegisterEventHandler()
 	{
 		DeRegisterEventHandler();
 		if (m_SoundButton)
 		{
-			m_SoundButton.Clicked += m_SoundButton_Clicked;
 			m_SoundButton.Pressed += PlayPressedSound;
 		}
 		if (m_WorldMapButton)
@@ -178,7 +130,6 @@ public class BattlePausedPopup : MonoBehaviour
 	{
 		if (m_SoundButton)
 		{
-			m_SoundButton.Clicked -= m_SoundButton_Clicked;
 			m_SoundButton.Pressed -= PlayPressedSound;
 		}
 		if (m_WorldMapButton)
@@ -368,7 +319,7 @@ public class BattlePausedPopup : MonoBehaviour
 		DIContainerInfrastructure.GetCoreStateMgr().m_GameIsPaused = true;
 		m_Entering = true;
 		DIContainerInfrastructure.TimeScaleMgr.AddTimeScale("battle_pause", 0f);
-		m_SoundButtonIcon.spriteName = DIContainerInfrastructure.GetCurrentPlayer().Data.IsMusicMuted ? m_SoundOffSprite : m_SoundOnSprite;
+		m_SoundButtonIcon.spriteName = AudioVolumePopup.SoundSpriteName(m_SoundOnSprite, m_SoundOffSprite);
 		GetComponent<Animation>().Play("Popup_BattlePaused_Enter");
 		while (GetComponent<Animation>().IsPlaying("Popup_BattlePaused_Enter"))
 		{

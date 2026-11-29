@@ -228,17 +228,17 @@
    "uid": "rjjhwc8z",
    "type": "Support",
    "name": "Repeat After Me",
-   "desc": "Pyropig does a random move for [ff0000]{value_1}%[-] effectiveness. Up to [ff0000]{value_2}[-] Apprentice pigs on his side do the same for [ff0000]{value_1}%[-] effectiveness (if Pyropig did a support the Apprentices do a support, and the same with attacks and combos).",
+   "desc": "Casts a random spell for [ff0000]{value_1}%[-] effectiveness. Up to [ff0000]{value_2}[-] Apprentices try to do the same for [ff0000]{value_1}%[-] effectiveness.",
    "color": "8CCB50",
    "atlas": "Skills_Pigs_01",
    "icon": "Blessing",
    "design": "Pyropig does a random move for 60% effectiveness. Up to 2 Apprentice pigs on his side doe the same for 60% effectiveness (if pyro did a support the apprentices do a support, and same with attacks,s combos, and any other type of move if applicable [passives aren't applicable])",
-   "nameId": "pig_support_forge_pig_caster_pyropig_teacher__e0_repeat_after_me",
+   "nameId": "forge_support_pyropig_teacher_repeat_after_me",
    "written": true,
    "template": "RepeatAfterMe",
    "params": {
-    "effectiveness_in_percent": 60.0,
-    "apprentice_count": 2.0
+    "effectiveness_in_percent": 60,
+    "apprentice_count": 2
    },
    "duration": 0,
    "values": {
@@ -248,7 +248,8 @@
     "{value_2}": {
      "expr": "(p(\"apprentice_count\"))"
     }
-   }
+   },
+   "origin": "forge_support_pyropig_teacher_repeat_after_me"
   }
  ],
  "weapon": {
@@ -275,21 +276,26 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_caster_pyropig_teacher",
-  "fingerprint": "955b42b025cac03ea3661727d75e98ac1053ca0f",
+  "fingerprint": "55c839351e3b0c2198ee6e6b0821cbafae097ea9",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 60,
+    "Percentage": 33.4,
     "ComboChain": [
      "pig_attack_caster_pyropig"
     ]
    },
    {
-    "Percentage": 40,
+    "Percentage": 33.33,
     "ComboChain": [
-     "pig_support_caster_pyropig",
-     "pig_attack_caster_pyropig"
+     "pig_support_caster_pyropig"
+    ]
+   },
+   {
+    "Percentage": 33.33,
+    "ComboChain": [
+     "forge_support_pyropig_teacher_repeat_after_me"
     ]
    }
   ],
@@ -361,16 +367,35 @@
         -0.3642857,
         -0.0553228
        ],
-       "tx": 0,
-       "ty": 0,
+       "tx": 2.4804802950737894,
+       "ty": -0.7643005890664938,
        "rot": 0,
        "sx": 1,
        "sy": 1,
        "shear": 0
+      },
+      {
+       "uid": "h3c3llgu",
+       "src": "67a1a7ccdaaccc04fb712602534fd40d:Headgear_Apprentice",
+       "name": "Headgear_Apprentice",
+       "item": "Headgear_Apprentice",
+       "w": 96,
+       "h": 128,
+       "pivot": [
+        -0.4,
+        -0.64
+       ],
+       "tx": 102.21000203405171,
+       "ty": -75.05346311953242,
+       "rot": -87.61466531094497,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "hidden": false
       }
      ],
      "hidden": false,
-     "active": "g1f9cdfc"
+     "active": "h3c3llgu"
     },
     "OffHand": {
      "layers": [
@@ -518,6 +543,33 @@
      "template": "IncreaseDamageWithEffectsSkill",
      "duration": 2,
      "design": ""
+    },
+    {
+     "uid": "rjjhwc8z",
+     "type": "Support",
+     "name": "Repeat After Me",
+     "desc": "Casts a random spell for [ff0000]{value_1}%[-] effectiveness. Up to [ff0000]{value_2}[-] Apprentices try to do the same for [ff0000]{value_1}%[-] effectiveness.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "design": "Pyropig does a random move for 60% effectiveness. Up to 2 Apprentice pigs on his side doe the same for 60% effectiveness (if pyro did a support the apprentices do a support, and same with attacks,s combos, and any other type of move if applicable [passives aren't applicable])",
+     "nameId": "forge_support_pyropig_teacher_repeat_after_me",
+     "written": true,
+     "template": "RepeatAfterMe",
+     "params": {
+      "effectiveness_in_percent": 60,
+      "apprentice_count": 2
+     },
+     "duration": 0,
+     "values": {
+      "{value_1}": {
+       "expr": "(p(\"effectiveness_in_percent\"))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"apprentice_count\"))"
+      }
+     },
+     "origin": "forge_support_pyropig_teacher_repeat_after_me"
     }
    ]
   }
@@ -552,5 +604,16 @@
    }
   ],
   "active": "wourh3fh"
- }
+ },
+ "guids": {
+  "src:Forge_pig_caster_pyropig_teacher__e0_MainHand": "40a4fe135fce40b89b3228f6938ee6e0",
+  "tex:HR": "935734f6bc5d4d63a8abbfab70051541",
+  "tex:LR": "6b74ba5443404b96a886d45f783f84bc",
+  "mat:HR": "5c222d15449549e6ade4da1d98e64950",
+  "mat:LR": "486749f239a34ad18327c15b503c3a16",
+  "atlas:HR": "87d46316a52449fa87dc641cf82ea784",
+  "atlas:LR": "353d35b8d8154db7bd39c9a545f07d2f"
+ },
+ "publishedAt": "2026-11-25 21:55",
+ "publishedRig": "PigMage"
 }

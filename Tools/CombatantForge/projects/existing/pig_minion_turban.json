@@ -83,7 +83,7 @@
  "abilities": [
   {
    "uid": "a0_18a16",
-   "origin": "pig_attack_forge_pig_minion_turban__e0_blinding_strike",
+   "origin": "forge_attack_turban_blinding_strike",
    "type": "Attack",
    "source": "pig_attack_minion_turban",
    "name": "Blinding Strike",
@@ -121,7 +121,7 @@
    "duration": 2,
    "design": "",
    "anim": "Action_Attack_2",
-   "nameId": "pig_attack_forge_pig_minion_turban__e0_blinding_strike"
+   "nameId": "forge_attack_turban_blinding_strike"
   },
   {
    "uid": "4h14qp5f",
@@ -149,9 +149,9 @@
    "template": "TumbleAndApplyDamageDebuff",
    "duration": 2,
    "design": "The pigs stumbles and lowers target attack power by 33%.",
-   "nameId": "pig_attack_forge_pig_minion_turban__e0_kick_sand",
+   "nameId": "forge_attack_turban_kick_sand",
    "written": true,
-   "origin": "pig_attack_forge_pig_minion_turban__e0_kick_sand",
+   "origin": "forge_attack_turban_kick_sand",
    "effects": [
     {
      "timing": "Start",
@@ -227,20 +227,20 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_turban",
-  "fingerprint": "501c40fea576a13ef5097741821d2463b511ff7d",
+  "fingerprint": "8e1d412189372e84df3ff2951be068d861e17a4a",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 70,
     "ComboChain": [
-     "pig_attack_forge_pig_minion_turban__e0_blinding_strike"
+     "forge_attack_turban_blinding_strike"
     ]
    },
    {
     "Percentage": 30,
     "ComboChain": [
-     "pig_attack_forge_pig_minion_turban__e0_kick_sand"
+     "forge_attack_turban_kick_sand"
     ]
    }
   ],
@@ -348,7 +348,7 @@
    "abilities": [
     {
      "uid": "a0_18a16",
-     "origin": "pig_attack_forge_pig_minion_turban__e0_blinding_strike",
+     "origin": "forge_attack_turban_blinding_strike",
      "type": "Attack",
      "source": "pig_attack_minion_turban",
      "name": "Blinding Strike",
@@ -385,7 +385,7 @@
      "duration": 2,
      "design": "",
      "anim": "Action_Attack_2",
-     "nameId": "pig_attack_forge_pig_minion_turban__e0_blinding_strike"
+     "nameId": "forge_attack_turban_blinding_strike"
     },
     {
      "uid": "4h14qp5f",
@@ -413,9 +413,9 @@
      "template": "TumbleAndApplyDamageDebuff",
      "duration": 2,
      "design": "The pigs stumbles and lowers target attack power by 33%.",
-     "nameId": "pig_attack_forge_pig_minion_turban__e0_kick_sand",
+     "nameId": "forge_attack_turban_kick_sand",
      "written": true,
-     "origin": "pig_attack_forge_pig_minion_turban__e0_kick_sand"
+     "origin": "forge_attack_turban_kick_sand"
     }
    ]
   }

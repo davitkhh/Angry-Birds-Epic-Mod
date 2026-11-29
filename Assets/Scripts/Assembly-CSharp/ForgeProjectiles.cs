@@ -33,6 +33,17 @@ public static class ForgeProjectiles
 		public float range;
 	}
 
+	// One picture a random component can show (the Forge's random slot): each piece picks one.
+	[Serializable]
+	public class Pick
+	{
+		public string image;
+
+		public float pivotX = 0.5f;
+
+		public float pivotY = 0.5f;
+	}
+
 	[Serializable]
 	public class Comp
 	{
@@ -95,10 +106,25 @@ public static class ForgeProjectiles
 		public string slowScope = "game";
 		public bool trailAlign;
 		public bool randomTurn;
+		// the random turn's range (degrees)
+		public float turnMin;
+		public float turnMax = 360f;
 		public string style = "pieces";
 		public string textureMode = "stretch";
 		public AlphaKey[] alphaKeys;
 		public Vary[] vary;
+		// a random component's pictures: each piece shows one (none: every piece shows image)
+		public Pick[] picks;
+		// add-ons on each piece (ForgeProjectileAddons): a lit-fuse spark, eye beams
+		public SparkAddon[] sparks;
+		public BeamsAddon[] beams;
+		// bells hanging off each piece (ScytheBells in free mode; ring points in component pixels)
+		public ScytheBells.WeaponEntry[] bells;
+
+		public bool HasAddons
+		{
+			get { return (sparks != null && sparks.Length > 0) || (beams != null && beams.Length > 0) || (bells != null && bells.Length > 0); }
+		}
 
 		[NonSerialized]
 		public Dictionary<string, float> m_Vary;
@@ -107,7 +133,55 @@ public static class ForgeProjectiles
 		public Sprite m_Sprite;
 
 		[NonSerialized]
+		public Sprite[] m_Picks;
+
+		[NonSerialized]
 		public Material m_RibbonMaterial;
+	}
+
+	// The PigBomb's lit-fuse spark on a component: its tip (component pixels, y up) and size (sprite units per pixel of
+	// the spark art); cover = the component's layers above it (pivot 0-1 at the component's origin).
+	[Serializable]
+	public class SparkAddon
+	{
+		public float x;
+		public float y;
+		public float scale = 0.42f;
+		public string cover;
+		public float coverPivotX = 0.5f;
+		public float coverPivotY = 0.5f;
+
+		[NonSerialized]
+		public Sprite m_Cover;
+	}
+
+	// Eye beams on a component: eyes as x,y pairs and the direction, in component pixels (y up); on = "always", "spawn",
+	// "hit", "bounce".
+	[Serializable]
+	public class BeamsAddon
+	{
+		public float[] eyes;
+		public float dirX = 1f;
+		public float dirY;
+		public string color = "FFD940";
+		public float length = 430f;
+		public float spread = 36f;
+		public float duration = 0.75f;
+		public float delay = 0.1f;
+		public float intensity = 1f;
+		public string[] on;
+		public string cover;
+		public float coverPivotX = 0.5f;
+		public float coverPivotY = 0.5f;
+
+		[NonSerialized]
+		public Sprite m_Cover;
+	}
+
+	private static Sprite CoverSprite(string path, float pivotX, float pivotY)
+	{
+		var tex = string.IsNullOrEmpty(path) ? null : Resources.Load<Texture2D>(path);
+		return tex != null ? Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(pivotX, pivotY), 1f) : null;
 	}
 
 	[Serializable]
@@ -153,6 +227,33 @@ public static class ForgeProjectiles
 						{
 							// one texture pixel is one unit of the shooter's rig, as the game's projectile meshes are
 							c.m_Sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(c.pivotX, c.pivotY), 1f);
+						}
+					}
+					if (c.picks != null && c.picks.Length > 0)
+					{
+						var picked = new List<Sprite>();
+						foreach (var pick in c.picks)
+						{
+							var tex = string.IsNullOrEmpty(pick.image) ? null : Resources.Load<Texture2D>(pick.image);
+							if (tex != null)
+							{
+								picked.Add(Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(pick.pivotX, pick.pivotY), 1f));
+							}
+						}
+						c.m_Picks = picked.Count > 0 ? picked.ToArray() : null;
+					}
+					if (c.sparks != null)
+					{
+						foreach (var a in c.sparks)
+						{
+							a.m_Cover = CoverSprite(a.cover, a.coverPivotX, a.coverPivotY);
+						}
+					}
+					if (c.beams != null)
+					{
+						foreach (var a in c.beams)
+						{
+							a.m_Cover = CoverSprite(a.cover, a.coverPivotX, a.coverPivotY);
 						}
 					}
 					if (!string.IsNullOrEmpty(c.ribbonImage))
@@ -406,6 +507,25 @@ public class ForgeProjectileRunner : MonoBehaviour
 	private readonly Dictionary<long, TrailRenderer> m_Ribbons = new Dictionary<long, TrailRenderer>();
 	private readonly Dictionary<int, List<SpriteRenderer>> m_Pools = new Dictionary<int, List<SpriteRenderer>>();
 	private readonly Dictionary<int, int> m_Used = new Dictionary<int, int>();
+
+	// the piece being drawn: its age and its shot's hits and bounces so far (for its add-ons), and the clock
+	private float m_SimT;
+	private float m_PieceAge;
+	// which of a random component's pictures the piece being drawn shows (0-1, steady for that piece), and this
+	// run's salt so each shot picks anew
+	private float m_PieceRoll;
+	private float m_RollSalt = -1f;
+
+	private float Roll(float a, float b)
+	{
+		if (m_RollSalt < 0f)
+		{
+			m_RollSalt = UnityEngine.Random.value * 1000f;  // not in a field initializer: Unity forbids Random there
+		}
+		var x = Mathf.Sin(a * 12.9898f + b * 78.233f + m_RollSalt) * 43758.5453f;
+		return x - Mathf.Floor(x);
+	}
+	private readonly List<ForgeProjectileAddons.Moment> m_PieceMoments = new List<ForgeProjectileAddons.Moment>();
 
 	// slow motion components that have gone off (component, shot, event)
 	private readonly HashSet<int> m_SlowDone = new HashSet<int>();
@@ -1038,6 +1158,11 @@ public class ForgeProjectileRunner : MonoBehaviour
 		var r = pool[used];
 		m_Used[ci] = used + 1;
 		r.enabled = true;
+		if (c.m_Picks != null)
+		{
+			// pooled renderers change pieces between frames: each draw shows its own piece's picture
+			r.sprite = c.m_Picks[Mathf.Clamp((int)(m_PieceRoll * c.m_Picks.Length), 0, c.m_Picks.Length - 1)];
+		}
 		// components further down the list are drawn on top (the Forge draws them in order)
 		var phi = 0f;
 		var s1 = 1f;
@@ -1066,6 +1191,10 @@ public class ForgeProjectileRunner : MonoBehaviour
 		r.transform.localRotation = Quaternion.Euler(0f, 0f, (theta + rot) * Mathf.Rad2Deg);
 		r.transform.localScale = new Vector3(m_RigScale.x * sx, m_RigScale.y * sy, 1f);
 		r.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+		if (c.HasAddons)
+		{
+			ForgeProjectileAddons.For(r, c, m_Layer).Place(m_SimT, m_PieceAge, m_PieceMoments, alpha);
+		}
 	}
 
 	private void Piece(ForgeProjectiles.Comp c, int ci, Vector2 p, float age, float seed, float k, float turn, Vector2 motion = default(Vector2))
@@ -1076,6 +1205,9 @@ public class ForgeProjectileRunner : MonoBehaviour
 		Vector4 def;
 		if (PieceAt(c, p, age, seed, k, turn, motion, out pos, out rot, out sx, out sy, out alpha, out hasDef, out def))
 		{
+			m_PieceRoll = Roll(seed + ci * 0.37f, k);
+			m_PieceAge = age;
+			m_PieceMoments.Clear();
 			Draw(ci, pos, rot, sx, sy, alpha, hasDef, def);
 		}
 	}
@@ -1107,7 +1239,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		var py = p.y + Mathf.Sin(ang) * sp * age - 0.5f * Pick(c, "gravity", seed, k, 7) * age * age;
 		var sc = Mathf.Lerp(Pick(c, "scaleStart", seed, k, 8), Pick(c, "scaleEnd", seed, k, 9), a);
 		var q = c.squash * Mathf.Exp(-5f * a) * Mathf.Cos(14f * a);
-		var randomTurn = c.randomTurn ? Rand(seed, k, 3) * Mathf.PI * 2f : 0f;
+		var randomTurn = c.randomTurn ? (c.turnMin + Rand(seed, k, 3) * (c.turnMax - c.turnMin)) * Mathf.Deg2Rad : 0f;
 		pos = new Vector2(px, py);
 		rot = turn + randomTurn + Pick(c, "spin", seed, k, 10) * age * Mathf.Deg2Rad;
 		sx = sc * (1f + q);
@@ -1142,6 +1274,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 	private void Simulate(float t)
 	{
 		m_Used.Clear();
+		m_SimT = t;
 		var comps = m_Def.components;
 		for (var ci = 0; ci < comps.Length; ci++)
 		{
@@ -1170,6 +1303,19 @@ public class ForgeProjectileRunner : MonoBehaviour
 					Shot s;
 					if (ShotAt(f, t, out s))
 					{
+						if (c.HasAddons)
+						{
+							m_PieceAge = t - f.t0;
+							m_PieceMoments.Clear();
+							foreach (var ev in f.events)
+							{
+								if (ev.t <= t)
+								{
+									m_PieceMoments.Add(new ForgeProjectileAddons.Moment { kind = ev.kind, ago = t - ev.t });
+								}
+							}
+						}
+						m_PieceRoll = Roll(f.k + ci * 0.37f, f.t0);
 						Draw(ci, s.p, s.rot, 1f, 1f, s.alpha, s.hasDef, s.def);
 					}
 				}
@@ -1269,6 +1415,11 @@ public class ForgeProjectileRunner : MonoBehaviour
 			for (var i = used; i < pair.Value.Count; i++)
 			{
 				pair.Value[i].enabled = false;
+				var addons = pair.Value[i].GetComponent<ForgeProjectileAddons>();
+				if (addons != null)
+				{
+					addons.Hide();
+				}
 			}
 		}
 	}

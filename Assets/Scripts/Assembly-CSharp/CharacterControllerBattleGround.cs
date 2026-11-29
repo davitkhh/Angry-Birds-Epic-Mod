@@ -979,6 +979,11 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 
 	private void OnTouchDrag()
 	{
+		// Papers targeting: birds pick moves from their papers, not by dragging
+		if (TargetingStyle.UsesPapers)
+		{
+			return;
+		}
 		if (m_AllowDrag)
 		{
 			HandleDrag();
@@ -1201,8 +1206,73 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		}
 		if (m_AllowClick)
 		{
+			if (PaperTargeting.OnCombatantClicked(this))
+			{
+				return;
+			}
 			HandleClicked();
 		}
+	}
+
+	// Papers targeting (PaperTargeting): this bird can open its papers / take a move now (control locks aside).
+	public bool CanTakePaperCommand()
+	{
+		return m_Model != null && m_Model.CombatantFaction == Faction.Birds && m_Model is BirdCombatant && m_Model.IsParticipating && !m_Model.IsKnockedOut && !m_Model.IsStunned && m_Model.StartedHisTurn && !m_Model.ActedThisTurn && !m_BattleMgr.AutoBattle && !CurrentlyAnimating() && !m_IsTapping && !m_BattleMgr.IsBattleEnded();
+	}
+
+	// Whether the move in slot (0 attack, 1 support) can be given target, with the same checks a drag release
+	// (HandleReleaseOnTarget) and OnCombatantClicked make.
+	public bool IsValidPaperTarget(CharacterControllerBattleGroundBase target, int slot)
+	{
+		if (target == null || slot < 0 || slot > 1)
+		{
+			return false;
+		}
+		var model = target.GetModel();
+		var skill = m_Model.GetSkill(slot);
+		if (model == null || skill == null || !model.IsParticipating || model.IsKnockedOut)
+		{
+			return false;
+		}
+		if (DuelDirector.IsHiddenFromTargeting(m_BattleMgr, model))
+		{
+			return false;
+		}
+		var layer = !DIContainerInfrastructure.TutorialMgr.IsCurrentlyLocked ? LayerMask.NameToLayer("Scenery") : LayerMask.NameToLayer("TutorialScenery");
+		if (target.gameObject.layer != layer)
+		{
+			return false;
+		}
+		var ally = model.CombatantFaction == m_Model.CombatantFaction;
+		if (ally != (slot == 1))
+		{
+			return false;
+		}
+		if (m_tauntedTarget != null && m_tauntedTarget != model && m_tauntedTarget.CombatantFaction == model.CombatantFaction)
+		{
+			return false;
+		}
+		if (!DIContainerLogic.GetBattleService().isTargetAllowedForSkill(model, skill) || !Ammo.CanAfford(m_Model, skill))
+		{
+			return false;
+		}
+		return !ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.IsMoveBlocked(m_BattleMgr.Model, m_Model, ally);
+	}
+
+	// Gives the move on target (the skill follows target's side, as with a drag release); true if the bird took it.
+	public bool CommandPaperMove(CharacterControllerBattleGroundBase target)
+	{
+		if (target == null || !CanTakePaperCommand() || m_BattleMgr.m_LockControlHUDs)
+		{
+			return false;
+		}
+		HealthPreviewDirector.Commit();
+		target.Clicked -= OnCombatantClicked;
+		target.Clicked += OnCombatantClicked;
+		target.RegisterClicked();
+		target.Clicked -= OnCombatantClicked;
+		// OnCombatantClicked stops the wait for input when it takes the move
+		return !m_IsWaitingForInput;
 	}
 
 	public void HandleClicked()

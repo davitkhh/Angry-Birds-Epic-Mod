@@ -500,6 +500,7 @@ namespace ABH.GameDatas.Battle
 					int key;
 					if (m_Break || (source.CurrentSkillExecutionInfo != null && source.CurrentSkillExecutionInfo.ExecutionType == SkillExecutionType.Aborted))
 					{
+						Stinkeye.EndHit();
 						yield return new WaitForSeconds(EvaluateExecutionAbort(source.CurrentSkillExecutionInfo, battle, m_Source, skillTarget));
 						source.CurrentSkillExecutionInfo = null;
 						if (!m_NormalizedDamagePerTarget.ContainsKey(j))
@@ -513,6 +514,8 @@ namespace ABH.GameDatas.Battle
 						dictionary2[key2] = key;
 						continue;
 					}
+					// Stinkeye: heals and rage drains this hit causes are boosted on a marked bird (until the ricochets)
+					Stinkeye.BeginHit(m_Source, skillTarget);
 					var skillAttackBase = !m_NoDamage ? m_Source.ModifiedAttack * (modifierInPercent / 100f) : 0f;
 					var modificationdealt2 = 1f;
 					var perkDamagedealt = 1f;
@@ -542,6 +545,7 @@ namespace ABH.GameDatas.Battle
 					DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(preEffects, EffectTriggerType.BeforeReceiveDamage, skillTarget, m_Source);
 					if (m_Break || (source.CurrentSkillExecutionInfo != null && source.CurrentSkillExecutionInfo.ExecutionType == SkillExecutionType.Aborted))
 					{
+						Stinkeye.EndHit();
 						yield return new WaitForSeconds(EvaluateExecutionAbort(source.CurrentSkillExecutionInfo, battle, m_Source, skillTarget));
 						source.CurrentSkillExecutionInfo = null;
 						if (!m_NormalizedDamagePerTarget.ContainsKey(j))
@@ -613,6 +617,7 @@ namespace ABH.GameDatas.Battle
 					if (m_Break || (source.CurrentSkillExecutionInfo != null && source.CurrentSkillExecutionInfo.ExecutionType == SkillExecutionType.Aborted))
 					{
 						Ricochet.CloseAndLandAll();
+						Stinkeye.EndHit();
 						yield return new WaitForSeconds(EvaluateExecutionAbort(source.CurrentSkillExecutionInfo, battle, m_Source, skillTarget));
 						source.CurrentSkillExecutionInfo = null;
 						if (!m_NormalizedDamagePerTarget.ContainsKey(j))
@@ -658,6 +663,7 @@ namespace ABH.GameDatas.Battle
 							}
 						}
 					}
+					Stinkeye.EndHit();
 					var ricochets = Ricochet.Close();
 					if (ricochets != null)
 					{
@@ -717,6 +723,7 @@ namespace ABH.GameDatas.Battle
 				{
 					continue;
 				}
+				Stinkeye.BeginHit(m_Source, skillTarget);
 				if ((damage == 0f && m_NoDamage) || damage > 0f)
 				{
 					DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(damage, EffectTriggerType.AfterReceiveDamage, skillTarget, m_Source);
@@ -725,6 +732,7 @@ namespace ABH.GameDatas.Battle
 				{
 					action3(damage, m_Battle, m_Source, skillTarget);
 				}
+				Stinkeye.EndHit();
 				if (skillTarget.ChainedTargets != null && skillTarget.ChainedTargets.Count > 0 && skillTarget.CurrrentEffects != null)
 				{
 					var effectIdentsBeforeImpact = skillTarget.EffectIdentsBeforeImpact ?? new List<string>();

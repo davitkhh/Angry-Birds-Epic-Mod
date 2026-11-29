@@ -337,7 +337,7 @@ public class WorldMapMenuUI : MonoBehaviour, IMapUI
 		yield return new WaitForEndOfFrame();
 		var player = DIContainerInfrastructure.GetCurrentPlayer();
 		var newsUnlocked = DIContainerLogic.InventoryService.GetItemValue(player.InventoryGameData, "news_introduction") > 0;
-		if (newsUnlocked && player.CurrentEventManagerGameData != null && player.CurrentEventManagerGameData.CurrentEventManagerState != EventManagerState.Teasing)
+		if (!EventSystemWorldMapStateMgr.HideWorldMapEventButtons && newsUnlocked && player.CurrentEventManagerGameData != null && player.CurrentEventManagerGameData.CurrentEventManagerState != EventManagerState.Teasing)
 		{
 			var eventButton = Object.Instantiate(m_EventButtonPrefab);
 			eventButton.transform.parent = m_SpecialButtonGrid.transform;

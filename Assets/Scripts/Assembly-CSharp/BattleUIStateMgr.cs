@@ -627,6 +627,15 @@ public class BattleUIStateMgr : MonoBehaviour
 		CanCloseConsumable = true;
 	}
 
+	// The potions bar is fully open (PaperTargeting drops a clicked potion's targeting when it closes)
+	public bool ConsumableBarOpen
+	{
+		get
+		{
+			return m_ConsumableBarEntered && !m_ConsumableBarAnimating;
+		}
+	}
+
 	public float LeaveConsumableBar()
 	{
 		if (!m_ConsumableBarEntered && !m_ConsumableBarAnimating)

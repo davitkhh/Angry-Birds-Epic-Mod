@@ -785,6 +785,7 @@ namespace ABH.GameDatas.Battle
 
 		public void HealDamage(float heal, ICombatant attacker)
 		{
+			heal = Skills.Stinkeye.ModifyHeal(this, heal);
 			m_SummedHealPerTurn += heal;
 		}
 

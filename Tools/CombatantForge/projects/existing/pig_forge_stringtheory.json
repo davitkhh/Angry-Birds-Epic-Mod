@@ -133,9 +133,9 @@
  "abilities": [
   {
    "uid": "a0_0c319",
-   "origin": "pig_attack_forge_cactus_new_ability",
+   "origin": "forge_attack_stringtheory_vibrate",
    "type": "Attack",
-   "source": "pig_attack_forge_cactus_new_ability",
+   "source": "forge_attack_stringtheory_vibrate",
    "name": "Vibrate",
    "desc": "Deals [ff0000]{value_1}[-] damage. The bird with either the least or highest health takes [ff0000]{value_2}%[-] of the damage the target takes. Lasts [ff0000]{value_3}[-] turns.",
    "color": "E55B5B",
@@ -162,9 +162,9 @@
   },
   {
    "uid": "a1_36ae4",
-   "origin": "pig_attack_forge_cactus_new_ability_2",
+   "origin": "forge_attack_stringtheory_gravitate",
    "type": "Attack",
-   "source": "pig_attack_forge_cactus_new_ability_2",
+   "source": "forge_attack_stringtheory_gravitate",
    "name": "Gravitate",
    "desc": "Forces a random bird to attack String Theory. If String Theory has no positive effects he takes [ff0000]{value_1}%[-] less damage for [ff0000]{value_2}[-] turns.",
    "color": "E55B5B",
@@ -184,14 +184,14 @@
    "template": "ProvokeAndGuardIfNoBlessings",
    "duration": 2,
    "design": "The forced attack should be an immediate attak from the bird instead of a taunt for the bird's turn",
-   "nameId": "pig_attack_forge_pig_forge_stringtheory__e0_gravitate",
+   "nameId": "forge_attack_stringtheory_gravitate_2",
    "written": true
   },
   {
    "uid": "a2_6dad7",
-   "origin": "pig_support_forge_cactus_new_ability",
+   "origin": "forge_support_stringtheory_oscillate",
    "type": "Support",
-   "source": "pig_support_forge_cactus_new_ability",
+   "source": "forge_support_stringtheory_oscillate",
    "name": "Oscillate",
    "desc": "Up to [ff0000]{value_1}[-] random pigs split all taken damage evenly. If one of them is attacked the other [ff0000]{value_2}[-] counter for [ff0000]{value_3}%[-] damage. Lasts [ff0000]{value_4}[-] turns.",
    "color": "8CCB50",
@@ -244,22 +244,22 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_forge_stringtheory",
-  "fingerprint": "d79afe74103ca7bf952789dc6c1ea4821c880680",
+  "fingerprint": "89fa67a5bf3812197d28ccacc98aa05ad6632c6f",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_cactus_new_ability",
-     "pig_attack_forge_cactus_new_ability"
+     "forge_support_stringtheory_oscillate",
+     "forge_attack_stringtheory_vibrate"
     ]
    },
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_support_forge_cactus_new_ability",
-     "pig_attack_forge_cactus_new_ability_2"
+     "forge_support_stringtheory_oscillate",
+     "forge_attack_stringtheory_gravitate"
     ]
    }
   ],
@@ -417,9 +417,9 @@
    "abilities": [
     {
      "uid": "a0_0c319",
-     "origin": "pig_attack_forge_cactus_new_ability",
+     "origin": "forge_attack_stringtheory_vibrate",
      "type": "Attack",
-     "source": "pig_attack_forge_cactus_new_ability",
+     "source": "forge_attack_stringtheory_vibrate",
      "name": "Vibrate",
      "desc": "Deals [ff0000]{value_1}[-] damage. The bird with either the least or highest health takes [ff0000]{value_2}%[-] of the damage the target takes. Lasts [ff0000]{value_3}[-] turns.",
      "color": "E55B5B",
@@ -446,9 +446,9 @@
     },
     {
      "uid": "a1_36ae4",
-     "origin": "pig_attack_forge_cactus_new_ability_2",
+     "origin": "forge_attack_stringtheory_gravitate",
      "type": "Attack",
-     "source": "pig_attack_forge_cactus_new_ability_2",
+     "source": "forge_attack_stringtheory_gravitate",
      "name": "Gravitate",
      "desc": "Forces a random bird to attack String Theory. If String Theory has no positive effects he takes [ff0000]{value_1}%[-] less damage for [ff0000]{value_2}[-] turns.",
      "color": "E55B5B",
@@ -471,9 +471,9 @@
     },
     {
      "uid": "a2_6dad7",
-     "origin": "pig_support_forge_cactus_new_ability",
+     "origin": "forge_support_stringtheory_oscillate",
      "type": "Support",
-     "source": "pig_support_forge_cactus_new_ability",
+     "source": "forge_support_stringtheory_oscillate",
      "name": "Oscillate",
      "desc": "Up to [ff0000]{value_1}[-] random pigs split all taken damage evenly. If one of them is attacked the other [ff0000]{value_2}[-] counter for [ff0000]{value_3}%[-] damage. Lasts [ff0000]{value_4}[-] turns.",
      "color": "8CCB50",

@@ -380,6 +380,12 @@ public class WorldMapGear : MonoBehaviour
 		}
 	}
 
+	// AudioVolumePopup opening in the same spot.
+	public void Close()
+	{
+		SetOpen(false);
+	}
+
 	private void SetOpen(bool open, bool instant = false)
 	{
 		if (open == m_Open && !instant)

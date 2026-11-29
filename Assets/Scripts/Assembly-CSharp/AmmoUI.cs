@@ -363,6 +363,12 @@ public static class AmmoUI
 		DestroyChild(header, SkillTagName);
 		DestroyChild(header, SkillFillName);
 		DestroyChild(header, ChargeDotsName);
+		var rage = header.GetComponent<RagePlateBar>();
+		if (rage != null)
+		{
+			rage.Stop();
+		}
+		DestroyChild(header, RagePlateBar.FillName);
 	}
 
 	// The left part of the plate, recoloured one lap up (AmmoPlateBar sets its width and colour)
@@ -697,6 +703,12 @@ public class AmmoPlateBar : MonoBehaviour
 		Apply();
 	}
 
+	// The plate was resized (PaperTargeting's papers)
+	public void Refresh()
+	{
+		Apply();
+	}
+
 	private void Apply()
 	{
 		if (m_Plate == null || m_Start <= 0)
@@ -746,6 +758,15 @@ public class AmmoChargeDots : MonoBehaviour
 		if (state != null && m_Shown != state.Charges)
 		{
 			m_Shown = state.Charges;
+			Apply();
+		}
+	}
+
+	public void SetPlateWidth(int plateWidth)
+	{
+		if (m_PlateWidth != plateWidth)
+		{
+			m_PlateWidth = plateWidth;
 			Apply();
 		}
 	}

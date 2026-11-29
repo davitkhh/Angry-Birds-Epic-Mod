@@ -1,0 +1,512 @@
+{
+ "kind": "existing",
+ "id": "pig_minion_turban_shield_intelligent",
+ "name": "Protected Desert Pig",
+ "rig": "MinionPig",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "67a1a7ccdaaccc04fb712602534fd40d:Headgear_TurbanPig",
+     "name": "Headgear_TurbanPig",
+     "item": "Headgear_TurbanPig",
+     "w": 153,
+     "h": 121,
+     "pivot": [
+      -0.17678572,
+      -0.28111717
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "80d97b21d9eda9c439fa14c73a2c78d2:Headgear_TurbanPig_Back",
+     "name": "Headgear_TurbanPig_Back",
+     "item": "Headgear_TurbanPig",
+     "w": 127,
+     "h": 39,
+     "pivot": [
+      -0.23,
+      -0.64
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "80d97b21d9eda9c439fa14c73a2c78d2:MainHand_TurbanPig",
+     "name": "MainHand_TurbanPig",
+     "item": "MainHand_TurbanPig",
+     "w": 144,
+     "h": 74,
+     "pivot": [
+      -0.31,
+      -0.02
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  },
+  "OffHand": {
+   "layers": [
+    {
+     "uid": "g2cc5392",
+     "src": "fc5508f5c7494c03ba1c5c3c82728075:Forge_pig_minion_turban_shield__e0_OffHand",
+     "name": "Forge_pig_minion_turban_shield__e0_OffHand",
+     "item": "Forge_pig_minion_turban_shield__e0_OffHand",
+     "w": 74,
+     "h": 78,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g2cc5392"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_10258",
+   "origin": "forge_attack_turban_blinding_strike",
+   "type": "Attack",
+   "source": "forge_attack_turban_blinding_strike",
+   "name": "Blinding Strike",
+   "desc": "Deals [ff0000]{value_1}[-] damage. Lowers target attack power by [ff0000]{value_3}%[-] for [ff0000]{value_2}[-] turns.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 100,
+    "reduction_in_percent": 33,
+    "chance": 100,
+    "anim_clip": 350065
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_3}": {
+     "expr": "(p(\"reduction_in_percent\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_2}": {
+     "expr": "(D)"
+    },
+    "{value_6}": {
+     "expr": "(p(\"reduction_in_percent\"))"
+    }
+   },
+   "template": "AttackWithDamageDebuffSkill",
+   "duration": 2,
+   "design": ""
+  },
+  {
+   "uid": "a1_42cf1",
+   "origin": "forge_attack_turban_kick_sand",
+   "type": "Attack",
+   "source": "forge_attack_turban_kick_sand",
+   "name": "Kick Sand",
+   "desc": "The pig stumbles and lowers target attack power by [ff0000]{value_1}%[-] for [ff0000]{value_2}[-] turns. Stupid pig.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "reduction_in_percent": 33
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(p(\"reduction_in_percent\"))"
+    },
+    "{value_2}": {
+     "expr": "(D)"
+    },
+    "{value_3}": {
+     "expr": "(p(\"charge\"))"
+    }
+   },
+   "template": "TumbleAndApplyDamageDebuff",
+   "duration": 2,
+   "design": ""
+  },
+  {
+   "uid": "a2_505d9",
+   "origin": "forge_support_turban_shield_block",
+   "type": "Support",
+   "source": "forge_support_turban_shield_block",
+   "name": "Block",
+   "desc": "Takes every [ff0000]{value_1}[-] hits instead of a random ally. Lasts [ff0000]{value_2}[-] turns.",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Blessing",
+   "params": {
+    "amount_of_targets": 1,
+    "hit_interval": 2
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(p(\"hit_interval\"))"
+    },
+    "{value_2}": {
+     "expr": "(D)"
+    },
+    "{value_3}": {
+     "expr": "(p(\"amount_of_targets\"))"
+    }
+   },
+   "template": "ProtectAllyEveryNthHitSkill",
+   "duration": 2,
+   "design": ""
+  },
+  {
+   "uid": "aemxynk7",
+   "type": "Passive",
+   "source": "pig_passive_intellegent",
+   "name": "Intellegent",
+   "desc": "[0000ff]Passive:[-] Always makes the mathematically best move.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "victory_side": 1
+   },
+   "values": {},
+   "template": "Intellegent",
+   "duration": -1,
+   "design": "",
+   "origin": "pig_passive_intellegent"
+  }
+ ],
+ "weapon": {
+  "animationIndex": 2,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 200,
+  "attack": 15,
+  "sizeType": "Small",
+  "sizeScale": 1,
+  "strength": 3,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig3_defeated_gold": 1,
+   "loot_pig3_defeated_exp": 1,
+   "loot_pigsmall_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_minion_turban_shield_intelligent",
+  "fingerprint": "1043dbc4e5256845e638547f3a78374c2a9993b5",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 50,
+    "ComboChain": [
+     "forge_support_turban_shield_block",
+     "forge_attack_turban_blinding_strike"
+    ]
+   },
+   {
+    "Percentage": 50,
+    "ComboChain": [
+     "forge_support_turban_shield_block",
+     "forge_attack_turban_kick_sand"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Protected Desert Pig",
+   "rig": "MinionPig",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "67a1a7ccdaaccc04fb712602534fd40d:Headgear_TurbanPig",
+       "name": "Headgear_TurbanPig",
+       "item": "Headgear_TurbanPig",
+       "w": 153,
+       "h": 121,
+       "pivot": [
+        -0.17678572,
+        -0.28111717
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "80d97b21d9eda9c439fa14c73a2c78d2:Headgear_TurbanPig_Back",
+       "name": "Headgear_TurbanPig_Back",
+       "item": "Headgear_TurbanPig",
+       "w": 127,
+       "h": 39,
+       "pivot": [
+        -0.23,
+        -0.64
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "80d97b21d9eda9c439fa14c73a2c78d2:MainHand_TurbanPig",
+       "name": "MainHand_TurbanPig",
+       "item": "MainHand_TurbanPig",
+       "w": 144,
+       "h": 74,
+       "pivot": [
+        -0.31,
+        -0.02
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    },
+    "OffHand": {
+     "layers": [
+      {
+       "uid": "g2cc5392",
+       "src": "fc5508f5c7494c03ba1c5c3c82728075:Forge_pig_minion_turban_shield__e0_OffHand",
+       "name": "Forge_pig_minion_turban_shield__e0_OffHand",
+       "item": "Forge_pig_minion_turban_shield__e0_OffHand",
+       "w": 74,
+       "h": 78,
+       "pivot": [
+        0,
+        0
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g2cc5392"
+    }
+   },
+   "weapon": {
+    "animationIndex": 2,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 200,
+    "attack": 15,
+    "sizeType": "Small",
+    "sizeScale": 1,
+    "strength": 3,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig3_defeated_gold": 1,
+     "loot_pig3_defeated_exp": 1,
+     "loot_pigsmall_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_10258",
+     "origin": "forge_attack_turban_blinding_strike",
+     "type": "Attack",
+     "source": "forge_attack_turban_blinding_strike",
+     "name": "Blinding Strike",
+     "desc": "Deals [ff0000]{value_1}[-] damage. Lowers target attack power by [ff0000]{value_3}%[-] for [ff0000]{value_2}[-] turns.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 100,
+      "reduction_in_percent": 33,
+      "chance": 100,
+      "anim_clip": 350065
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_3}": {
+       "expr": "(p(\"reduction_in_percent\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_2}": {
+       "expr": "(D)"
+      },
+      "{value_6}": {
+       "expr": "(p(\"reduction_in_percent\"))"
+      }
+     },
+     "template": "AttackWithDamageDebuffSkill",
+     "duration": 2,
+     "design": ""
+    },
+    {
+     "uid": "a1_42cf1",
+     "origin": "forge_attack_turban_kick_sand",
+     "type": "Attack",
+     "source": "forge_attack_turban_kick_sand",
+     "name": "Kick Sand",
+     "desc": "The pig stumbles and lowers target attack power by [ff0000]{value_1}%[-] for [ff0000]{value_2}[-] turns. Stupid pig.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "reduction_in_percent": 33
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(p(\"reduction_in_percent\"))"
+      },
+      "{value_2}": {
+       "expr": "(D)"
+      },
+      "{value_3}": {
+       "expr": "(p(\"charge\"))"
+      }
+     },
+     "template": "TumbleAndApplyDamageDebuff",
+     "duration": 2,
+     "design": ""
+    },
+    {
+     "uid": "a2_505d9",
+     "origin": "forge_support_turban_shield_block",
+     "type": "Support",
+     "source": "forge_support_turban_shield_block",
+     "name": "Block",
+     "desc": "Takes every [ff0000]{value_1}[-] hits instead of a random ally. Lasts [ff0000]{value_2}[-] turns.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "amount_of_targets": 1,
+      "hit_interval": 2
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(p(\"hit_interval\"))"
+      },
+      "{value_2}": {
+       "expr": "(D)"
+      },
+      "{value_3}": {
+       "expr": "(p(\"amount_of_targets\"))"
+      }
+     },
+     "template": "ProtectAllyEveryNthHitSkill",
+     "duration": 2,
+     "design": ""
+    },
+    {
+     "uid": "aemxynk7",
+     "type": "Passive",
+     "source": "pig_passive_intellegent",
+     "name": "Intellegent",
+     "desc": "[0000ff]Passive:[-] Always makes the mathematically best move.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "victory_side": 1
+     },
+     "values": {},
+     "template": "Intellegent",
+     "duration": -1,
+     "design": "",
+     "origin": "pig_passive_intellegent"
+    }
+   ]
+  }
+ },
+ "publishedAt": "2026-11-25 20:32"
+}

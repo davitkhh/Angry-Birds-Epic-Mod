@@ -160,6 +160,11 @@ class Handler(BaseHTTPRequestHandler):
             if what == 'bells':
                 import bells
                 return self.send(bells.preview_config())
+            if what == 'art_stamp':  # polled by open windows: linked art synced, then a stamp of all library pictures
+                return self.send({'stamp': g.art_stamp()})
+            if what == 'spark':
+                import sparks
+                return self.send(sparks.preview_config())
             if what == 'skills':
                 return self.send(g.skills_catalog())
             if what == 'existing':

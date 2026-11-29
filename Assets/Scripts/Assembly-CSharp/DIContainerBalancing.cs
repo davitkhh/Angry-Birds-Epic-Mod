@@ -217,6 +217,8 @@ public class DIContainerBalancing
 			{
 				DebugLog.Error(typeof(BalancingDataLoaderServiceProtobufImpl), msg);
 			});
+			// Pig _birdX variants have no PigBalancingData rows: they're built from BirdXBalancingData on lookup.
+			BirdXVariants.Install(m_service);
 		}
 		catch (Exception ex)
 		{

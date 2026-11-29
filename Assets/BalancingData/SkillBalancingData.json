@@ -2841,9 +2841,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_apprentice__e0_poke",
+    "NameId": "forge_attack_apprentice_poke",
     "AssetId": "Poke",
-    "LocaId": "pig_attack_forge_pig_minion_apprentice__e0_poke",
+    "LocaId": "forge_attack_apprentice_poke",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "reduction_in_percent": 30.0
@@ -2882,9 +2882,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_turban__e0_kick_sand",
+    "NameId": "forge_attack_turban_kick_sand",
     "AssetId": "Tumble",
-    "LocaId": "pig_attack_forge_pig_minion_turban__e0_kick_sand",
+    "LocaId": "forge_attack_turban_kick_sand",
     "SkillParameters": {
       "reduction_in_percent": 33.0
     },
@@ -3568,9 +3568,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_guard_fork__e0_fork_jab",
+    "NameId": "forge_attack_guard_fork_fork_jab",
     "AssetId": "ForkJab",
-    "LocaId": "pig_attack_forge_pig_minion_guard_fork__e0_fork_jab",
+    "LocaId": "forge_attack_guard_fork_fork_jab",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "chain": 1.0,
@@ -3917,8 +3917,8 @@
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "attack_count": 2.0,
-      "bonus_in_percent": 50.0,
-      "empowered_bonus_in_percent": 100.0,
+      "bonus_in_percent": 40.0,
+      "empowered_bonus_in_percent": 80.0,
       "empowered_duration": 3.0
     },
     "SkillTemplateType": "Stinkeye",
@@ -6199,9 +6199,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_caster_santa__e0_sugar_rush",
+    "NameId": "forge_attack_santa_sugar_rush",
     "AssetId": "SugarRush",
-    "LocaId": "pig_attack_forge_pig_caster_santa__e0_sugar_rush",
+    "LocaId": "forge_attack_santa_sugar_rush",
     "SkillParameters": {
       "damage_in_percent": 35.0,
       "dot_chance": 100.0,
@@ -7546,9 +7546,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i",
+    "NameId": "forge_attack_porky_valentine_just_you_and_i",
     "AssetId": "QuickStitch",
-    "LocaId": "pig_attack_forge_pig_prince_porky_valentine__e0_just_you_and_i",
+    "LocaId": "forge_attack_porky_valentine_just_you_and_i",
     "SkillParameters": {
       "duel_turns": 3.0,
       "damage_taken_bonus_in_percent": 15.0
@@ -7567,9 +7567,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you",
+    "NameId": "forge_support_porky_valentine_all_for_you",
     "AssetId": "AllForYou",
-    "LocaId": "pig_support_forge_pig_prince_porky_valentine__e0_all_for_you",
+    "LocaId": "forge_support_porky_valentine_all_for_you",
     "SkillParameters": {
       "counter_damage": 120.0,
       "chance": 100.0
@@ -7609,9 +7609,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal",
+    "NameId": "forge_attack_porky_valentine_vicious_heartbreak",
     "AssetId": "ViciousBackstab_Roses",
-    "LocaId": "pig_attack_forge_pig_prince_porky_valentine__e0_vicious_betrayal",
+    "LocaId": "forge_attack_porky_valentine_vicious_heartbreak",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "attack_count": 3.0,
@@ -8041,6 +8041,27 @@
     "LocaId": "pig_passive_clockwork",
     "SkillParameters": {},
     "SkillTemplateType": "Clockwork",
+    "EffectDuration": -1,
+    "TargetType": "Passive",
+    "EffectType": "Passive",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": true,
+    "IconAssetId": "PassiveEffect",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "pig_passive_conserve",
+    "AssetId": "Conserve",
+    "LocaId": "pig_passive_conserve",
+    "SkillParameters": {
+      "reduce_in_percent": 20.0,
+      "carry_multiplier": 2.0
+    },
+    "SkillTemplateType": "Conserve",
     "EffectDuration": -1,
     "TargetType": "Passive",
     "EffectType": "Passive",
@@ -17948,9 +17969,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_brute_lassie__e0_rise_n_shine",
+    "NameId": "forge_attack_lassie_rise_n_shine",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_pig_brute_lassie__e0_rise_n_shine",
+    "LocaId": "forge_attack_lassie_rise_n_shine",
     "SkillParameters": {
       "damage_in_percent": 300.0,
       "charge": 3.0,
@@ -17992,9 +18013,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_gonchacho_new_ability",
+    "NameId": "forge_attack_gonchacho_giggity_grenade",
     "AssetId": "BombExplosionHuge",
-    "LocaId": "pig_attack_forge_gonchacho_new_ability",
+    "LocaId": "forge_attack_gonchacho_giggity_grenade",
     "SkillParameters": {
       "damage_in_percent": 90.0,
       "all": 1.0
@@ -18013,9 +18034,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_gonchacho_new_ability_2",
+    "NameId": "forge_attack_gonchacho_bitch_slap",
     "AssetId": "Poke",
-    "LocaId": "pig_attack_forge_gonchacho_new_ability_2",
+    "LocaId": "forge_attack_gonchacho_bitch_slap",
     "SkillParameters": {
       "damage_in_percent": 150.0,
       "crit_effectiveness_in_percent": 100.0
@@ -18034,9 +18055,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_gonchacho_new_ability",
+    "NameId": "forge_support_gonchacho_scrub_a_dub_dub_2",
     "AssetId": "WayOfThePig",
-    "LocaId": "pig_support_forge_gonchacho_new_ability",
+    "LocaId": "forge_support_gonchacho_scrub_a_dub_dub_2",
     "SkillParameters": {
       "critchance_in_percent": 50.0,
       "extra_damage": 20.0
@@ -18077,9 +18098,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_cactus_new_ability",
+    "NameId": "forge_attack_stringtheory_vibrate",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_cactus_new_ability",
+    "LocaId": "forge_attack_stringtheory_vibrate",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "shared_damage_in_percent": 50.0
@@ -18098,9 +18119,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_cactus_new_ability_2",
+    "NameId": "forge_attack_stringtheory_gravitate",
     "AssetId": "Alarm",
-    "LocaId": "pig_attack_forge_cactus_new_ability_2",
+    "LocaId": "forge_attack_stringtheory_gravitate",
     "SkillParameters": {
       "reduction_in_percent": 90.0
     },
@@ -18118,9 +18139,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_forge_stringtheory__e0_gravitate",
+    "NameId": "forge_attack_stringtheory_gravitate_2",
     "AssetId": "Alarm",
-    "LocaId": "pig_attack_forge_pig_forge_stringtheory__e0_gravitate",
+    "LocaId": "forge_attack_stringtheory_gravitate_2",
     "SkillParameters": {
       "reduction_in_percent": 90.0
     },
@@ -18138,9 +18159,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_cactus_new_ability",
+    "NameId": "forge_support_stringtheory_oscillate",
     "AssetId": "SpiritLink",
-    "LocaId": "pig_support_forge_cactus_new_ability",
+    "LocaId": "forge_support_stringtheory_oscillate",
     "SkillParameters": {
       "link_count": 3.0,
       "counter_damage_in_percent": 50.0
@@ -18159,9 +18180,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_passive_forge_flying_pig_pie_in_the_sky",
+    "NameId": "forge_passive_flying_pig_pie_in_the_sky",
     "AssetId": "Passive",
-    "LocaId": "pig_passive_forge_flying_pig_pie_in_the_sky",
+    "LocaId": "forge_passive_flying_pig_pie_in_the_sky",
     "SkillParameters": {},
     "SkillTemplateType": "ImmunityToMelee",
     "EffectDuration": -1,
@@ -18177,9 +18198,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_flying_pig_angelic_side_eye",
+    "NameId": "forge_attack_flying_pig_holy_side_eye",
     "AssetId": "AngelicTouch",
-    "LocaId": "pig_attack_forge_flying_pig_angelic_side_eye",
+    "LocaId": "forge_attack_flying_pig_holy_side_eye",
     "SkillParameters": {
       "damage_in_percent": 70.0,
       "health_in_percent": 10.0,
@@ -18200,9 +18221,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_king_dj_sound",
+    "NameId": "forge_attack_king_dj_booty_blast_3",
     "AssetId": "SoundWave",
-    "LocaId": "pig_attack_forge_king_dj_new_ability",
+    "LocaId": "forge_attack_king_dj_booty_blast",
     "SkillParameters": {
       "damage_in_percent": 120.0,
       "charge": 2.0,
@@ -18226,9 +18247,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_king_dj_shrapnel",
+    "NameId": "forge_attack_king_dj_booty_blast_2",
     "AssetId": "MusicShrapnel",
-    "LocaId": "pig_attack_forge_king_dj_new_ability_3",
+    "LocaId": "forge_attack_king_dj_hit_single_2_new_ability_3",
     "SkillParameters": {
       "damage_in_percent": 55.0,
       "duration": 1.0,
@@ -18251,9 +18272,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_king_dj",
+    "NameId": "forge_attack_king_dj_hit_single_2",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_king_dj_new_ability_2",
+    "LocaId": "forge_attack_king_dj_hit_single",
     "SkillParameters": {
       "damage_in_percent": 150.0,
       "no_focus": 1.0
@@ -18272,9 +18293,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_zombie_farmer__e0_sow",
+    "NameId": "forge_attack_zombie_farmer_sow",
     "AssetId": "AngelicTouch",
-    "LocaId": "pig_attack_forge_pig_zombie_farmer__e0_sow",
+    "LocaId": "forge_attack_zombie_farmer_sow",
     "SkillParameters": {
       "damage_in_percent": 40.0,
       "chance": 100.0,
@@ -18358,9 +18379,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_slime_dawg_slime_out",
+    "NameId": "forge_attack_slime_dawg_slime_out",
     "AssetId": "SlimeOut",
-    "LocaId": "pig_attack_forge_slime_dawg_slime_out",
+    "LocaId": "forge_attack_slime_dawg_slime_out",
     "SkillParameters": {
       "damage_in_percent": 50.0,
       "dot_chance": 100.0,
@@ -18383,9 +18404,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_slime_dawg_slime_of_generosity",
+    "NameId": "forge_attack_slime_dawg_slime_of_generosity",
     "AssetId": "SlimeOfGenerosity",
-    "LocaId": "pig_attack_forge_slime_dawg_slime_of_generosity",
+    "LocaId": "forge_attack_slime_dawg_slime_of_generosity",
     "SkillParameters": {
       "damage_in_percent": 50.0,
       "dot_chance": 100.0,
@@ -18407,9 +18428,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_caster_santa__e0_ho_ho_ho_help",
+    "NameId": "forge_support_santa_ho_ho_ho_help",
     "AssetId": "Hoard",
-    "LocaId": "pig_support_forge_pig_caster_santa__e0_ho_ho_ho_help",
+    "LocaId": "forge_support_santa_ho_ho_ho_help",
     "SkillParameters": {
       "summon_elf": 2.0,
       "charge": 2.0
@@ -18428,9 +18449,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_bomb_volleybomb__e0_served",
+    "NameId": "forge_attack_volleybomb_served",
     "AssetId": "TickleExplosion",
-    "LocaId": "pig_attack_forge_pig_bomb_volleybomb__e0_served",
+    "LocaId": "forge_attack_volleybomb_served",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "ragereduce": 50.0,
@@ -18451,9 +18472,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_sportsman_a__e0_battering_volley",
+    "NameId": "forge_attack_sportsman_a_battering_volley",
     "AssetId": "Weaken",
-    "LocaId": "pig_attack_forge_pig_minion_sportsman_a__e0_battering_volley",
+    "LocaId": "forge_attack_sportsman_a_battering_volley",
     "SkillParameters": {
       "increase_in_percent": 30.0,
       "chance": 100.0,
@@ -18477,9 +18498,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_sportsman_a__e0_serve",
+    "NameId": "forge_attack_sportsman_a_serve",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_pig_minion_sportsman_a__e0_serve",
+    "LocaId": "forge_attack_sportsman_a_serve",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "chain": 3.0,
@@ -18504,9 +18525,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_passive_forge_pig_minion_sportsman_a__e0_keep_playing",
+    "NameId": "forge_passive_sportsman_a_keep_playing",
     "AssetId": "CallAid",
-    "LocaId": "pig_passive_forge_pig_minion_sportsman_a__e0_keep_playing",
+    "LocaId": "forge_passive_sportsman_a_keep_playing",
     "SkillParameters": {
       "summon_volleybomb": 1.0,
       "spawn": 1.0
@@ -18525,9 +18546,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_prince_porky_thirdencounter_resolved__e0_quick_stitch",
+    "NameId": "forge_attack_porky_thirdencounter_quick_stitch",
     "AssetId": "QuickStitch",
-    "LocaId": "pig_attack_forge_pig_prince_porky_thirdencounter_resolved__e0_quick_stitch",
+    "LocaId": "forge_attack_porky_thirdencounter_quick_stitch",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "swing_count": 4.0
@@ -18546,9 +18567,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat",
+    "NameId": "forge_support_porky_valentine_tit_for_tat",
     "AssetId": "TitForTat",
-    "LocaId": "pig_support_forge_pig_prince_porky_valentine__e0_tit_for_tat",
+    "LocaId": "forge_support_porky_valentine_tit_for_tat",
     "SkillParameters": {
       "damage_dealt_increase": 25.0,
       "damage_taken_increase": 25.0,
@@ -18568,9 +18589,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_pirate_charents__e0_you_you_you",
+    "NameId": "forge_attack_charents_you_you_you",
     "AssetId": "Whiplash",
-    "LocaId": "pig_attack_forge_pig_pirate_charents__e0_you_you_you",
+    "LocaId": "forge_attack_charents_you_you_you",
     "SkillParameters": {
       "damage_in_percent": 125.0
     },
@@ -18588,9 +18609,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_pirate_charents__e0_get_ready",
+    "NameId": "forge_support_charents_get_ready",
     "AssetId": "CounterAttack",
-    "LocaId": "pig_support_forge_pig_pirate_charents__e0_get_ready",
+    "LocaId": "forge_support_charents_get_ready",
     "SkillParameters": {
       "counter": 100.0,
       "damage_in_percent": 80.0,
@@ -18611,9 +18632,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_brute_mic__e0_mic_drop",
+    "NameId": "forge_attack_mic_mic_drop",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_pig_brute_mic__e0_mic_drop",
+    "LocaId": "forge_attack_mic_mic_drop",
     "SkillParameters": {
       "damage_in_percent": 120.0,
       "charge": 2.0,
@@ -18633,9 +18654,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_brute_mic__e0_hype_up",
+    "NameId": "forge_support_mic_hype_up",
     "AssetId": "TitForTat",
-    "LocaId": "pig_support_forge_pig_brute_mic__e0_hype_up",
+    "LocaId": "forge_support_mic_hype_up",
     "SkillParameters": {
       "damage_taken_increase": 20.0,
       "anim_clip": 6115402.0
@@ -18654,9 +18675,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey",
+    "NameId": "forge_attack_rogue_dynamite_kablowey",
     "AssetId": "pig_attack_minion_rogue_dynamite",
-    "LocaId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_kablowey",
+    "LocaId": "forge_attack_rogue_dynamite_kablowey",
     "SkillParameters": {
       "damage_in_percent": 90.0,
       "all": 1.0,
@@ -18679,9 +18700,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub",
+    "NameId": "forge_support_gonchacho_scrub_a_dub_dub",
     "AssetId": "WayOfThePig",
-    "LocaId": "pig_support_forge_pig_forge_gonchacho__e0_scrub_a_dub_dub",
+    "LocaId": "forge_support_gonchacho_scrub_a_dub_dub",
     "SkillParameters": {
       "critchance_in_percent": 50.0,
       "extra_damage": 20.0
@@ -18700,9 +18721,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_king_dj_new_ability_2",
+    "NameId": "forge_attack_king_dj_hit_single",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_king_dj_new_ability_2",
+    "LocaId": "forge_attack_king_dj_hit_single",
     "SkillParameters": {
       "damage_in_percent": 100.0
     },
@@ -18720,9 +18741,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_king_dj_new_ability",
+    "NameId": "forge_attack_king_dj_booty_blast",
     "AssetId": "Smash",
-    "LocaId": "pig_attack_forge_king_dj_new_ability",
+    "LocaId": "forge_attack_king_dj_booty_blast",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "anim_clip": 6115402.0,
@@ -18743,9 +18764,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_passive_forge_pig_caster_referee__e0_flash_of_anger",
+    "NameId": "forge_passive_referee_flash_of_anger",
     "AssetId": "AngryBomber",
-    "LocaId": "pig_passive_forge_pig_caster_referee__e0_flash_of_anger",
+    "LocaId": "forge_passive_referee_flash_of_anger",
     "SkillParameters": {
       "damage_increase": 100.0,
       "hp_treshold": 20.0
@@ -18764,9 +18785,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_minion_rogue_shield__e0_block",
+    "NameId": "forge_support_rogue_shield_block",
     "AssetId": "Devotion",
-    "LocaId": "pig_support_forge_pig_minion_rogue_shield__e0_block",
+    "LocaId": "forge_support_rogue_shield_block",
     "SkillParameters": {
       "amount_of_targets": 1.0,
       "hit_interval": 2.0
@@ -18785,9 +18806,54 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_turban__e0_blinding_strike",
+    "NameId": "forge_support_rogue_leader_shield_block",
+    "AssetId": "Devotion",
+    "LocaId": "forge_support_rogue_leader_shield_block",
+    "SkillParameters": {
+      "amount_of_targets": 2.0,
+      "hit_interval": 2.0,
+      "counter_damage": 100.0
+    },
+    "SkillTemplateType": "ProtectAllyEveryNthHitSkill",
+    "EffectDuration": 2,
+    "TargetType": "Support",
+    "EffectType": "Blessing",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": true,
+    "IconAssetId": "Blessing",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "Blessing",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_support_rogue_leader_shield_block_2",
+    "AssetId": "Devotion",
+    "LocaId": "forge_support_rogue_leader_shield_block_2",
+    "SkillParameters": {
+      "amount_of_targets": 2.0,
+      "hit_interval": 2.0,
+      "counter_damage": 100.0,
+      "counter_all": 1.0
+    },
+    "SkillTemplateType": "ProtectAllyEveryNthHitSkill",
+    "EffectDuration": 2,
+    "TargetType": "Support",
+    "EffectType": "Blessing",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": true,
+    "IconAssetId": "Blessing",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "Blessing",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_turban_blinding_strike",
     "AssetId": "BlindingStrike",
-    "LocaId": "pig_attack_forge_pig_minion_turban__e0_blinding_strike",
+    "LocaId": "forge_attack_turban_blinding_strike",
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "reduction_in_percent": 33.0,
@@ -18808,9 +18874,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_minion_turban_shield__e0_block",
+    "NameId": "forge_support_turban_shield_block",
     "AssetId": "Devotion",
-    "LocaId": "pig_support_forge_pig_minion_turban_shield__e0_block",
+    "LocaId": "forge_support_turban_shield_block",
     "SkillParameters": {
       "amount_of_targets": 1.0,
       "hit_interval": 2.0
@@ -18829,9 +18895,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_caster_pyropig_teacher__e0_repeat_after_me",
+    "NameId": "forge_support_pyropig_teacher_repeat_after_me",
     "AssetId": "RepeatAfterMe",
-    "LocaId": "pig_support_forge_pig_caster_pyropig_teacher__e0_repeat_after_me",
+    "LocaId": "forge_support_pyropig_teacher_repeat_after_me",
     "SkillParameters": {
       "effectiveness_in_percent": 60.0,
       "apprentice_count": 2.0
@@ -18850,9 +18916,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_caster_santa__e0_ho_ho_help",
+    "NameId": "forge_support_santa_ho_ho_help",
     "AssetId": "RepeatAfterMe",
-    "LocaId": "pig_support_forge_pig_caster_santa__e0_ho_ho_help",
+    "LocaId": "forge_support_santa_ho_ho_help",
     "SkillParameters": {
       "charge": 3.0,
       "summon_elf": 2.0,
@@ -18873,9 +18939,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_support_forge_pig_minion_elf__e0_under_the_missletoe",
+    "NameId": "forge_support_elf_under_the_missletoe",
     "AssetId": "GangUp",
-    "LocaId": "pig_support_forge_pig_minion_elf__e0_under_the_missletoe",
+    "LocaId": "forge_support_elf_under_the_missletoe",
     "SkillParameters": {
       "target_count": 2.0,
       "heal_in_percent": 20.0,
@@ -18896,9 +18962,9 @@
     "TargetCulling": null
   },
   {
-    "NameId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer",
+    "NameId": "forge_attack_rogue_dynamite_sneer",
     "AssetId": "Sneer",
-    "LocaId": "pig_attack_forge_pig_minion_rogue_dynamite__e0_sneer",
+    "LocaId": "forge_attack_rogue_dynamite_sneer",
     "SkillParameters": {
       "laugh": 100.0,
       "charge": 2.0
@@ -18952,6 +19018,47 @@
     "IconAtlasId": "Skills_Pigs_01",
     "EffectIconAtlasId": "",
     "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "pig_support_amputate",
+    "AssetId": "Amputate",
+    "LocaId": "pig_support_amputate",
+    "SkillParameters": {
+      "heal_per_turn_in_percent": 15.0
+    },
+    "SkillTemplateType": "Amputate",
+    "EffectDuration": 0,
+    "TargetType": "Support",
+    "EffectType": "Blessing",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": true,
+    "IconAssetId": "Heal",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "pig_attack_hex",
+    "AssetId": "Hex",
+    "LocaId": "pig_attack_hex",
+    "SkillParameters": {
+      "damage_in_percent": 40.0,
+      "charge": 2.0
+    },
+    "SkillTemplateType": "AttackAndApplyHex",
+    "EffectDuration": 10,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "StrongestNoOwnDebuff",
+    "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": false,
+    "IconAssetId": "AttackCurse",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "AttackCurse",
     "TargetCulling": null
   }
 ]
