@@ -111,13 +111,13 @@
    "type": "Attack",
    "source": "pig_attack_minion_bird_catcher",
    "name": "Catch",
-   "desc": "Deals [ff0000]{value_1}[-] damage. [00a800]{value_3}%[-] chance to stun target for [ff0000]{value_2}[-] turn.",
+   "desc": "Deals [ff0000]{value_1}[-] damage. Every [ff0000]{value_6}[-] attacks in a row on the same target, stuns it for [ff0000]{value_2}[-] turn.",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "AttackCurse",
    "params": {
     "damage_in_percent": 100,
-    "chance": 15,
+    "stun_every": 2,
     "duration": 1,
     "use_skill_asset": 1
    },
@@ -136,6 +136,9 @@
     },
     "{value_2}": {
      "expr": "(p(\"duration\"))"
+    },
+    "{value_6}": {
+     "expr": "((p(\"stun_every\")))"
     }
    },
    "template": "AttackWithStunChanceSkill",
@@ -167,7 +170,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_bird_catcher",
-  "fingerprint": "66a12d0809a85aabd7b0ce6c9aff1b1220b8ec8c",
+  "fingerprint": "ec4a035249b3ac66e498586d41a6c11e341f50a4",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -310,13 +313,13 @@
      "type": "Attack",
      "source": "pig_attack_minion_bird_catcher",
      "name": "Catch",
-     "desc": "Deals [ff0000]{value_1}[-] damage. [00a800]{value_3}%[-] chance to stun target for [ff0000]{value_2}[-] turn.",
+     "desc": "Deals [ff0000]{value_1}[-] damage. Every [ff0000]{value_6}[-] attacks in a row on the same target, stuns it for [ff0000]{value_2}[-] turn.",
      "color": "E55B5B",
      "atlas": "Skills_Pigs_01",
      "icon": "AttackCurse",
      "params": {
       "damage_in_percent": 100,
-      "chance": 15,
+      "stun_every": 2,
       "duration": 1,
       "use_skill_asset": 1
      },
@@ -335,6 +338,9 @@
       },
       "{value_2}": {
        "expr": "(p(\"duration\"))"
+      },
+      "{value_6}": {
+       "expr": "((p(\"stun_every\")))"
       }
      },
      "template": "AttackWithStunChanceSkill",

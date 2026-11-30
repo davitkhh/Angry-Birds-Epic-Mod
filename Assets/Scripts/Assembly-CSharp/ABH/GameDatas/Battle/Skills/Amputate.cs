@@ -83,7 +83,8 @@ namespace ABH.GameDatas.Battle.Skills
 			m_Battle = battle;
 			m_InitialTarget = target;
 			// The target was picked at the start of the turn; pick again if that ally no longer qualifies.
-			var ally = IsValidAlly(source, target) ? target : PickAlly(battle, source);
+			// (Not for a player-controlled caster: the player's pick stands.)
+			var ally = IsValidAlly(source, target) ? target : BaconDraft.UsesPickedTarget(source) ? null : PickAlly(battle, source);
 			if (ally == null)
 			{
 				yield break;

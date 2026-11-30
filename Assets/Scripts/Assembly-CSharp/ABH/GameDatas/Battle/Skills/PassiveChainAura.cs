@@ -39,7 +39,9 @@ namespace ABH.GameDatas.Battle.Skills
 				list.Add(m_DamagePercentage);
 				var values = list;
 				BattleEffectGameData battleEffectGameData = null;
-				battleEffectGameData = target2.CombatantMainHandEquipment.Perk.Type != PerkType.ChainAttack ? new BattleEffectGameData(target2, target2, new List<BattleEffect>
+				// Allies without gear (Bacon Draft pigs) get the chain chance itself.
+				var mainHand = target2.CombatantMainHandEquipment;
+				battleEffectGameData = mainHand == null || mainHand.Perk == null || mainHand.Perk.Type != PerkType.ChainAttack ? new BattleEffectGameData(target2, target2, new List<BattleEffect>
 				{
 					new BattleEffect
 					{

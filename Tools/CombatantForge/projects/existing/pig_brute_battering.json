@@ -59,7 +59,7 @@
  "abilities": [
   {
    "uid": "a0_a809a",
-   "origin": "pig_attack_brute_battering",
+   "origin": "forge_attack_battering_battering_ram",
    "type": "Attack",
    "source": "pig_attack_brute_battering",
    "name": "Battering Ram",
@@ -99,7 +99,97 @@
    },
    "template": "AttackWithCollateralDamageAndStun",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "effects": [
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "MainHand",
+     "prefab": "SkillFX_WeaponEffect_Blow_Medium",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "UseTargetBoneRotation": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "",
+     "onHit": true,
+     "onHitPrefix": "SkillFX_Hit_Single",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Strong",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SKillFX_Hit_Impact_Frontal",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirstream_Small",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirflow_Weak",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "offsetX": 85,
+     "offsetY": -40
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "SlowMotion",
+     "anchor": "Center",
+     "prefab": "",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "slow": {
+      "scale": 0.3,
+      "duration": 0.5,
+      "ease": 0.1,
+      "easeOut": 0.1
+     }
+    }
+   ],
+   "nameId": "forge_attack_battering_battering_ram"
   },
   {
    "uid": "a1_a22dc",
@@ -149,14 +239,14 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_brute_battering",
-  "fingerprint": "5bcedbaf007c04ca3900e4dcf65b3e2578ce96db",
+  "fingerprint": "56445b879ac500a8ae994a01913ba1ad2e584077",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 100,
+    "Percentage": 100.0,
     "ComboChain": [
-     "pig_attack_brute_battering"
+     "forge_attack_battering_battering_ram"
     ]
    }
   ],
@@ -240,7 +330,7 @@
    "abilities": [
     {
      "uid": "a0_a809a",
-     "origin": "pig_attack_brute_battering",
+     "origin": "forge_attack_battering_battering_ram",
      "type": "Attack",
      "source": "pig_attack_brute_battering",
      "name": "Battering Ram",
@@ -280,7 +370,97 @@
      },
      "template": "AttackWithCollateralDamageAndStun",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "effects": [
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "MainHand",
+       "prefab": "SkillFX_WeaponEffect_Blow_Medium",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {
+        "UseTargetBoneRotation": "1"
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "",
+       "onHit": true,
+       "onHitPrefix": "SkillFX_Hit_Single",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "GlobalCamera",
+       "anchor": "Bottom",
+       "prefab": "Camera_Shake_Strong",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SKillFX_Hit_Impact_Frontal",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Center",
+       "prefab": "SkillFX_Generic_BodyAirstream_Small",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Center",
+       "prefab": "SkillFX_Generic_BodyAirflow_Weak",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "offsetX": 85,
+       "offsetY": -40
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "SlowMotion",
+       "anchor": "Center",
+       "prefab": "",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "slow": {
+        "scale": 0.3,
+        "duration": 0.5,
+        "ease": 0.1,
+        "easeOut": 0.1
+       }
+      }
+     ],
+     "nameId": "forge_attack_battering_battering_ram"
     },
     {
      "uid": "a1_a22dc",
@@ -307,5 +487,6 @@
     }
    ]
   }
- }
+ },
+ "publishedAt": "2026-11-29 12:19"
 }

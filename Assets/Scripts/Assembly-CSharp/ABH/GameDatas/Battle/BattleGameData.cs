@@ -24,6 +24,9 @@ namespace ABH.GameDatas.Battle
 		// Birds the player brought into the battle (friend bird included, banner not); used by star conditions
 		public int m_BirdsEnteredCount;
 
+		// What the condition stars track while the battle runs (BattleStars.Progress)
+		public BattleStars.Progress m_StarProgress = new BattleStars.Progress();
+
 		public int m_CurrentTurn;
 
 		public int m_CurrentWaveTurn;
@@ -41,6 +44,9 @@ namespace ABH.GameDatas.Battle
 		public bool m_PigTurnCheated;
 
 		public List<BirdGameData> m_PvPBirds = new List<BirdGameData>();
+
+		// Bacon Draft arena mode (BaconDraft.cs).
+		public bool IsBaconDraft;
 
 		public BannerCombatant m_BirdBanner;
 

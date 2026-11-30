@@ -115,6 +115,12 @@ public static class ForgeProjectiles
 		public Vary[] vary;
 		// a random component's pictures: each piece shows one (none: every piece shows image)
 		public Pick[] picks;
+		// a mid-flight switch (the Forge's slot.swapAt): each piece shows swapImage instead of image once this much of
+		// its flight (a trail or impact piece: of its life) has passed; below 0 = never
+		public float swapAt = -1f;
+		public string swapImage;
+		public float swapPivotX = 0.5f;
+		public float swapPivotY = 0.5f;
 		// add-ons on each piece (ForgeProjectileAddons): a lit-fuse spark, eye beams
 		public SparkAddon[] sparks;
 		public BeamsAddon[] beams;
@@ -136,6 +142,9 @@ public static class ForgeProjectiles
 		public Sprite[] m_Picks;
 
 		[NonSerialized]
+		public Sprite m_Swap;
+
+		[NonSerialized]
 		public Material m_RibbonMaterial;
 	}
 
@@ -144,6 +153,8 @@ public static class ForgeProjectiles
 	[Serializable]
 	public class SparkAddon
 	{
+		// with a mid-flight switch: 1 = shown only before it (it follows the first picture), 2 = only after, 0 = always
+		public int phase;
 		public float x;
 		public float y;
 		public float scale = 0.42f;
@@ -160,6 +171,8 @@ public static class ForgeProjectiles
 	[Serializable]
 	public class BeamsAddon
 	{
+		// as SparkAddon.phase
+		public int phase;
 		public float[] eyes;
 		public float dirX = 1f;
 		public float dirY;
@@ -242,6 +255,14 @@ public static class ForgeProjectiles
 						}
 						c.m_Picks = picked.Count > 0 ? picked.ToArray() : null;
 					}
+					if (c.swapAt >= 0f && !string.IsNullOrEmpty(c.swapImage))
+					{
+						var tex = Resources.Load<Texture2D>(c.swapImage);
+						if (tex != null)
+						{
+							c.m_Swap = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(c.swapPivotX, c.swapPivotY), 1f);
+						}
+					}
 					if (c.sparks != null)
 					{
 						foreach (var a in c.sparks)
@@ -316,7 +337,8 @@ public static class ForgeProjectiles
 	// Fires the projectile from `from`: a fired component with "How many" above 1 aims at the targets in turn, otherwise at
 	// the one target (or the centre of several, as the game's projectiles do). Returns the seconds until its first hit.
 	// A ricochet (Ricochet.Launch) is the same shot flying on, not a new one, so it skips the "fired" (launch) pieces.
-	public static float Spawn(string nameId, Transform parent, Vector3 from, List<Vector3> targets, Vector3 centre, Vector3 rigScale, int layer, bool ricochet = false, Action<int, Vector3> onEvent = null)
+	// delay: seconds before it is fired (nothing shows until then); the returned time includes it.
+	public static float Spawn(string nameId, Transform parent, Vector3 from, List<Vector3> targets, Vector3 centre, Vector3 rigScale, int layer, bool ricochet = false, Action<int, Vector3> onEvent = null, float delay = 0f)
 	{
 		var def = Load(nameId);
 		if (def == null || targets == null || targets.Count == 0)
@@ -333,7 +355,7 @@ public static class ForgeProjectiles
 		var runner = go.AddComponent<ForgeProjectileRunner>();
 		LastRunner = runner;
 		runner.OnEvent = onEvent;
-		return runner.Begin(def, from, targets, centre, rigScale, layer, ricochet);
+		return runner.Begin(def, from, targets, centre, rigScale, layer, ricochet, delay);
 	}
 }
 
@@ -515,6 +537,8 @@ public class ForgeProjectileRunner : MonoBehaviour
 	// run's salt so each shot picks anew
 	private float m_PieceRoll;
 	private float m_RollSalt = -1f;
+	// how much of the piece being drawn's flight (a trail or impact piece: its life) has passed, 0-1 (Comp.swapAt)
+	private float m_PieceProg;
 
 	private float Roll(float a, float b)
 	{
@@ -648,7 +672,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		return new Vector2(Mathf.Lerp(f.origin.x, f.end.x, s), Mathf.Lerp(f.origin.y, f.end.y, s) + f.arc * 4f * s * (1f - s) + hop);
 	}
 
-	public float Begin(ForgeProjectiles.Def def, Vector3 from, List<Vector3> targets, Vector3 centre, Vector3 rigScale, int layer, bool ricochet = false)
+	public float Begin(ForgeProjectiles.Def def, Vector3 from, List<Vector3> targets, Vector3 centre, Vector3 rigScale, int layer, bool ricochet = false, float delay = 0f)
 	{
 		m_Def = def;
 		m_Ricochet = ricochet;
@@ -691,9 +715,11 @@ public class ForgeProjectileRunner : MonoBehaviour
 			TracksOf(ci, new HashSet<int>());
 		}
 		m_Over = 0f;
-		Simulate(0f);
+		// a delayed shot's clock starts below 0: nothing is drawn or fired before 0
+		m_Clock = -Mathf.Max(0f, delay);
+		Simulate(m_Clock);
 		m_FirstHit = firstHit == float.MaxValue ? 0f : firstHit;
-		return m_FirstHit;
+		return m_FirstHit - m_Clock;
 	}
 
 	private List<Flight> Flights(ForgeProjectiles.Comp c, int ci, int n, List<Vector2> list, Vector2 origin)
@@ -1158,10 +1184,15 @@ public class ForgeProjectileRunner : MonoBehaviour
 		var r = pool[used];
 		m_Used[ci] = used + 1;
 		r.enabled = true;
+		var swapped = c.m_Swap != null && m_PieceProg >= c.swapAt;
 		if (c.m_Picks != null)
 		{
 			// pooled renderers change pieces between frames: each draw shows its own piece's picture
 			r.sprite = c.m_Picks[Mathf.Clamp((int)(m_PieceRoll * c.m_Picks.Length), 0, c.m_Picks.Length - 1)];
+		}
+		else if (c.m_Swap != null)
+		{
+			r.sprite = swapped ? c.m_Swap : c.m_Sprite;
 		}
 		// components further down the list are drawn on top (the Forge draws them in order)
 		var phi = 0f;
@@ -1193,7 +1224,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		r.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
 		if (c.HasAddons)
 		{
-			ForgeProjectileAddons.For(r, c, m_Layer).Place(m_SimT, m_PieceAge, m_PieceMoments, alpha);
+			ForgeProjectileAddons.For(r, c, m_Layer).Place(m_SimT, m_PieceAge, m_PieceMoments, alpha, swapped);
 		}
 	}
 
@@ -1206,6 +1237,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		if (PieceAt(c, p, age, seed, k, turn, motion, out pos, out rot, out sx, out sy, out alpha, out hasDef, out def))
 		{
 			m_PieceRoll = Roll(seed + ci * 0.37f, k);
+			m_PieceProg = Mathf.Clamp01(age / Mathf.Max(0.02f, Pick(c, "life", seed, k, 5)));
 			m_PieceAge = age;
 			m_PieceMoments.Clear();
 			Draw(ci, pos, rot, sx, sy, alpha, hasDef, def);
@@ -1316,6 +1348,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 							}
 						}
 						m_PieceRoll = Roll(f.k + ci * 0.37f, f.t0);
+						m_PieceProg = Mathf.Clamp01((t - f.t0) / f.T);
 						Draw(ci, s.p, s.rot, 1f, 1f, s.alpha, s.hasDef, s.def);
 					}
 				}

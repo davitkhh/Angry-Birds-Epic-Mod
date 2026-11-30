@@ -369,6 +369,11 @@ namespace ABH.GameDatas.Battle
 		{
 			if (source != null)
 			{
+				// A charge given no targets (a summon started by a player's pig) shows its bubble on the charger.
+				if (targets == null || targets.Count == 0)
+				{
+					targets = new List<ICombatant> { source };
+				}
 				var bubbleSetting = new BubbleSetting();
 				bubbleSetting.TargetCombatant = VisualEffectTargetCombatant.Origin;
 				if (battle.IsPvP && source == targets[0] && !source.IsAlive)

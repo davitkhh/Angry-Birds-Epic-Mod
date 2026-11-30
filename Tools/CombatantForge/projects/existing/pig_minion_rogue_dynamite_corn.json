@@ -93,6 +93,30 @@
      "sx": 1,
      "sy": 1,
      "shear": 0
+    },
+    {
+     "uid": "euu550aw",
+     "kind": "spark",
+     "src": "spark:icon",
+     "name": "Fuse spark",
+     "w": 120,
+     "h": 120,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "follow": "jsu5hy65",
+     "tip": [
+      19.2,
+      45.1
+     ],
+     "scale": 0.39
     }
    ],
    "hidden": false,
@@ -101,40 +125,48 @@
  },
  "abilities": [
   {
-   "uid": "a0_c7da6",
-   "origin": "forge_attack_rogue_dynamite_kablowey",
+   "uid": "a1_4e896",
+   "origin": "forge_attack_rogue_dynamite_popcorn",
    "type": "Attack",
-   "source": "forge_attack_rogue_dynamite_kablowey",
-   "name": "Kablowey",
-   "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns. Deals [ff0000]{value_1}[-] damage to all enemies.",
+   "source": "forge_attack_rogue_dynamite_popcorn",
+   "name": "Popcorn",
+   "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns.  deals [ff0000]{value_1}[-] damage to all enemies and [ff0000]{value_5}[-] to [ff0000]{value_4}[-].",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "Attack",
    "params": {
     "damage_in_percent": 90,
     "all": 1,
-    "charge": 2,
-    "anim_projectile": 16310667,
+    "direct_hit_damage_in_percent": 110,
+    "popcorn_count": 4,
+    "popcorn_damage_in_percent": 15,
+    "anim_projectile": 1722383,
     "anim_impact_on_hit": 1,
     "anim_ranged": 1
    },
    "values": {
     "{value_1}": {
-     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+     "expr": "(A * ((p(\"damage_in_percent\")) / 100))"
     },
     "{value_2}": {
      "expr": "(p(\"charge\"))"
     },
-    "{value_4}": {
-     "expr": "(p(\"attack_count\"))"
-    },
     "{value_3}": {
-     "expr": "p(\"charge\")"
+     "expr": "(A * ((p(\"direct_hit_damage_in_percent\")) / 100))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"popcorn_count\"))"
+    },
+    "{value_5}": {
+     "expr": "(A * ((p(\"popcorn_damage_in_percent\")) / 100))"
     }
    },
-   "template": "SimpleAttackSkill",
+   "template": "PopcornAttack",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "paramEdits": {
+    "charge": 2
+   }
   },
   {
    "uid": "a1_c5e34",
@@ -187,14 +219,20 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_rogue_dynamite_corn",
-  "fingerprint": "d6e897322559a74821c3492b735fd9fd4e4f30f3",
+  "fingerprint": "fa42f26027d73893ddaca029de0b90b39c1acd6d",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 80,
+    "Percentage": 40,
     "ComboChain": [
      "forge_attack_rogue_dynamite_kablowey"
+    ]
+   },
+   {
+    "Percentage": 40,
+    "ComboChain": [
+     "forge_attack_rogue_dynamite_popcorn"
     ]
    },
    {
@@ -339,6 +377,47 @@
       }
      },
      "template": "SimpleAttackSkill",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_4e896",
+     "origin": "forge_attack_rogue_dynamite_popcorn",
+     "type": "Attack",
+     "source": "forge_attack_rogue_dynamite_popcorn",
+     "name": "Popcorn",
+     "desc": "Throws a corn bomb that deals [ff0000]{value_1}[-] damage to all enemies ([ff0000]{value_3}[-] to an enemy it lands right on). It pops [ff0000]{value_4}[-] popcorn at random combatants, friend or foe, dealing [ff0000]{value_5}[-] damage each.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 90,
+      "all": 1,
+      "direct_hit_damage_in_percent": 110,
+      "popcorn_count": 4,
+      "popcorn_damage_in_percent": 15,
+      "anim_projectile": 1722383,
+      "anim_impact_on_hit": 1,
+      "anim_ranged": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(A * ((p(\"damage_in_percent\")) / 100))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_3}": {
+       "expr": "(A * ((p(\"direct_hit_damage_in_percent\")) / 100))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"popcorn_count\"))"
+      },
+      "{value_5}": {
+       "expr": "(A * ((p(\"popcorn_damage_in_percent\")) / 100))"
+      }
+     },
+     "template": "PopcornAttack",
      "duration": 0,
      "design": ""
     },

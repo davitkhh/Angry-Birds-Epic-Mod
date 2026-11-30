@@ -105,19 +105,23 @@ public class BattleResultLost : MonoBehaviour
 		m_BattleData = ClientInfo.CurrentBattleGameData;
 		List<ICombatant> value;
 		m_BattleData.m_CombatantsPerFaction.TryGetValue(Faction.Birds, out value);
-		CreateCombatants(value.Where(c => !c.IsBanner).ToList());
+		CreateCombatants(value.Where(c => !c.IsBanner && (!BaconDraft.IsActive(m_BattleData) || BaconDraft.IsHero(m_BattleData, c))).ToList());
 		m_BattleData.m_CombatantsPerFaction.TryGetValue(Faction.Pigs, out value);
 		if (m_BattleData.IsPvP)
 		{
-			CreatePvPCombatants(value.Where(c => !c.IsBanner).ToList());
+			CreatePvPCombatants(value.Where(c => !c.IsBanner && (!BaconDraft.IsActive(m_BattleData) || BaconDraft.IsHero(m_BattleData, c))).ToList());
 		}
 		else
 		{
-			CreateStrongestPig(value.Where(c => !c.IsBanner).ToList());
+			CreateStrongestPig(value.Where(c => !c.IsBanner && (!BaconDraft.IsActive(m_BattleData) || BaconDraft.IsHero(m_BattleData, c))).ToList());
 		}
 		foreach (var item in value)
 		{
-			item.CombatantView.DisableGlow();
+			// Bacon Draft pigs that fell and weren't replaced have no view any more.
+			if (item.CombatantView != null)
+			{
+				item.CombatantView.DisableGlow();
+			}
 		}
 	}
 

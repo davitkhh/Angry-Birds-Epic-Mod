@@ -134,6 +134,75 @@ public class CharacterControlHUD : MonoBehaviour
 
 	private Transform[] m_AimDots;
 
+	// PaperTargeting's reticles are built in this HUD's marker frame and drawn with its material.
+	public Transform Marker
+	{
+		get
+		{
+			return m_Marker;
+		}
+	}
+
+	public Material BaseMaterial
+	{
+		get
+		{
+			return m_baseMaterial;
+		}
+	}
+
+	// Height and depth offset of the ring's dashes in the marker frame (as the Fog Machine X uses).
+	public static readonly Vector3 MarkerFaceOffset = new Vector3(0f, -8f, 8f);
+
+	// One reticle wedge in the marker's xz plane: a solid block like the ring's dashes, a white face
+	// (CharacterControlHUD.png's white bar) at height 6 with gray sides (its gray bar) running from the face's edges
+	// straight down to the bottom at -6. Its narrow end (half width innerHalf) sits at x 0, its wide end (outerHalf) at x length.
+	// The wedges use only solid texels (the bars' outlined / transparent margins would pull the face away from the
+	// sides): the white bar's solid middle (as the X's centre square) and the gray bar's middle.
+	private static readonly Vector2 FaceSolid0 = Texel(10f, 114f);
+
+	private static readonly Vector2 FaceSolid1 = Texel(22f, 114f);
+
+	private static readonly Vector2 FaceSolid2 = Texel(10f, 107f);
+
+	private static readonly Vector2 FaceSolid3 = Texel(22f, 107f);
+
+	private static readonly Vector2 WallSolid0 = Texel(70f, 123f);
+
+	private static readonly Vector2 WallSolid1 = Texel(90f, 123f);
+
+	private static readonly Vector2 WallSolid2 = Texel(70f, 119f);
+
+	private static readonly Vector2 WallSolid3 = Texel(90f, 119f);
+
+	public static Mesh BuildWedgeMesh(float innerHalf, float outerHalf, float length)
+	{
+		var vertices = new List<Vector3>();
+		var uvs = new List<Vector2>();
+		var triangles = new List<int>();
+		var corners = new[] { new Vector3(0f, 0f, -innerHalf), new Vector3(length, 0f, -outerHalf), new Vector3(length, 0f, outerHalf), new Vector3(0f, 0f, innerHalf) };
+		var top = new Vector3(0f, 6f, 0f);
+		var bottom = new Vector3(0f, -6f, 0f);
+		// The material draws in triangle order (no depth sorting), so the block is built far to near as seen from the face
+		// side: the bottom first, then the sides, then the face, which covers the sides facing away from the viewer.
+		AddQuad(vertices, uvs, triangles, corners[0] + bottom, corners[1] + bottom, corners[3] + bottom, corners[2] + bottom, WallSolid0, WallSolid1, WallSolid2, WallSolid3);
+		for (var i = 0; i < 4; i++)
+		{
+			var p0 = corners[i];
+			var p1 = corners[(i + 1) % 4];
+			AddQuad(vertices, uvs, triangles, p0 + bottom, p1 + bottom, p0 + top, p1 + top, WallSolid0, WallSolid1, WallSolid2, WallSolid3);
+		}
+		var h = top;
+		AddQuad(vertices, uvs, triangles, h + new Vector3(0f, 0f, -innerHalf), h + new Vector3(length, 0f, -outerHalf), h + new Vector3(0f, 0f, innerHalf), h + new Vector3(length, 0f, outerHalf), FaceSolid0, FaceSolid1, FaceSolid2, FaceSolid3);
+		var mesh = new Mesh();
+		mesh.name = "PaperTargetingWedge";
+		mesh.SetVertices(vertices);
+		mesh.SetUVs(0, uvs);
+		mesh.SetTriangles(triangles, 0);
+		mesh.RecalculateBounds();
+		return mesh;
+	}
+
 	private void Awake()
 	{
 		m_BaseRotation = m_RotationControl.rotation;

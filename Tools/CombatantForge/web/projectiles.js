@@ -604,7 +604,7 @@
       def = def ? mul2(S2, def) : S2;
       sx = sy = sc;
     }
-    return { x: px, y: py, rot: turn + randomTurn + pickOf(p, 'spin', seed, k, 10) * age * Math.PI / 180, sx, sy, alpha: p.fade ? 1 - a : 1, def };
+    return { x: px, y: py, rot: turn + randomTurn + pickOf(p, 'spin', seed, k, 10) * age * Math.PI / 180, sx, sy, alpha: p.fade ? 1 - a : 1, def, prog: a };
   }
   // The pieces an air trail leaves behind what it follows between two times: each one's place, index and turn.
   // How fast a track goes on average (a fired shot: its flight speed; a piece: from where it starts to where it ends).
@@ -696,7 +696,8 @@
           over = Math.max(over, f.stopT + f.lingerT);
           const s = shotAt(f, t);
           // age and its hits / bounces so far: what its eye beams flash on
-          if (s) draws.push({ c, ...s, pid: `${c.uid}:${f.k}`, age: t - f.t0, moments: f.events.filter(ev => ev.t <= t).map(ev => ({ kind: ev.kind, ago: t - ev.t })) });
+          // prog: how much of its flight has passed (a mid-flight art switch, slot.swapAt), 1 from the hit on
+          if (s) draws.push({ c, ...s, pid: `${c.uid}:${f.k}`, age: t - f.t0, prog: Math.min(1, Math.max(0, (t - f.t0) / f.T)), moments: f.events.filter(ev => ev.t <= t).map(ev => ({ kind: ev.kind, ago: t - ev.t })) });
         }
         continue;
       }
@@ -903,7 +904,11 @@
     ctx.globalAlpha = alpha;
     const art = slot.random ? slot.layers.filter(l => !l.hidden && !isOverlay(l)) : [];
     // a random component: each piece shows one of its art layers, steady through its life and new each firing
-    const shown = art.length > 1 ? pickedLayers(slot.layers.filter(l => !l.hidden), art[Math.floor(roll01(`${d.pid}:${P.t0 || 0}`) * art.length)]) : slot.layers;
+    // a mid-flight switch (slot.swapAt, ForgeProjectiles.Comp.swapAt): its first art layer, then its second from that
+    // much of the flight (a piece: of its life) on
+    const swap = !slot.random && slot.swapAt != null ? slot.layers.filter(l => !l.hidden && !isOverlay(l)) : [];
+    const shown = art.length > 1 ? pickedLayers(slot.layers.filter(l => !l.hidden), art[Math.floor(roll01(`${d.pid}:${P.t0 || 0}`) * art.length)])
+      : swap.length > 1 ? pickedLayers(slot.layers.filter(l => !l.hidden), swap[(d.prog ?? 0) >= slot.swapAt ? 1 : 0]) : slot.layers;
     for (const layer of shown) {
       if (layer.hidden || isOverlay(layer)) continue;
       const image = img(layer.src);

@@ -115,7 +115,8 @@ namespace ABH.GameDatas.Battle.Skills
 			var view = source.CombatantView;
 			var pacing = DIContainerLogic.GetPacingBalancing();
 			// The target was picked at the start of the turn; pick again if that ally no longer qualifies.
-			var ally = IsValidAlly(battle, source, target, base.Model) ? target : PickAlly(battle, source, base.Model);
+			// (Not for a player-controlled caster: the player's pick stands.)
+			var ally = IsValidAlly(battle, source, target, base.Model) ? target : BaconDraft.UsesPickedTarget(source) ? null : PickAlly(battle, source, base.Model);
 
 			// 1. Porky gets mad.
 			yield return new WaitForSeconds(view.PlayRageAnimation());

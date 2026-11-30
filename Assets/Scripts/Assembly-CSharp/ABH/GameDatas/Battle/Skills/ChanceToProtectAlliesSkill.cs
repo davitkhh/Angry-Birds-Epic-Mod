@@ -33,7 +33,20 @@ namespace ABH.GameDatas.Battle.Skills
 			var source2 = source;
 			var allAllies = battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction == source2.CombatantFaction && c != source2).ToList();
 			m_Targets = new List<ICombatant>();
-			while ((float)m_Targets.Count < m_AmountOfAllies && allAllies.Count > 0)
+			var amount = m_AmountOfAllies;
+			// A player-controlled caster protects the ally the player picked; only further slots are random.
+			if (BaconDraft.UsesPickedTarget(source))
+			{
+				if (allAllies.Remove(target))
+				{
+					m_Targets.Add(target);
+				}
+				else
+				{
+					amount -= 1f;
+				}
+			}
+			while ((float)m_Targets.Count < amount && allAllies.Count > 0)
 			{
 				var chosenOne = allAllies[Random.Range(0, allAllies.Count)];
 				m_Targets.Add(chosenOne);

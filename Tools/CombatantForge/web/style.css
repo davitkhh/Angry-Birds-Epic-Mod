@@ -112,6 +112,8 @@ code { background: var(--raised); padding: 0 3px; border-radius: 3px; }
 .ttIcon { position: absolute; cursor: pointer; }
 .ttIcon:hover { filter: brightness(1.15); }
 .ttValue { position: absolute; text-align: center; }
+.ttBerserked { position: absolute; display: flex; align-items: center; height: 30px; font-size: 22px; color: #a83336; white-space: pre; }
+.ttBerserked img { width: 28px; height: auto; margin-right: 1px; }
 .ttCharge { position: absolute; height: 12px; background: #105598; border-radius: 6px; opacity: .55; }
 
 #abilityList { display: flex; flex-direction: column; gap: 6px; }
@@ -222,7 +224,8 @@ dialog.small { width: 330px; }
 .ability input.title:hover, .ability input.title:focus { background: var(--bg); border-color: var(--line); }
 #targetControls[hidden] { display: none; }
 #targetControls { gap: 6px; }
-#targetCount { min-width: 18px; text-align: center; }
+#targetCount, #allyCount { min-width: 18px; text-align: center; }
+#allyControls { margin-left: 8px; }
 .motion { background: var(--bg); border-radius: 6px; padding: 4px 7px; }
 .motion > summary { cursor: pointer; font-size: 12px; color: var(--dim); list-style: none; display: flex; gap: 6px; align-items: center; }
 .motion > summary::-webkit-details-marker { display: none; }
@@ -259,7 +262,7 @@ dialog.small { width: 330px; }
 .movePick small { display: block; color: var(--dim); font-family: ui-monospace, monospace; }
 .pickBtn { text-align: left; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .movePick button.on { border-color: var(--accent); }
-#targetCount { cursor: text; border-bottom: 1px dashed var(--line); }
+#targetCount, #allyCount { cursor: text; border-bottom: 1px dashed var(--line); }
 #modeTabs { flex: none; }
 #modeTabs button { padding: 3px 12px; }
 body.projMode .combatOnly { display: none !important; }

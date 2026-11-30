@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using ABH.GameDatas.Interfaces;
 using ABH.Shared.Generic;
 using ABH.Shared.Models.Generic;
@@ -30,6 +31,20 @@ namespace ABH.GameDatas.Battle.Skills
 
 		private bool m_CleanseAfterDeath;
 
+		// "stun_every": stun on every Nth consecutive attack of the same combatant on the same target instead of rolling "chance"
+		private int m_StunEvery;
+
+		private class StunCounter
+		{
+			public int Attacks;
+
+			public bool StunThisAttack;
+
+			public ICombatant LastTarget;
+		}
+
+		private static readonly ConditionalWeakTable<ICombatant, StunCounter> s_StunCounters = new ConditionalWeakTable<ICombatant, StunCounter>();
+
 		public override void Init(SkillGameData model)
 		{
 			base.Init(model);
@@ -49,6 +64,26 @@ namespace ABH.GameDatas.Battle.Skills
 				m_StunChance = m_StunVsWetChance;
 			}
 			m_UseSkillAssetId = base.Model.SkillParameters.ContainsKey("use_skill_asset");
+			var stunEvery = 0f;
+			base.Model.SkillParameters.TryGetValue("stun_every", out stunEvery);
+			m_StunEvery = (int)stunEvery;
+			if (m_StunEvery > 0)
+			{
+				// Counted once per attack (not per target hit), before any damage is dealt
+				ActionsBeforeTargetSelection.Add(delegate(BattleGameData battle, ICombatant source, ICombatant target)
+				{
+					var counter = s_StunCounters.GetOrCreateValue(source);
+					// Switching targets restarts the count
+					if (counter.LastTarget != target)
+					{
+						counter.LastTarget = target;
+						counter.Attacks = 0;
+					}
+					counter.Attacks++;
+					counter.StunThisAttack = counter.Attacks % m_StunEvery == 0;
+					return 0f;
+				});
+			}
 			ActionsBeforeTargetSelection.Add(delegate(BattleGameData battle, ICombatant source, ICombatant target)
 			{
 				if (source.CombatantView.m_AssetController is TentacleAssetController)
@@ -65,7 +100,7 @@ namespace ABH.GameDatas.Battle.Skills
 
 		public override void ShareableActionPart(BattleGameData battle, ICombatant source, ICombatant target, bool isShared)
 		{
-			if ((!m_StunVsWet || target.CurrrentEffects.ContainsKey("WaterBomb")) && !(m_StunChance / 100f < UnityEngine.Random.value))
+			if ((!m_StunVsWet || target.CurrrentEffects.ContainsKey("WaterBomb")) && RollStun(source))
 			{
 				DebugLog.Log("Stunned");
 				var effectIdent = "Stun";
@@ -110,6 +145,16 @@ namespace ABH.GameDatas.Battle.Skills
 			}
 		}
 
+		private bool RollStun(ICombatant source)
+		{
+			if (m_StunEvery > 0)
+			{
+				StunCounter counter;
+				return s_StunCounters.TryGetValue(source, out counter) && counter.StunThisAttack;
+			}
+			return !(m_StunChance / 100f < UnityEngine.Random.value);
+		}
+
 		private void OnTentacleStunRemoved(BattleEffectGameData stunEffect)
 		{
 			var target = stunEffect.m_Target;
@@ -149,6 +194,7 @@ namespace ABH.GameDatas.Battle.Skills
 			dictionary.Add("{value_3}", string.Empty + m_StunChance);
 			dictionary.Add("{value_4}", string.Empty + m_AttackCount);
 			dictionary.Add("{value_2}", string.Empty + m_StunDuration);
+			dictionary.Add("{value_6}", string.Empty + m_StunEvery);
 			return DIContainerInfrastructure.GetLocaService().GetSkillDescriptions(base.Model.SkillDescription, dictionary);
 		}
 

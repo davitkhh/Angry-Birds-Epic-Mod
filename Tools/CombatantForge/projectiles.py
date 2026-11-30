@@ -776,9 +776,10 @@ def _art(layers):
     return [l for l in layers if not l.get('kind') and not l.get('hidden')]
 
 
-def _addons(project, c, layers, folder, name, written):
+def _addons(project, c, layers, folder, name, written, swap=None):
     """A component's spark and eye beams layers for the game (ForgeProjectileAddons.cs): points in the component's
-    space, plus a cover picture of its art layers above each one."""
+    space, plus a cover picture of its art layers above each one. swap: the (before, after) art layer uids of a
+    mid-flight switch; an add-on following one of them shows only while it does (phase 1 / 2)."""
     import publish as pub
     import sparks as sp
     import beams as bm
@@ -808,6 +809,12 @@ def _addons(project, c, layers, folder, name, written):
         a, b, d, e, cx, cy = pub._layer_affine(followed or layer)
         entry = {}
         above = _art(layers[i + 1:])
+        if swap:
+            phase = 1 if layer.get('follow') == swap[0] else 2 if layer.get('follow') == swap[1] else 0
+            entry['phase'] = phase
+            # its cover is only the art shown at the same time
+            hidden = {1: swap[1], 2: swap[0]}.get(phase)
+            above = [l for l in above if l.get('uid') != hidden]
         if above:
             image, pivot = bake_component(above)
             file = os.path.join(folder, '%s_%s%d_cover.png' % (c['uid'], kind, n))
@@ -881,7 +888,10 @@ def publish(project):
             entry.update({'ribbonImage': 'ForgeProjectiles/%s/%s_ribbon' % (name, c['uid']),
                           'ribbonWidth': float(abs(layer.get('h', image.height)) * abs(layer.get('sy', 1))), 'ribbonTile': float(abs(layer.get('w', image.width)))})
         elif layers:
-            image, pivot = bake_component(layers)
+            slot = project['slots'].get(c['uid']) or {}
+            # a mid-flight switch: the first art layer is the picture, the second the one it switches to
+            swap = (layers[0].get('uid'), layers[1].get('uid')) if slot.get('swapAt') is not None and not slot.get('random') and len(layers) > 1 else None
+            image, pivot = bake_component(layers[:1] if swap else layers)
             file = os.path.join(folder, c['uid'] + '.png')
             image.save(file)
             _meta(file, 'texture')
@@ -897,7 +907,15 @@ def publish(project):
                     _meta(file, 'texture')
                     written.add(os.path.basename(file))
                     entry['picks'].append({'image': 'ForgeProjectiles/%s/%s' % (name, os.path.basename(file)[:-4]), 'pivotX': round(pivot[0], 5), 'pivotY': round(pivot[1], 5)})
-            entry.update(_addons(project, c, stack, folder, name, written))
+            if swap:
+                image, pivot = bake_component(layers[1:2])
+                file = os.path.join(folder, '%s_swap.png' % c['uid'])
+                image.save(file)
+                _meta(file, 'texture')
+                written.add(os.path.basename(file))
+                entry.update({'swapAt': float(slot['swapAt']), 'swapImage': 'ForgeProjectiles/%s/%s_swap' % (name, c['uid']),
+                              'swapPivotX': round(pivot[0], 5), 'swapPivotY': round(pivot[1], 5)})
+            entry.update(_addons(project, c, stack, folder, name, written, swap))
         out.append(entry)
     # pictures of components that are gone
     for f in os.listdir(folder):

@@ -116,7 +116,11 @@ public class BattleMgr : BattleMgrBase
 			m_BirdUnlock = BirdUnlockSequence.Active;
 			m_BirdUnlock.PrepareBattleScene(this);
 		}
-		DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("entered_battle", m_Model.Balancing.NameId);
+		// Bacon Draft runs on the ranked arena's battle data; its tutorials (keyed by battle name) are not for it.
+		if (!m_Model.IsBaconDraft)
+		{
+			DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("entered_battle", m_Model.Balancing.NameId);
+		}
 		if (m_BirdUnlock != null)
 		{
 			m_SceneryCamera = m_BirdUnlock.BattleCamera;
@@ -188,7 +192,10 @@ public class BattleMgr : BattleMgrBase
 				}
 			}
 			DIContainerInfrastructure.GetCurrentPlayer().m_LastBattle = base.Model.Balancing.NameId;
-			DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("entered_battle_wave", m_Model.CurrentWaveIndex.ToString());
+			if (!m_Model.IsBaconDraft)
+			{
+				DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("entered_battle_wave", m_Model.CurrentWaveIndex.ToString());
+			}
 		}
 		foreach (var key in m_PreCachedCharacterAssets.Keys)
 		{
@@ -307,7 +314,12 @@ public class BattleMgr : BattleMgrBase
 			}
 		}
 		DebugLog.Log(GetType(), "Start: Setting up initial positions for combatants");
-		if (m_BirdUnlock == null)
+		if (BaconDraft.IsActive(m_Model))
+		{
+			// Bacon Draft: the draft makes the teams, which then walk in (BaconDraftDirector).
+			yield return StartCoroutine(BaconDraftDirector.For(this).RunDraft());
+		}
+		else if (m_BirdUnlock == null)
 		{
 			yield return StartCoroutine(SetupInitialPositions());
 		}
@@ -1049,7 +1061,7 @@ public class BattleMgr : BattleMgrBase
 
 	public void AutoBattleSelectRageSkill()
 	{
-		if (!base.Model.IsRageFull(Faction.Birds) || base.Model.m_CombatantsPerFaction[Faction.Birds].Any(b => (b as BirdCombatant).UseRage))
+		if (!base.Model.IsRageFull(Faction.Birds) || base.Model.m_CombatantsPerFaction[Faction.Birds].Any(b => b is BirdCombatant && (b as BirdCombatant).UseRage))
 		{
 			return;
 		}
@@ -1102,12 +1114,22 @@ public class BattleMgr : BattleMgrBase
 				character.ActedThisTurn = false;
 			}
 		}
+		// Bacon Draft: a side with nobody standing gets its fallen pigs back from its deck right away.
+		if (BaconDraft.IsActive(m_Model))
+		{
+			yield return StartCoroutine(BaconDraftDirector.For(this).ReplaceIfWipedOut());
+		}
 		m_LastStepTurn = base.Model.m_CurrentTurn;
 		DIContainerLogic.GetBattleService().UpdateCurrentCombatant(base.Model);
 		if (m_LastStepTurn != base.Model.m_CurrentTurn)
 		{
 			m_NewTurnStart = false;
-			if (m_Model.IsPvP)
+			if (BaconDraft.IsActive(m_Model))
+			{
+				// A knocked out hero ally's revive moves on (only that: the arena's version also re-applies every passive).
+				yield return StartCoroutine(BaconDraftDirector.For(this).ReviveTick(Faction.Birds));
+			}
+			else if (m_Model.IsPvP)
 			{
 				yield return StartCoroutine(DoKnockedOutOnesTurnForFaction(base.Model.m_CombatantsPerFaction[Faction.Birds].Where(c => c.IsKnockedOut).ToList()));
 			}
@@ -1154,15 +1176,22 @@ public class BattleMgr : BattleMgrBase
 				m_BattleUI.ShowTurnIndicator(Faction.Pigs, Faction.Birds);
 				DIContainerLogic.GetPvpObjectivesService().RoundOver();
 			}
-			if (base.Model.IsPvP && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1 && base.Model.m_CurrentTurn > 0)
+			if (base.Model.IsPvP && !BaconDraft.IsActive(m_Model) && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1 && base.Model.m_CurrentTurn > 0)
 			{
 				StartCoroutine(m_BattleUI.HideAndShowPvPTip(3));
+			}
+			// Bacon Draft: the player replaces pigs that fell since their last turn, from their deck.
+			if (BaconDraft.IsActive(m_Model) && !base.Model.m_PigsStartTurn)
+			{
+				yield return StartCoroutine(BaconDraftDirector.For(this).ReplaceFallen(Faction.Birds));
+				notActedBirds = base.Model.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Birds && !c.ActedThisTurn).ToList();
+				BaconDraftDirector.For(this).BeginTurn(Faction.Birds);
 			}
 			m_BirdTurnStarted = true;
 			for (var j = 0; j < base.Model.m_CombatantsPerFaction[Faction.Birds].Count; j++)
 			{
 				var bird = base.Model.m_CombatantsPerFaction[Faction.Birds][j];
-				bird.CombatantView.ToggleReviveme(true);
+				if (bird.CombatantView != null) bird.CombatantView.ToggleReviveme(true);
 			}
 			var waitTimeBirds = 0f;
 			var birdsCopy = base.Model.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Birds).ToList();
@@ -1282,7 +1311,7 @@ public class BattleMgr : BattleMgrBase
 				for (var i2 = 0; i2 < base.Model.m_CombatantsPerFaction[Faction.Birds].Count; i2++)
 				{
 					var bird3 = base.Model.m_CombatantsPerFaction[Faction.Birds][i2];
-					bird3.CombatantView.ToggleReviveme(false);
+					if (bird3.CombatantView != null) bird3.CombatantView.ToggleReviveme(false);
 				}
 				foreach (var character4 in base.Model.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Birds))
 				{
@@ -1311,9 +1340,14 @@ public class BattleMgr : BattleMgrBase
 					}
 				}
 			}
+			// Turn counting stars: the birds' turn ends here (not when the pigs got to start the round)
+			if (!base.Model.m_PigsStartTurn)
+			{
+				BattleStars.OnBirdsTurnEnded(base.Model);
+			}
 			base.Model.m_PigsStartTurn = false;
 			DebugLog.Log(GetType(), "DoNextTurn: Pigs Turn started");
-			if (base.Model.IsPvP)
+			if (base.Model.IsPvP && !BaconDraft.IsActive(m_Model))
 			{
 				yield return StartCoroutine(DoKnockedOutOnesTurnForFaction(base.Model.m_CombatantsPerFaction[Faction.Pigs].Where(c => c.IsKnockedOut).ToList()));
 				aiTurn = DIContainerLogic.GetBattleService().m_PvpIntelligence.CalculateTurn(base.Model);
@@ -1321,9 +1355,17 @@ public class BattleMgr : BattleMgrBase
 			LogCharactersByInitiative();
 			DIContainerLogic.GetPvpObjectivesService().RoundOver();
 			m_BattleUI.ShowTurnIndicator(Faction.Birds, Faction.Pigs);
-			if (base.Model.IsPvP && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
+			if (base.Model.IsPvP && !BaconDraft.IsActive(m_Model) && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
 			{
 				StartCoroutine(m_BattleUI.HideAndShowPvPTip(2));
+			}
+			// Bacon Draft: the opponent replaces its fallen pigs from its deck.
+			if (BaconDraft.IsActive(m_Model))
+			{
+				yield return StartCoroutine(BaconDraftDirector.For(this).ReviveTick(Faction.Pigs));
+				yield return StartCoroutine(BaconDraftDirector.For(this).ReplaceFallen(Faction.Pigs));
+				// Only MovesPerTurn of the opponent's combatants act this turn.
+				BaconDraftDirector.For(this).BeginTurn(Faction.Pigs);
 			}
 			var waitTime = 0f;
 			var pigsCopy = base.Model.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Pigs).ToList();
@@ -1688,7 +1730,7 @@ public class BattleMgr : BattleMgrBase
 			DIContainerInfrastructure.BackButtonMgr.RegisterBlockReason("battle_end");
 			DIContainerInfrastructure.BackButtonMgr.DeRegisterBlockReason("first_battle");
 			m_Ended = true;
-			if (base.Model.IsPvP && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
+			if (base.Model.IsPvP && !BaconDraft.IsActive(m_Model) && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
 			{
 				m_BattleUI.HidePvpTutorial();
 			}
@@ -1697,6 +1739,11 @@ public class BattleMgr : BattleMgrBase
 			if (duel != null)
 			{
 				yield return StartCoroutine(duel.Dissolve());
+			}
+			// Bacon Draft: every card turns face up, the winners cheer and the losers mourn (the cards' pigs too).
+			if (BaconDraft.IsActive(m_Model))
+			{
+				yield return StartCoroutine(BaconDraftDirector.For(this).RunEnding(winningFaction));
 			}
 		}
 		switch (winningFaction)
@@ -1730,7 +1777,10 @@ public class BattleMgr : BattleMgrBase
 				WaveEnded = true;
 				yield break;
 			}
-			yield return StartCoroutine("ShowRevivePopUp");
+			if (!BaconDraft.IsActive(m_Model))
+			{
+				yield return StartCoroutine("ShowRevivePopUp");
+			}
 			
 			DIContainerInfrastructure.BackButtonMgr.RegisterBlockReason("battle_end");
 			if (m_HasRevived)
@@ -1774,8 +1824,13 @@ public class BattleMgr : BattleMgrBase
 		{
 			DebugLog.Log(GetType(), "CheckForStageProgressOrBattleEnd: Battle All Pigs are defeated!");
 			var tree = GetActionTreeForBattle(m_Model.CurrentWaveIndex, true, false);
-			yield return StartCoroutine(DefeatKnockedOutCharacters());
-			var remaningPigs = m_Model.m_CombatantsByInitiative.Where(c => c.IsParticipating && c.CombatantFaction == Faction.Pigs).ToList();
+			// Bacon Draft: the losing side stays on the field, mourning.
+			var baconDraft = BaconDraft.IsActive(m_Model);
+			if (!baconDraft)
+			{
+				yield return StartCoroutine(DefeatKnockedOutCharacters());
+			}
+			var remaningPigs = baconDraft ? new List<ICombatant>() : m_Model.m_CombatantsByInitiative.Where(c => c.IsParticipating && c.CombatantFaction == Faction.Pigs).ToList();
 			if (!DIContainerLogic.GetBattleService().HandleNextWaveOrFinishBattle(base.Model, base.Model.CurrentWaveIndex + 1))
 			{
 				var hasRemainingPig = false;
@@ -1874,7 +1929,7 @@ public class BattleMgr : BattleMgrBase
 		{
 			foreach (var bird in base.Model.m_CombatantsPerFaction[Faction.Birds])
 			{
-				bird.CombatantView.ToggleReviveme(false);
+				if (bird.CombatantView != null) bird.CombatantView.ToggleReviveme(false);
 			}
 		}
 		m_ShowRevivePopup = true;
@@ -2191,8 +2246,12 @@ public class BattleMgr : BattleMgrBase
 				c.CombatantView.ActivateControlHUD(false);
 			}
 		}
-		yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().ScoreCountTime);
-		yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().BaseBattleEndDelay);
+		// Bacon Draft: the sides already cheered and mourned (BaconDraftDirector.RunEnding); the result comes sooner.
+		if (!BaconDraft.IsActive(m_Model))
+		{
+			yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().ScoreCountTime);
+		}
+		yield return new WaitForSeconds(BaconDraft.IsActive(m_Model) ? 0.4f : DIContainerLogic.GetPacingBalancing().BaseBattleEndDelay);
 		StartCoroutine(LeaveBirds());
 		StartCoroutine(LeavePigs());
 		StartCoroutine(m_BattleUI.Leave());
@@ -2222,7 +2281,7 @@ public class BattleMgr : BattleMgrBase
 				c.CombatantView.PlayCheerCharacter();
 			}
 		}
-		yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().BaseBattleEndDelay);
+		yield return new WaitForSeconds(BaconDraft.IsActive(m_Model) ? 0.4f : DIContainerLogic.GetPacingBalancing().BaseBattleEndDelay);
 		StartCoroutine(LeavePigs());
 		StartCoroutine(LeaveBirds());
 		StartCoroutine(m_BattleUI.Leave());
@@ -2252,7 +2311,7 @@ public class BattleMgr : BattleMgrBase
 				c.CombatantView.PlayCheerCharacter();
 			}
 		}
-		yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().BaseBattleEndDelay);
+		yield return new WaitForSeconds(BaconDraft.IsActive(m_Model) ? 0.4f : DIContainerLogic.GetPacingBalancing().BaseBattleEndDelay);
 		StartCoroutine(LeavePigs());
 		StartCoroutine(LeaveBirds());
 		StartCoroutine(m_BattleUI.Leave());

@@ -441,7 +441,7 @@ public class RageMeterPreview : MonoBehaviour
 			Restore();
 			return;
 		}
-		if (!m_Committed && !Input.GetMouseButton(0) && Input.touchCount == 0)
+		if (!m_Committed && !Input.GetMouseButton(0) && Input.touchCount == 0 && !HealthPreviewDirector.HoverHeld)
 		{
 			if (++m_NoInputFrames > 2)
 			{

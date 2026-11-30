@@ -38,6 +38,9 @@ STUB_LEN = 18.0          # fuse left after burning down (px along the cord; ~13 
 P_POPPED_EDGE = 0.5      # chance a silhouette-edge kernel has popped
 P_POPPED_FRONT = 0.42    # chance a front-facing kernel has popped
 P_BURST = 0.65           # chance a kernel that hasn't popped is caught bursting
+P_BOTTOM_POPPED = 0.45   # bottom row (near cut): chance popped / bursting (user 2026-11-29)
+P_BOTTOM_BURST = 0.5
+BOTTOM_SV = 2.0          # where a cut bottom-row kernel's puff is rooted along the axis
 POPPED_SIZE = (14.0, 20.0)
 BURST_SIZE = (6.5, 8.5)  # the white bulge poking out of a kernel (~7.5x9.5) between its split skin
 FIRE_SEED = 77
@@ -184,6 +187,37 @@ def plan_popping(ks):
             continue
         bursts.append((cx, cy, size))
         plan[i] = ("burst", cx, cy, size, (ox, oy, brnd.uniform(-0.25, 0.25)), push)
+    # the bottom row (user 2026-11-29): kernels at the near cut (sv < 1), skipped above, on their own stream so
+    # every other puff stays put. They're partly sliced off by the cut, so each one's puff is rooted on its
+    # visible part: slid along the cob's axis to sv = BOTTOM_SV.
+    rrnd = random.Random(SEED + 303)
+    taken = [(v[1], v[2], v[3]) for v in plan.values()]
+    for i, k in enumerate(ks):
+        n = k["n"]
+        if i in plan or n[2] < -0.05 or k["sv"] >= 1.0:
+            continue
+        roll = rrnd.random()
+        shift = max(0.0, BOTTOM_SV - k["sv"])
+        nxy = math.hypot(n[0], n[1]) or 1.0
+        ox, oy = n[0] / nxy, n[1] / nxy
+        bx, by = k["cx"] + g.A[0] * shift, k["cy"] + g.A[1] * shift
+        edge = n[2] < 0.35
+        if roll < P_BOTTOM_POPPED:
+            size = rrnd.uniform(*POPPED_SIZE) * 0.75
+            push = 2.0 + 2.5 * (1 - max(0.0, n[2]))
+            cx, cy = bx + ox * push * nxy, by + oy * push * nxy
+            if any(math.hypot(cx - px, cy - py) < 0.4 * (size + ps) for px, py, ps in taken):
+                continue
+            taken.append((cx, cy, size))
+            plan[i] = ("popped", cx, cy, size, rrnd.choice(("butterfly", "mushroom")), push, shift)
+        elif roll < P_BOTTOM_POPPED + P_BOTTOM_BURST:
+            size = rrnd.uniform(*BURST_SIZE)
+            push = 1.4 + (1.8 if edge else 0.0)
+            cx, cy = bx + ox * push * nxy, by + oy * push * nxy
+            if any(math.hypot(cx - px, cy - py) < 0.3 * (size + ps) for px, py, ps in taken):
+                continue
+            taken.append((cx, cy, size))
+            plan[i] = ("burst", cx, cy, size, (ox, oy, rrnd.uniform(-0.25, 0.25)), push, shift)
     return plan
 
 
@@ -246,7 +280,7 @@ def plan_fire(ks, plan):
         if len(small) >= N_FRONT_FLAMES:
             break
         k = ks[i]
-        kind, cx, cy, size, (ox, oy, tilt), push = v
+        kind, cx, cy, size, (ox, oy, tilt), push = v[:6]
         root = add3(centre3(k), k["n"], push - size * 0.25)       # the split at the bulge's base
         if any(math.hypot(root[0] - f[0][0], root[1] - f[0][1]) < 10.0 for f in small):
             continue
@@ -319,10 +353,11 @@ def lit_layer(img, amount, d2):
 def popcorn_items(ks, plan, lights):
     items = []
     for i in sorted(plan):
-        kind, cx, cy, size, extra, push = plan[i]
+        kind, cx, cy, size, extra, push = plan[i][:6]
+        shift = plan[i][6] if len(plan[i]) > 6 else 0.0
         k = ks[i]
         n = k["n"]
-        p3 = add3((k["cx"], k["cy"], k["z"]), n, push)
+        p3 = add3(add3((k["cx"], k["cy"], k["z"]), g.A, shift), n, push)
         s, c = g.new_layer()
         if kind == "popped":
             pc.render_piece(size, extra, SEED * 1000 + i, 0.9, c=c, center=(cx, cy), shapes=[])

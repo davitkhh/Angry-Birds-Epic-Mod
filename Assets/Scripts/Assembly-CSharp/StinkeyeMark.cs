@@ -5,16 +5,16 @@ using UnityEngine;
 // Assets/Editor/StinkeyeMarkBuilder.cs, shown/updated by Skills.Stinkeye.RefreshIndicators).
 // - The same size on every bird: each LateUpdate the root undoes the bone's (and the rig's) scale and rotation, so it
 //   is m_Size units of the bird rig's own (unscaled-bone) space whatever the bird, and follows only the bone's position.
-// - Regular (#D1CC4B): Kick() spins it up hard, and it slows to one turn per 1.5 s over 1.5 s.
-// - Empowered (#BB192E): the colour fades over, it speeds up to one turn per 0.7 s over 1.5 s, and a spike grows from
+// - Regular (#D1CC4B): Kick() spins it up hard, and it slows to one turn per 6 s over 1.5 s.
+// - Empowered (#BB192E): the colour fades over, it speeds up to one turn per 4.8 s over 1.5 s, and a spike grows from
 //   the outer end of each line, pointing outward: it peeks out, then stabs out past its length (flicking off short
 //   streaks) and settles.
 // The Start/End clips animate m_Fade and the "Pop" child's scale; the spin, colour and spikes are code.
 public class StinkeyeMark : MonoBehaviour
 {
-	public const float RegularSecondsPerTurn = 3f;
+	public const float RegularSecondsPerTurn = 6f;
 
-	public const float EmpoweredSecondsPerTurn = 2.4f;
+	public const float EmpoweredSecondsPerTurn = 4.8f;
 
 	public Color m_RegularColor = new Color(0xD1 / 255f, 0xCC / 255f, 0x4B / 255f, 1f);
 

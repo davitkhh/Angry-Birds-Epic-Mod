@@ -303,6 +303,7 @@ namespace ABH.GameDatas.Battle
 				}
 				RaiseHealthChanged(oldHealth, m_currentHealth);
 				m_currentHealth = Math.Min(m_currentHealth, ModifiedHealth);
+				BattleStars.OnHealthChanged(this, oldHealth, m_currentHealth, ModifiedHealth);
 				if (m_currentHealth <= 0f)
 				{
 					if (oldHealth > 0f)

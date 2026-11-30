@@ -195,6 +195,9 @@
     },
     "{value_3}": {
      "expr": "(p(\"amount_of_targets\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"counter_damage\"))"
     }
    },
    "template": "ProtectAllyEveryNthHitSkill",
@@ -233,14 +236,14 @@
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 50.0,
+    "Percentage": 50,
     "ComboChain": [
      "forge_support_turban_shield_block",
      "forge_attack_turban_blinding_strike"
     ]
    },
    {
-    "Percentage": 50.0,
+    "Percentage": 50,
     "ComboChain": [
      "forge_support_turban_shield_block",
      "forge_attack_turban_kick_sand"

@@ -9,23 +9,28 @@ using UnityEngine;
 // The Papers targeting style (TargetingStyle.Papers).
 //
 // Bird moves: clicking a bird that can act opens its moves as papers to its right: copies of its tap-and-hold name
-// strips (SkillBlind, so colour, ammo tag / bar and rage bar come along), squeezed to fit the name and opened out to
-// the strip's full length while hovered. A red X above them closes them (so does clicking the bird again). While a
-// bird chooses, the other birds' rings are hidden and its own ring pulses. Clicking a paper selects it (squeezed, blue
-// highlight, the other papers fade until hovered); clicking it again or the X clears that; another paper takes over.
-// A selected move puts the reticle (4 wedges, TargetReticle_Wedge) over every target it may be used on, in the rings'
-// blue; those targets' rings stay hidden. Hovering a reticle spreads and spins it faster in the colour the ring would
-// take (red attack, green support), with the selection glow and the health preview as with a drag; targets the move
-// is sure to affect as well spread and recolour too (no glow). Clicking a target gives the move, as a drag release.
+// strips (SkillBlind, so colour, name, ammo tag / bar and rage bar come along), drawn in the tap-and-hold paper's shape
+// and texture (Resources/UI/PaperStrip, tinted with the strip's colour), squeezed to fit the name and opened out to
+// the strip's full length while hovered. The X of the game's close button (Resources/UI/PaperTargeting_Close) above them closes them
+// (so does clicking the bird again). The papers stay where they opened (they don't follow the bird's animations).
+// While a bird chooses, the other birds' rings are hidden and its own ring pulses. Clicking a paper selects it
+// (squeezed, a pulsing blue underlay behind it, the other papers fade until hovered); clicking it again or the X clears that; another
+// paper takes over. A selected move puts a reticle at every target it may be used on: 4 3D wedges built like the
+// rings' dashes (CharacterControlHUD.BuildWedgeMesh) in the rings' blue; those targets' rings stay hidden. Hovering a
+// target is like dragging the ring onto it: selection glow and health preview, and its reticle spreads and spins
+// faster in the colour the ring would take (red attack, green support); targets the move is sure to affect as well
+// spread and recolour too (no glow). Clicking a target gives the move, as a drag release does.
 // The rage paper has no targets: clicking it (when usable) empties the chili into the bird's rage like a drop.
 //
 // Potions (ConsumableBattleButtonController) and the rage chili (RageMeterController) still drag as before, but a
-// click selects them (they grow a little; the chili plays its pick-up sound): reticles go over the birds they may go
-// to, a click there uses them. Clicking them again, dragging them, or closing the potions bar drops the selection.
+// click selects them (they grow a little; the chili plays its pick-up sound): reticles go to the birds they may go to,
+// hovering one previews like a drag, a click there uses them. Clicking them again, dragging them, or closing the potions
+// bar drops the selection.
 //
 // Only one of these is open at a time. Clicks on combatants arrive through CharacterControllerBattleGround
 // (OnCombatantClicked); clicks on the papers and the X are read here from the pointer (screen rects), and a press
-// that started on them never reaches a combatant. King DJ's Fog Machine is not handled specially yet.
+// that started on them never reaches a combatant. Everything is hidden and paused while a combatant is tap-and-held.
+// King DJ's Fog Machine is not handled specially yet.
 public class PaperTargeting : MonoBehaviour
 {
 	private enum Mode
@@ -33,7 +38,75 @@ public class PaperTargeting : MonoBehaviour
 		None,
 		Bird,
 		Consumable,
-		Rage
+		Rage,
+		// Drag style: the move was dropped on a target, the papers above it pick which of several moves to use
+		DragPick
+	}
+
+	// A paper-shaped strip: left cap, stretched middle and right cap of Resources/UI/PaperStrip, optionally cut off at
+	// clip (strip x) for the filled part of an ammo / rage bar.
+	private class PaperShape
+	{
+		private readonly UITexture[] m_Parts = new UITexture[3];
+
+		public PaperShape(Transform parent, Texture texture, int depth, string name)
+		{
+			for (var i = 0; i < 3; i++)
+			{
+				var go = new GameObject(name + "_" + i);
+				go.layer = parent.gameObject.layer;
+				go.transform.parent = parent;
+				go.transform.localRotation = Quaternion.identity;
+				go.transform.localScale = Vector3.one;
+				var part = go.AddComponent<UITexture>();
+				part.mainTexture = texture;
+				part.rawPivot = UIWidget.Pivot.Left;
+				part.depth = depth;
+				part.enabled = false;
+				m_Parts[i] = part;
+			}
+		}
+
+		public void Set(float left, float y, float width, float height, Color color, float clip, bool visible)
+		{
+			var texture = m_Parts[0].mainTexture;
+			if (texture == null)
+			{
+				visible = false;
+			}
+			var texW = texture != null ? (float)texture.width : 1f;
+			var texH = texture != null ? (float)texture.height : 1f;
+			var k = height / texH;
+			var capL = StripCapLeft * k;
+			var capR = StripCapRight * k;
+			if (capL + capR > width)
+			{
+				var squeeze = width / (capL + capR);
+				capL *= squeeze;
+				capR *= squeeze;
+			}
+			var xs = new[] { 0f, capL, width - capR, width };
+			var us = new[] { 0f, StripCapLeft / texW, 1f - StripCapRight / texW, 1f };
+			for (var i = 0; i < 3; i++)
+			{
+				var part = m_Parts[i];
+				var x0 = xs[i];
+				var x1 = Mathf.Min(xs[i + 1], clip);
+				if (!visible || x1 - x0 < 1f)
+				{
+					part.enabled = false;
+					continue;
+				}
+				var u0 = us[i];
+				var u1 = us[i] + (us[i + 1] - us[i]) * (x1 - x0) / Mathf.Max(0.01f, xs[i + 1] - xs[i]);
+				part.enabled = true;
+				part.cachedTransform.localPosition = new Vector3(Mathf.Floor(left + x0), y, 0f);
+				part.width = Mathf.Max(2, Mathf.CeilToInt(x1 - x0) + 1);
+				part.height = Mathf.Max(2, Mathf.RoundToInt(height));
+				part.uvRect = new Rect(u0, 0f, u1 - u0, 1f);
+				part.color = color;
+			}
+		}
 	}
 
 	private class Paper
@@ -64,9 +137,14 @@ public class PaperTargeting : MonoBehaviour
 
 		public float Width;
 
-		public UISprite Outline;
+		public PaperShape Base;
 
-		public UISprite Tint;
+		public readonly List<UISprite> Fills = new List<UISprite>();
+
+		public readonly List<PaperShape> FillShapes = new List<PaperShape>();
+
+		public PaperShape Outline;
+
 
 		public bool Usable;
 	}
@@ -75,17 +153,27 @@ public class PaperTargeting : MonoBehaviour
 	{
 		public CharacterControllerBattleGroundBase Target;
 
-		public Transform Root;
+		public GameObject Root;
+
+		public Transform Content;
 
 		public Transform Spin;
 
-		public UITexture[] Wedges;
+		public Transform[] Wedges;
+
+		public Material Material;
 
 		public float Gap = GapIdle;
+
+		// how fast the wedges are moving out (the spring that makes them overshoot)
+		public float GapVelocity;
 
 		public float Speed = SpinIdle;
 
 		public float Angle;
+
+		// where it sits: over the target's body, followed every frame
+		public Vector3 BodyWorld;
 	}
 
 	// rings' colours (CharacterControlHUD prefab: neutral, attack, support)
@@ -97,15 +185,25 @@ public class PaperTargeting : MonoBehaviour
 
 	private static readonly Color SelectedOutlineColor = new Color(0.25f, 0.7f, 1f, 1f);
 
-	private static readonly Color SelectedTintColor = new Color(0.45f, 0.8f, 1f, 0.4f);
+
+	// PaperStrip.png (ArtSource/TargetingStyleIcons/make_papers_icon.py): cap widths in texels, and the grey the
+	// paper's own colour was mapped to (tints are brightened by its inverse so the strip keeps the move's colour)
+	private const float StripCapLeft = 48f;
+
+	private const float StripCapRight = 40f;
+
+	private const float StripWhite = 0.9f;
+
+	// the paper is drawn a little taller than the plate so its torn edge shows
+	private const float StripExtraHeight = 6f;
 
 	private const int PanelDepth = 30;
 
-	private const float PaperPadLeft = 16f;
+	private const float PaperPadLeft = 18f;
 
-	private const float PaperPadRight = 18f;
+	private const float PaperPadRight = 22f;
 
-	private const float PaperSpacing = 52f;
+	private const float PaperSpacing = 54f;
 
 	private const float PaperGapFromBird = 20f;
 
@@ -115,31 +213,60 @@ public class PaperTargeting : MonoBehaviour
 
 	private const float UnusableAlpha = 0.5f;
 
-	private const int OutlineGrow = 4;
+	// the blue underlay behind a selected paper grows and shrinks between these (strip px past each edge)
+	private const float OutlineGrowMin = 3f;
 
-	private const int CloseSize = 46;
+	private const float OutlineGrowMax = 10f;
+
+	private const float OutlinePulseSpeed = 4f;
+
+	// a hovered paper opens out to this times its squeezed length (at most the strip's full length)
+	private const float HoverWidthFactor = 1.5f;
+
+	private const int CloseSize = 50;
 
 	private const float RingPulse = 0.18f;
 
-	private const float RingPulseSpeed = 5f;
+	private const float RingPulseSpeed = 2f;
 
-	private const int WedgeSize = 40;
+	// reticle wedges in the ring marker's units (the ring's dashes sit about 62 from its centre)
+	private const float WedgeLength = 20f;
 
-	private const float GapIdle = 12f;
+	private const float WedgeOuterHalf = 11f;
 
-	private const float GapHover = 28f;
+	private const float WedgeInnerHalf = 5f;
+
+	private const float GapIdle = 24f;
+
+	private const float GapHover = 42f;
+
+	// Reticles stand upright over their targets, facing the camera with their top tipped back this far so the
+	// walls show (3D like the rings), and pulled this share of the way towards the camera so they draw over the target.
+	private const float ReticleTilt = 10f;
+
+	private const float ReticleTowardsCamera = 0.1f;
+
+	// Every reticle is this big on screen whatever its target (resting wedges' outer ends from the centre, in UI px of
+	// the 720-high UI)
+	private const float ReticleScreenRadius = 36f;
+
+	// Spreading out on hover is a spring that overshoots before it settles (stiffness, damping: underdamped);
+	// coming back in is a plain ease.
+	private const float GapSpringStiffness = 420f;
+
+	private const float GapSpringDamping = 14f;
 
 	private const float SpinIdle = 70f;
 
 	private const float SpinHover = 320f;
-
-	private const int ReticleDepth = 60;
 
 	private const int OverNothing = -1;
 
 	private const int OverClose = -2;
 
 	private static PaperTargeting s_Instance;
+
+	private static Mesh s_WedgeMesh;
 
 	private BattleMgrBase m_Battle;
 
@@ -159,7 +286,38 @@ public class PaperTargeting : MonoBehaviour
 
 	private Camera m_UiCamera;
 
+	private Texture2D m_StripTexture;
+
+	// the strip's silhouette in flat white, for the selected paper's plain blue underlay
+	private Texture2D m_StripSolidTexture;
+
 	private readonly List<Paper> m_Papers = new List<Paper>();
+
+	// The papers and the X live under m_Menu, which plays the tap-and-hold overlay's own clips (InfoOverlay_Enter /
+	// _Leave scale its child "Animation" from a point and back); a closing menu shrinks away on its own.
+	private Transform m_Menu;
+
+	private Transform m_MenuContent;
+
+	private float m_MenuOpenedAt;
+
+	private const float MenuFallbackDuration = 0.125f;
+
+	// Clean copies of the tap-and-hold skill blinds, taken at battle set-up (Prepare) so the papers never copy a blind
+	// mid-animation or still showing another combatant
+	private Transform m_Prototypes;
+
+	private readonly List<SkillBlind> m_PrototypeBlinds = new List<SkillBlind>();
+
+	private Vector3 m_PaperAnchorWorld;
+
+	// DragPick: the target the move was dropped on, and the moves offered
+	private CharacterControllerBattleGroundBase m_PickTarget;
+
+	private List<KeyValuePair<int, SkillBattleDataBase>> m_PickMoves;
+
+	// how far above the target's head the stack of papers starts (UI px)
+	private const float PickGapAboveTarget = 16f;
 
 	private UITexture m_Close;
 
@@ -170,6 +328,8 @@ public class PaperTargeting : MonoBehaviour
 	private int m_Pressed = OverNothing;
 
 	private bool m_PressOnMenu;
+
+	private bool m_Frozen;
 
 	private CharacterControllerBattleGroundBase m_Hovered;
 
@@ -187,11 +347,20 @@ public class PaperTargeting : MonoBehaviour
 
 	private Vector3 m_PulsingRingScale;
 
+	// when the ring's pulse / the selected paper's underlay pulse started (each starts from the resting size)
+	private float m_PulseStart;
+
+	private float m_SelectedAt;
+
 	// ---- entry points ----
 
 	// A combatant was clicked; true when the Papers style handled it (the caller then skips its own click).
 	public static bool OnCombatantClicked(CharacterControllerBattleGround combatant)
 	{
+		if (IsPickingMove)
+		{
+			return true;
+		}
 		if (!TargetingStyle.UsesPapers || combatant == null || combatant.m_BattleMgr == null)
 		{
 			return false;
@@ -266,6 +435,56 @@ public class PaperTargeting : MonoBehaviour
 		}
 	}
 
+	// Battle set-up (BattleUIStateMgr.SetBattleMgr): snapshot the tap-and-hold blinds while their overlay is hidden.
+	public static void Prepare(BattleMgrBase battle)
+	{
+		if (battle == null)
+		{
+			return;
+		}
+		try
+		{
+			For(battle).EnsurePrototypes();
+		}
+		catch (Exception e)
+		{
+			Debug.LogWarning("[PaperTargeting] Prepare: " + e.Message);
+		}
+	}
+
+	// Drag style (CharacterControllerBattleGround.HandleReleaseOnTarget): a move dropped on target that the combatant
+	// has several of (a Bacon Draft pig's attacks): their papers stack up above the target with an X on top. A paper
+	// gives that move on target at once; the X cancels the whole selection. True when the papers are up.
+	public static bool OfferMoves(CharacterControllerBattleGround actor, CharacterControllerBattleGroundBase target, List<SkillBattleDataBase> moves, int slot)
+	{
+		if (actor == null || target == null || moves == null || moves.Count < 2 || actor.m_BattleMgr == null)
+		{
+			return false;
+		}
+		var pt = For(actor.m_BattleMgr);
+		pt.Close();
+		pt.m_Mode = Mode.DragPick;
+		pt.m_Bird = actor;
+		pt.m_PickTarget = target;
+		pt.m_PickMoves = moves.Select(m => new KeyValuePair<int, SkillBattleDataBase>(slot, m)).ToList();
+		pt.EnsureRoot();
+		// over the target's head
+		var collider = target.m_BoxCollider;
+		var body = target.m_AssetController != null ? target.m_AssetController.BodyCenter.position : target.transform.position;
+		pt.m_PaperAnchorWorld = collider != null ? new Vector3(body.x, collider.bounds.max.y, body.z) : body;
+		pt.BuildPapers();
+		return true;
+	}
+
+	// The pick-a-move papers are up: no new drags or clicks on combatants meanwhile (the X cancels)
+	public static bool IsPickingMove
+	{
+		get
+		{
+			return s_Instance != null && s_Instance.m_Mode == Mode.DragPick;
+		}
+	}
+
 	public static void CloseAll()
 	{
 		if (s_Instance != null)
@@ -306,7 +525,7 @@ public class PaperTargeting : MonoBehaviour
 
 	private void HandleCombatantClick(CharacterControllerBattleGround combatant)
 	{
-		if (m_PressOnMenu || IsMenuLocked())
+		if (m_PressOnMenu || m_Frozen || IsMenuLocked())
 		{
 			return;
 		}
@@ -334,26 +553,24 @@ public class PaperTargeting : MonoBehaviour
 		switch (m_Mode)
 		{
 		case Mode.Bird:
+			// commits the preview itself
 			used = m_Bird != null && m_Bird.CommandPaperMove(target);
 			break;
 		case Mode.Consumable:
-			HealthPreviewDirector.Clear();
-			m_PreviewShown = false;
 			used = m_Consumable != null && m_Consumable.UseOn(target);
+			if (used && m_PreviewShown)
+			{
+				HealthPreviewDirector.Commit();
+			}
 			break;
 		case Mode.Rage:
+			// commits the preview itself
 			used = m_Rage != null && m_Rage.UseRageOn(target.GetModel());
-			// the rage's preview was committed
-			m_PreviewShown = false;
 			break;
 		}
 		if (used)
 		{
-			if (m_Mode == Mode.Bird)
-			{
-				// committed by CommandPaperMove
-				m_PreviewShown = false;
-			}
+			m_PreviewShown = false;
 			Close();
 		}
 	}
@@ -367,36 +584,26 @@ public class PaperTargeting : MonoBehaviour
 		m_Bird = bird;
 		m_Selected = -1;
 		EnsureRoot();
+		// where the papers open, fixed for as long as they are open (the bird's animations don't move them)
+		var collider = bird.m_BoxCollider;
+		var body = bird.m_AssetController != null ? bird.m_AssetController.BodyCenter.position : bird.transform.position;
+		m_PaperAnchorWorld = collider != null ? new Vector3(collider.bounds.max.x, body.y, body.z) : body;
 		BuildPapers();
 		var ring = bird.GetControlHUD();
 		if (ring != null)
 		{
 			m_PulsingRing = ring;
 			m_PulsingRingScale = ring.transform.localScale;
+			m_PulseStart = Time.unscaledTime;
 		}
 	}
 
 	private void Close()
 	{
-		foreach (var paper in m_Papers)
-		{
-			if (paper.Root != null)
-			{
-				Destroy(paper.Root.gameObject);
-			}
-		}
-		m_Papers.Clear();
-		if (m_Close != null)
-		{
-			Destroy(m_Close.gameObject);
-			m_Close = null;
-		}
+		CloseMenu();
 		foreach (var reticle in m_Reticles)
 		{
-			if (reticle.Root != null)
-			{
-				Destroy(reticle.Root.gameObject);
-			}
+			DestroyReticle(reticle);
 		}
 		m_Reticles.Clear();
 		SetHovered(null);
@@ -421,12 +628,39 @@ public class PaperTargeting : MonoBehaviour
 			m_Rage.SetClickSelected(false);
 		}
 		m_Mode = Mode.None;
+		m_PickTarget = null;
+		m_PickMoves = null;
 		m_Bird = null;
 		m_Consumable = null;
 		m_Rage = null;
 		m_Selected = -1;
 		m_Over = OverNothing;
 		m_Pressed = OverNothing;
+		m_Frozen = false;
+	}
+
+	// The papers and X shrink away like a tap-and-hold overlay leaving, then go
+	private void CloseMenu()
+	{
+		m_Papers.Clear();
+		m_Close = null;
+		if (m_Menu == null)
+		{
+			return;
+		}
+		var menu = m_Menu.gameObject;
+		m_Menu = null;
+		m_MenuContent = null;
+		var anim = menu.GetComponent<Animation>();
+		if (anim != null && anim["InfoOverlay_Leave"] != null && menu.activeInHierarchy)
+		{
+			anim.Play("InfoOverlay_Leave");
+			Destroy(menu, anim["InfoOverlay_Leave"].length);
+		}
+		else
+		{
+			Destroy(menu);
+		}
 	}
 
 	private bool StillValid()
@@ -443,6 +677,8 @@ public class PaperTargeting : MonoBehaviour
 			return m_Consumable != null && m_Consumable.gameObject.activeInHierarchy && m_Battle.m_BattleUI != null && m_Battle.m_BattleUI.ConsumableBarOpen;
 		case Mode.Rage:
 			return m_Rage != null && m_Rage.IsRageReady;
+		case Mode.DragPick:
+			return m_Bird != null && m_Bird.CanTakePaperCommand() && m_PickTarget != null && m_PickTarget.GetModel() != null && m_PickTarget.GetModel().IsParticipating;
 		}
 		return false;
 	}
@@ -450,6 +686,20 @@ public class PaperTargeting : MonoBehaviour
 	private bool IsMenuLocked()
 	{
 		return m_Battle == null || m_Battle.m_LockControlHUDs || Time.timeScale < 0.01f;
+	}
+
+	// a combatant's tap-and-hold info is up
+	private bool AnyTapping()
+	{
+		foreach (var combatant in m_Battle.Model.m_CombatantsByInitiative)
+		{
+			var view = combatant != null ? combatant.CombatantView as CharacterControllerBattleGround : null;
+			if (view != null && view.m_IsTapping)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// ---- UI root ----
@@ -478,6 +728,8 @@ public class PaperTargeting : MonoBehaviour
 		m_Panel = m_Root.AddComponent<UIPanel>();
 		m_Panel.depth = PanelDepth;
 		m_UiCamera = NGUITools.FindCameraForLayer(m_Root.layer) ?? m_Battle.m_InterfaceCamera;
+		m_StripTexture = Resources.Load<Texture2D>("UI/PaperStrip");
+		m_StripSolidTexture = Resources.Load<Texture2D>("UI/PaperStripSolid") ?? m_StripTexture;
 	}
 
 	private Camera SceneryCamera()
@@ -509,8 +761,51 @@ public class PaperTargeting : MonoBehaviour
 
 	// ---- papers ----
 
+	private CharacterOverlay GetCharacterOverlay()
+	{
+		var core = DIContainerInfrastructure.GetCoreStateMgr();
+		return core != null && core.m_InfoOverlays != null ? core.m_InfoOverlays.m_CharacterOverlay : null;
+	}
+
+	private void EnsurePrototypes()
+	{
+		m_PrototypeBlinds.RemoveAll(b => b == null);
+		if (m_PrototypeBlinds.Count > 0)
+		{
+			return;
+		}
+		var overlay = GetCharacterOverlay();
+		if (overlay == null)
+		{
+			return;
+		}
+		if (m_Prototypes == null)
+		{
+			// kept on the battle manager (the UI root may not be known yet at set-up); copies are made into the UI later
+			var go = new GameObject("PaperPrototypes");
+			go.transform.SetParent(transform, false);
+			// inactive: the copies don't run or draw
+			go.SetActive(false);
+			m_Prototypes = go.transform;
+		}
+		foreach (var blind in overlay.GetComponentsInChildren<SkillBlind>(true).Where(b => b.Plate != null && b.NameLabel != null).OrderByDescending(b => b.transform.localPosition.y))
+		{
+			var copy = Instantiate(blind.gameObject, m_Prototypes, false);
+			copy.name = blind.name;
+			var copyBlind = copy.GetComponent<SkillBlind>();
+			// nothing left over from whoever the overlay last showed
+			AmmoUI.ClearSkillPlate(copyBlind.Plate.cachedTransform.parent);
+			m_PrototypeBlinds.Add(copyBlind);
+		}
+	}
+
 	private SkillBlind GetTemplateBlind(int index)
 	{
+		EnsurePrototypes();
+		if (m_PrototypeBlinds.Count > 0)
+		{
+			return m_PrototypeBlinds[Mathf.Min(index, m_PrototypeBlinds.Count - 1)];
+		}
 		var overlays = DIContainerInfrastructure.GetCoreStateMgr() != null ? DIContainerInfrastructure.GetCoreStateMgr().m_InfoOverlays : null;
 		if (overlays == null || overlays.m_CharacterOverlay == null)
 		{
@@ -522,25 +817,47 @@ public class PaperTargeting : MonoBehaviour
 
 	private void BuildPapers()
 	{
+		var menu = new GameObject("PaperMenu");
+		menu.layer = m_Root.layer;
+		menu.transform.SetParent(m_Root.transform, false);
+		m_Menu = menu.transform;
+		var content = new GameObject("Animation");
+		content.layer = m_Root.layer;
+		content.transform.SetParent(m_Menu, false);
+		m_MenuContent = content.transform;
+		m_MenuContent.localScale = new Vector3(0.001f, 0.001f, 1f);
+		var overlay = GetCharacterOverlay();
+		var overlayAnim = overlay != null ? overlay.GetComponent<Animation>() : null;
+		var anim = menu.AddComponent<Animation>();
+		anim.playAutomatically = false;
+		foreach (var clipName in new[] { "InfoOverlay_Enter", "InfoOverlay_Leave" })
+		{
+			var state = overlayAnim != null ? overlayAnim[clipName] : null;
+			if (state != null && state.clip != null)
+			{
+				anim.AddClip(state.clip, clipName);
+			}
+		}
+		if (anim["InfoOverlay_Enter"] != null)
+		{
+			anim.Play("InfoOverlay_Enter");
+		}
+		m_MenuOpenedAt = Time.unscaledTime;
 		var model = m_Bird.GetModel();
 		var slot = 0;
-		for (var i = 0; i < 3; i++)
+		foreach (var entry in m_Mode == Mode.DragPick && m_PickMoves != null ? m_PickMoves : PaperMoves(model))
 		{
-			var skill = model.GetSkill(i);
-			if (skill == null)
-			{
-				continue;
-			}
-			var paper = BuildPaper(skill, i, slot);
+			var paper = BuildPaper(entry.Value, entry.Key, slot);
 			if (paper != null)
 			{
 				m_Papers.Add(paper);
 				slot++;
 			}
 		}
+		// the X of the game's close button, without the button (Resources/UI/PaperTargeting_Close)
 		var closeGo = new GameObject("PaperClose");
 		closeGo.layer = m_Root.layer;
-		closeGo.transform.parent = m_Root.transform;
+		closeGo.transform.parent = m_MenuContent;
 		closeGo.transform.localScale = Vector3.one;
 		closeGo.transform.localRotation = Quaternion.identity;
 		m_Close = closeGo.AddComponent<UITexture>();
@@ -548,6 +865,36 @@ public class PaperTargeting : MonoBehaviour
 		m_Close.width = CloseSize;
 		m_Close.height = CloseSize;
 		m_Close.depth = 5;
+	}
+
+	// The moves a combatant's papers offer, each with its slot (0 attack, 1 support, 2 rage). A Bacon Draft pig on the
+	// player's side lists every attack it has (GetSkill(0) is only the one its AI rolled); the picked paper's attack
+	// becomes its attack for the turn (ClickItem -> ChooseAttack).
+	private static List<KeyValuePair<int, SkillBattleDataBase>> PaperMoves(ICombatant model)
+	{
+		var moves = new List<KeyValuePair<int, SkillBattleDataBase>>();
+		var draftPig = model as BaconDraftPigCombatant;
+		if (draftPig != null && draftPig.IsPlayerSide)
+		{
+			foreach (var attack in draftPig.Attacks)
+			{
+				moves.Add(new KeyValuePair<int, SkillBattleDataBase>(0, attack));
+			}
+			if (draftPig.SupportSkill != null)
+			{
+				moves.Add(new KeyValuePair<int, SkillBattleDataBase>(1, draftPig.SupportSkill));
+			}
+			return moves;
+		}
+		for (var i = 0; i < 3; i++)
+		{
+			var skill = model.GetSkill(i);
+			if (skill != null)
+			{
+				moves.Add(new KeyValuePair<int, SkillBattleDataBase>(i, skill));
+			}
+		}
+		return moves;
 	}
 
 	private Paper BuildPaper(SkillBattleDataBase skill, int skillSlot, int index)
@@ -559,7 +906,7 @@ public class PaperTargeting : MonoBehaviour
 		}
 		var root = new GameObject("Paper_" + skillSlot).transform;
 		root.gameObject.layer = m_Root.layer;
-		root.parent = m_Root.transform;
+		root.parent = m_MenuContent;
 		root.localPosition = Vector3.zero;
 		root.localRotation = Quaternion.identity;
 		root.localScale = Vector3.one;
@@ -591,7 +938,6 @@ public class PaperTargeting : MonoBehaviour
 		{
 			blind.PerkBackgroundRoot.SetActive(false);
 		}
-		HideUnlessHeader(blind.DescriptionLabel != null ? blind.DescriptionLabel.gameObject : null, header);
 		if (blind.ChargeProgressTemplate != null)
 		{
 			blind.ChargeProgressTemplate.SetActive(false);
@@ -618,20 +964,50 @@ public class PaperTargeting : MonoBehaviour
 			PlateLeft = left,
 			FullWidth = plate.width
 		};
+		// The rectangles (plate, ammo / rage fills) keep working for their bars but are drawn as paper instead: they
+		// move into a hidden panel (same frame) and PaperShapes copy their colour and extent every frame.
+		var hidden = new GameObject("HiddenRectangles");
+		hidden.layer = header.gameObject.layer;
+		hidden.transform.SetParent(header, false);
+		var hiddenPanel = hidden.AddComponent<UIPanel>();
+		hiddenPanel.depth = panel.depth;
+		hiddenPanel.alpha = 0f;
+		plate.cachedTransform.SetParent(hidden.transform, false);
+		foreach (var fillName in new[] { "AmmoFill", RagePlateBar.FillName })
+		{
+			var fill = header.Find(fillName);
+			var sprite = fill != null ? fill.GetComponent<UISprite>() : null;
+			if (sprite != null)
+			{
+				fill.SetParent(hidden.transform, false);
+				paper.Fills.Add(sprite);
+			}
+		}
+		paper.Outline = new PaperShape(header, m_StripSolidTexture, plate.depth - 4, "PaperOutline");
+		paper.Base = new PaperShape(header, m_StripTexture, plate.depth - 3, "PaperBase");
+		foreach (var fill in paper.Fills)
+		{
+			paper.FillShapes.Add(new PaperShape(header, m_StripTexture, plate.depth - 2, "PaperFill"));
+		}
 		paper.Tag = header.Find(AmmoUI.SkillTagName);
-		var tagWidth = 0f;
 		if (paper.Tag != null)
 		{
 			paper.TagFullX = paper.Tag.localPosition.x;
-			var bounds = NGUIMath.CalculateRelativeWidgetBounds(header, paper.Tag);
-			tagWidth = bounds.size.x + 8f;
 		}
-		paper.CompactWidth = Mathf.Min(paper.FullWidth, Mathf.CeilToInt(PaperPadLeft + label.printedSize.x + PaperPadRight + tagWidth));
+		paper.CompactWidth = CompactWidthOf(paper);
 		paper.Width = paper.CompactWidth;
-		paper.Outline = AddPlateSprite(header, plate, "PaperSelectedOutline", SelectedOutlineColor, plate.depth - 1, OutlineGrow);
-		paper.Tint = AddPlateSprite(header, plate, "PaperSelectedTint", SelectedTintColor, plate.depth + 5, 0);
 		ApplyWidth(paper);
 		return paper;
+	}
+
+	private static int CompactWidthOf(Paper paper)
+	{
+		var tagWidth = 0f;
+		if (paper.Tag != null && paper.Tag.gameObject.activeInHierarchy)
+		{
+			tagWidth = NGUIMath.CalculateRelativeWidgetBounds(paper.Tag, paper.Tag).size.x + 8f;
+		}
+		return Mathf.Min(paper.FullWidth, Mathf.CeilToInt(PaperPadLeft + paper.Label.printedSize.x + PaperPadRight + tagWidth));
 	}
 
 	private static void HideUnlessHeader(GameObject go, Transform header)
@@ -644,27 +1020,6 @@ public class PaperTargeting : MonoBehaviour
 		var t = go.transform;
 		var target = t.parent != null && t.parent != header && t.parent.parent == header ? t.parent : t;
 		target.gameObject.SetActive(false);
-	}
-
-	private static UISprite AddPlateSprite(Transform header, UISprite plate, string name, Color color, int depth, int grow)
-	{
-		var go = new GameObject(name);
-		go.layer = header.gameObject.layer;
-		go.transform.parent = header;
-		go.transform.localRotation = Quaternion.identity;
-		go.transform.localScale = Vector3.one;
-		var sprite = go.AddComponent<UISprite>();
-		sprite.atlas = plate.atlas;
-		sprite.spriteName = plate.spriteName;
-		sprite.type = plate.type;
-		sprite.rawPivot = UIWidget.Pivot.Left;
-		sprite.color = color;
-		sprite.depth = depth;
-		sprite.height = plate.height + 2 * grow;
-		var pos = plate.cachedTransform.localPosition;
-		go.transform.localPosition = new Vector3(pos.x - grow, pos.y, pos.z + 0.5f);
-		sprite.enabled = false;
-		return sprite;
 	}
 
 	private void ApplyWidth(Paper paper)
@@ -689,13 +1044,39 @@ public class PaperTargeting : MonoBehaviour
 			var p = paper.Tag.localPosition;
 			paper.Tag.localPosition = new Vector3(paper.TagFullX + (w - paper.FullWidth), p.y, p.z);
 		}
-		paper.Outline.width = w + 2 * OutlineGrow;
-		paper.Tint.width = w;
+	}
+
+	private static Color StripTint(Color color)
+	{
+		return new Color(Mathf.Clamp01(color.r / StripWhite), Mathf.Clamp01(color.g / StripWhite), Mathf.Clamp01(color.b / StripWhite), color.a);
+	}
+
+	// the paper shapes follow the (hidden) rectangles
+	private void DrawPaper(Paper paper, bool selected, float outlineGrow)
+	{
+		var plate = paper.Plate;
+		var w = plate.width;
+		var h = plate.height + StripExtraHeight;
+		var y = plate.cachedTransform.localPosition.y;
+		paper.Base.Set(paper.PlateLeft, y, w, h, StripTint(plate.color), w, true);
+		for (var i = 0; i < paper.Fills.Count; i++)
+		{
+			var fill = paper.Fills[i];
+			var on = fill != null && fill.enabled && fill.gameObject.activeSelf;
+			paper.FillShapes[i].Set(paper.PlateLeft, y, w, h, on ? StripTint(fill.color) : Color.clear, on ? fill.width : 0f, on);
+		}
+		// blue only behind the paper
+		paper.Outline.Set(paper.PlateLeft - outlineGrow, y, w + 2f * outlineGrow, h + 2f * outlineGrow, SelectedOutlineColor, float.MaxValue, selected);
 	}
 
 	private bool IsPaperUsable(Paper paper)
 	{
 		var model = m_Bird.GetModel();
+		if (m_Mode == Mode.DragPick)
+		{
+			// the target is already picked: attacks that can't hit it are faded
+			return m_PickTarget != null && m_Bird.IsAttackUsableOn(paper.Skill, m_PickTarget.GetModel());
+		}
 		if (paper.Slot == 2)
 		{
 			var rage = RageMeter();
@@ -711,27 +1092,46 @@ public class PaperTargeting : MonoBehaviour
 
 	private void LayoutPapers(float dt)
 	{
-		var collider = m_Bird.m_BoxCollider;
-		var body = m_Bird.m_AssetController != null ? m_Bird.m_AssetController.BodyCenter.position : m_Bird.transform.position;
-		var rightWorld = collider != null ? new Vector3(collider.bounds.max.x, body.y, body.z) : body;
-		var anchor = WorldToUi(rightWorld) + new Vector3(PaperGapFromBird, 0f, 0f);
+		var picking = m_Mode == Mode.DragPick;
+		// the menu grows from the papers' left middle beside the bird, or (picking a move) from above the target's head
+		m_Menu.localPosition = WorldToUi(m_PaperAnchorWorld) + (picking ? new Vector3(0f, PickGapAboveTarget, 0f) : new Vector3(PaperGapFromBird, 0f, 0f));
+		var menuAnim = m_Menu.GetComponent<Animation>();
+		if (menuAnim == null || menuAnim["InfoOverlay_Enter"] == null)
+		{
+			var t = Mathf.Clamp01((Time.unscaledTime - m_MenuOpenedAt) / MenuFallbackDuration);
+			m_MenuContent.localScale = new Vector3(Mathf.Max(0.001f, t), Mathf.Max(0.001f, t), 1f);
+		}
+		var anchor = Vector3.zero;
 		var top = anchor.y + (m_Papers.Count - 1) * 0.5f * PaperSpacing;
+		if (picking)
+		{
+			// stacked upwards from the anchor, centred over the target on the widest squeezed paper
+			var widest = 0;
+			foreach (var p in m_Papers)
+			{
+				widest = Mathf.Max(widest, p.CompactWidth);
+			}
+			anchor = new Vector3(-widest * 0.5f, 0f, 0f);
+			top = PaperSpacing * 0.5f + (m_Papers.Count - 1) * PaperSpacing;
+		}
 		for (var i = 0; i < m_Papers.Count; i++)
 		{
 			var paper = m_Papers[i];
 			paper.Usable = IsPaperUsable(paper);
+			// the name or ammo tag may change (ammo count): the squeezed length follows
+			paper.CompactWidth = CompactWidthOf(paper);
 			paper.Root.localPosition = new Vector3(anchor.x, top - i * PaperSpacing, 0f);
 			var hovered = m_Over == i;
 			var selected = m_Selected == i;
-			var target = hovered && !selected ? paper.FullWidth : paper.CompactWidth;
+			var target = hovered && !selected ? Mathf.Min(paper.FullWidth, Mathf.CeilToInt(paper.CompactWidth * HoverWidthFactor)) : paper.CompactWidth;
 			paper.Width = Mathf.Lerp(paper.Width, target, 1f - Mathf.Exp(-WidthSharpness * dt));
 			if (Mathf.Abs(paper.Width - target) < 0.5f)
 			{
 				paper.Width = target;
 			}
 			ApplyWidth(paper);
-			paper.Outline.enabled = selected;
-			paper.Tint.enabled = selected;
+			var pulse = 0.5f - 0.5f * Mathf.Cos((Time.unscaledTime - m_SelectedAt) * OutlinePulseSpeed);
+			DrawPaper(paper, selected, Mathf.Lerp(OutlineGrowMin, OutlineGrowMax, pulse));
 			var alpha = paper.Usable ? 1f : UnusableAlpha;
 			if (m_Selected >= 0 && !selected && !hovered)
 			{
@@ -747,7 +1147,7 @@ public class PaperTargeting : MonoBehaviour
 
 	private int ItemUnderPointer()
 	{
-		if (m_Mode != Mode.Bird || m_UiCamera == null)
+		if ((m_Mode != Mode.Bird && m_Mode != Mode.DragPick) || m_UiCamera == null)
 		{
 			return OverNothing;
 		}
@@ -783,6 +1183,21 @@ public class PaperTargeting : MonoBehaviour
 		{
 			return;
 		}
+		if (m_Mode == Mode.DragPick)
+		{
+			// the target is already picked: the move goes off at once
+			var pickPig = m_Bird.GetModel() as BaconDraftPigCombatant;
+			if (pickPig != null && paper.Slot == 0)
+			{
+				pickPig.ChooseAttack(paper.Skill);
+			}
+			if (m_Bird.CommandPaperMove(m_PickTarget))
+			{
+				m_PreviewShown = false;
+				Close();
+			}
+			return;
+		}
 		if (paper.Slot == 2)
 		{
 			var rage = RageMeter();
@@ -794,6 +1209,13 @@ public class PaperTargeting : MonoBehaviour
 			return;
 		}
 		m_Selected = m_Selected == item ? -1 : item;
+		m_SelectedAt = Time.unscaledTime;
+		// a draft pig's picked attack is the one it uses (targets and the move given follow GetSkill(0))
+		var draftPig = m_Bird.GetModel() as BaconDraftPigCombatant;
+		if (m_Selected >= 0 && paper.Slot == 0 && draftPig != null)
+		{
+			draftPig.ChooseAttack(paper.Skill);
+		}
 	}
 
 	// ---- reticles ----
@@ -842,10 +1264,7 @@ public class PaperTargeting : MonoBehaviour
 		{
 			if (!targets.Contains(m_Reticles[i].Target))
 			{
-				if (m_Reticles[i].Root != null)
-				{
-					Destroy(m_Reticles[i].Root.gameObject);
-				}
+				DestroyReticle(m_Reticles[i]);
 				m_Reticles.RemoveAt(i);
 			}
 		}
@@ -855,53 +1274,88 @@ public class PaperTargeting : MonoBehaviour
 			{
 				continue;
 			}
-			m_Reticles.Add(BuildReticle(target));
+			var reticle = BuildReticle(target);
+			if (reticle != null)
+			{
+				m_Reticles.Add(reticle);
+			}
 		}
+	}
+
+	private static void DestroyReticle(Reticle reticle)
+	{
+		if (reticle.Root != null)
+		{
+			Destroy(reticle.Root);
+		}
+		if (reticle.Material != null)
+		{
+			Destroy(reticle.Material);
+		}
+	}
+
+	// Any bird's ring HUD: its marker gives the ring's frame (tilt, scale) and its material the ring's look.
+	private CharacterControlHUD AnyRingHud()
+	{
+		if (m_Bird != null && m_Bird.GetControlHUD() != null)
+		{
+			return m_Bird.GetControlHUD();
+		}
+		foreach (var combatant in m_Battle.Model.m_CombatantsByInitiative)
+		{
+			var hud = combatant != null && combatant.CombatantView != null ? combatant.CombatantView.GetControlHUD() : null;
+			if (hud != null && hud.Marker != null && hud.BaseMaterial != null)
+			{
+				return hud;
+			}
+		}
+		return null;
 	}
 
 	private Reticle BuildReticle(CharacterControllerBattleGroundBase target)
 	{
-		EnsureRoot();
-		var root = new GameObject("Reticle").transform;
-		root.gameObject.layer = m_Root.layer;
-		root.parent = m_Root.transform;
-		root.localRotation = Quaternion.identity;
-		var size = 1f;
-		var model = target.GetModel();
-		if (model != null && model.CharacterModel != null)
+		var hud = AnyRingHud();
+		if (hud == null || hud.Marker == null || hud.BaseMaterial == null)
 		{
-			switch (model.CharacterModel.CharacterSize)
-			{
-			case CharacterSizeType.Boss:
-				size = 1.6f;
-				break;
-			case CharacterSizeType.Large:
-				size = 1.3f;
-				break;
-			}
+			return null;
 		}
-		root.localScale = Vector3.one * size;
+		if (s_WedgeMesh == null)
+		{
+			s_WedgeMesh = CharacterControlHUD.BuildWedgeMesh(WedgeInnerHalf, WedgeOuterHalf, WedgeLength);
+		}
+		var marker = hud.Marker;
+		var root = new GameObject("PaperReticle");
+		root.layer = marker.gameObject.layer;
+		// Not under the battle area: its (and the ring marker's) non-uniform scale would squash a reticle turned to face
+		// the camera. A uniform scale (the marker's largest axis) to start; PlaceReticle then sizes it on screen.
+		root.transform.SetParent(null, false);
+		if (m_Battle.gameObject.scene.IsValid() && root.scene != m_Battle.gameObject.scene)
+		{
+			UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, m_Battle.gameObject.scene);
+		}
+		var markerScale = marker.lossyScale;
+		root.transform.localScale = Vector3.one * Mathf.Max(Mathf.Abs(markerScale.x), Mathf.Abs(markerScale.y), Mathf.Abs(markerScale.z));
+		var content = new GameObject("Content").transform;
+		content.gameObject.layer = root.layer;
+		content.SetParent(root.transform, false);
+		content.localPosition = CharacterControlHUD.MarkerFaceOffset;
 		var spin = new GameObject("Spin").transform;
-		spin.gameObject.layer = m_Root.layer;
-		spin.parent = root;
-		spin.localPosition = Vector3.zero;
-		spin.localRotation = Quaternion.identity;
-		spin.localScale = Vector3.one;
-		var texture = Resources.Load<Texture2D>("UI/TargetReticle_Wedge");
-		var reticle = new Reticle { Target = target, Root = root, Spin = spin, Wedges = new UITexture[4] };
+		spin.gameObject.layer = root.layer;
+		spin.SetParent(content, false);
+		var material = new Material(hud.BaseMaterial);
+		material.name = "PaperReticle";
+		material.color = NeutralColor;
+		var reticle = new Reticle { Target = target, Root = root, Content = content, Spin = spin, Wedges = new Transform[4], Material = material };
+		reticle.BodyWorld = target.m_AssetController != null ? target.m_AssetController.BodyCenter.position : target.transform.position;
+		PlaceReticle(reticle);
 		for (var k = 0; k < 4; k++)
 		{
 			var go = new GameObject("Wedge_" + k);
-			go.layer = m_Root.layer;
-			go.transform.parent = spin;
-			go.transform.localScale = Vector3.one;
-			var wedge = go.AddComponent<UITexture>();
-			wedge.mainTexture = texture;
-			wedge.width = WedgeSize;
-			wedge.height = WedgeSize;
-			wedge.depth = ReticleDepth;
-			wedge.color = NeutralColor;
-			reticle.Wedges[k] = wedge;
+			go.layer = root.layer;
+			go.transform.SetParent(spin, false);
+			go.AddComponent<MeshFilter>().sharedMesh = s_WedgeMesh;
+			go.AddComponent<MeshRenderer>().sharedMaterial = material;
+			reticle.Wedges[k] = go.transform;
 		}
 		return reticle;
 	}
@@ -932,6 +1386,10 @@ public class PaperTargeting : MonoBehaviour
 		{
 			return m_Papers[m_Selected].Slot == 0 ? GlowState.Attack : GlowState.Support;
 		}
+		if (m_Mode == Mode.DragPick && m_PickMoves != null && m_PickMoves.Count > 0)
+		{
+			return m_PickMoves[0].Key == 0 ? GlowState.Attack : GlowState.Support;
+		}
 		return GlowState.Neutral;
 	}
 
@@ -944,27 +1402,81 @@ public class PaperTargeting : MonoBehaviour
 			{
 				continue;
 			}
+			if (!reticle.Root.activeSelf)
+			{
+				reticle.Root.SetActive(true);
+			}
 			var active = reticle.Target == m_Hovered || m_AlsoAffected.Contains(reticle.Target);
-			var k = 1f - Mathf.Exp(-10f * dt);
-			reticle.Gap = Mathf.Lerp(reticle.Gap, active ? GapHover : GapIdle, k);
+			if (active)
+			{
+				// small steps, so a long frame can't make the spring blow up
+				var steps = Mathf.Max(1, Mathf.CeilToInt(dt / (1f / 120f)));
+				var step = dt / steps;
+				for (var n = 0; n < steps; n++)
+				{
+					reticle.GapVelocity += (GapSpringStiffness * (GapHover - reticle.Gap) - GapSpringDamping * reticle.GapVelocity) * step;
+					reticle.Gap += reticle.GapVelocity * step;
+				}
+			}
+			else
+			{
+				reticle.GapVelocity = 0f;
+				reticle.Gap = Mathf.Lerp(reticle.Gap, GapIdle, 1f - Mathf.Exp(-10f * dt));
+			}
 			reticle.Speed = Mathf.Lerp(reticle.Speed, active ? SpinHover : SpinIdle, 1f - Mathf.Exp(-6f * dt));
 			reticle.Angle = (reticle.Angle + reticle.Speed * dt) % 360f;
-			var body = reticle.Target.m_AssetController != null ? reticle.Target.m_AssetController.BodyCenter.position : reticle.Target.transform.position;
-			reticle.Root.localPosition = WorldToUi(body);
-			reticle.Spin.localRotation = Quaternion.Euler(0f, 0f, -reticle.Angle);
+			// follows the target (walking back from its focus position, in the air mid-cheer, ...)
+			reticle.BodyWorld = reticle.Target.m_AssetController != null ? reticle.Target.m_AssetController.BodyCenter.position : reticle.Target.transform.position;
+			PlaceReticle(reticle);
+			reticle.Spin.localRotation = Quaternion.Euler(0f, reticle.Angle, 0f);
 			for (var w = 0; w < 4; w++)
 			{
 				var angle = 45f + 90f * w;
 				var rad = angle * Mathf.Deg2Rad;
-				var wedge = reticle.Wedges[w];
-				// the texture's narrow end points along +x: turned to point at the centre
-				wedge.cachedTransform.localPosition = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0f) * (reticle.Gap + WedgeSize * 0.5f);
-				wedge.cachedTransform.localRotation = Quaternion.Euler(0f, 0f, angle + 180f);
-				wedge.color = active ? hoverColor : NeutralColor;
+				// the wedge's narrow end (local x 0) towards the centre, its wide end outwards along the diagonal
+				reticle.Wedges[w].localPosition = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * reticle.Gap;
+				reticle.Wedges[w].localRotation = Quaternion.Euler(0f, -angle, 0f);
+			}
+			reticle.Material.color = active ? hoverColor : NeutralColor;
+		}
+	}
+
+	// Upright over the target: the wedges' plane (the marker frame's xz) faces the camera, tipped back by ReticleTilt
+	private void PlaceReticle(Reticle reticle)
+	{
+		var cam = SceneryCamera();
+		if (cam == null)
+		{
+			return;
+		}
+		var camPos = cam.transform.position;
+		reticle.Root.transform.rotation = cam.transform.rotation * Quaternion.Euler(-90f + ReticleTilt, 0f, 0f);
+		reticle.Root.transform.position = camPos + (reticle.BodyWorld - camPos) * (1f - ReticleTowardsCamera);
+		// the content sits off the root by the marker's face offset; keep the wedges' centre on the body
+		reticle.Root.transform.position -= reticle.Content.position - reticle.Root.transform.position;
+		// the same size on screen for every target (scaled until the resting reach measures ReticleScreenRadius)
+		Vector2 centre = cam.WorldToScreenPoint(reticle.Content.position);
+		Vector2 edge = cam.WorldToScreenPoint(reticle.Content.TransformPoint(new Vector3(GapIdle + WedgeLength, 0f, 0f)));
+		var measured = Vector2.Distance(centre, edge);
+		var wanted = ReticleScreenRadius * Screen.height / 720f;
+		if (measured > 0.01f)
+		{
+			reticle.Root.transform.localScale *= wanted / measured;
+		}
+	}
+
+	private void HideReticles()
+	{
+		foreach (var reticle in m_Reticles)
+		{
+			if (reticle.Root != null && reticle.Root.activeSelf)
+			{
+				reticle.Root.SetActive(false);
 			}
 		}
 	}
 
+	// The target under the pointer: its body, or the reticle at its feet
 	private CharacterControllerBattleGroundBase TargetUnderPointer()
 	{
 		var cam = SceneryCamera();
@@ -975,13 +1487,31 @@ public class PaperTargeting : MonoBehaviour
 		RaycastHit hit;
 		if (Physics.Raycast(cam.ScreenPointToRay(Input.mousePosition), out hit, 10000f, (1 << LayerMask.NameToLayer("TutorialScenery")) | (1 << LayerMask.NameToLayer("Scenery"))))
 		{
-			var view = hit.transform.GetComponent<CharacterControllerBattleGroundBase>();
+			var view = hit.transform.GetComponent<CharacterControllerBattleGroundBase>() ?? hit.transform.GetComponentInParent<CharacterControllerBattleGroundBase>();
 			if (view != null && m_Reticles.Any(r => r.Target == view))
 			{
 				return view;
 			}
 		}
-		return null;
+		Vector2 pointer = Input.mousePosition;
+		CharacterControllerBattleGroundBase best = null;
+		var bestDistance = float.MaxValue;
+		foreach (var reticle in m_Reticles)
+		{
+			if (reticle.Content == null)
+			{
+				continue;
+			}
+			Vector2 centre = cam.WorldToScreenPoint(reticle.Content.position);
+			Vector2 edge = cam.WorldToScreenPoint(reticle.Content.TransformPoint(new Vector3(GapHover + WedgeLength, 0f, 0f)));
+			var distance = Vector2.Distance(pointer, centre);
+			if (distance <= Vector2.Distance(centre, edge) && distance < bestDistance)
+			{
+				best = reticle.Target;
+				bestDistance = distance;
+			}
+		}
+		return best;
 	}
 
 	private void SetHovered(CharacterControllerBattleGroundBase hovered)
@@ -1024,7 +1554,7 @@ public class PaperTargeting : MonoBehaviour
 			m_GlowShown = true;
 		}
 		// Others the move is sure to affect spread out too
-		if (m_Mode == Mode.Bird)
+		if (m_Mode == Mode.Bird && m_Selected >= 0)
 		{
 			try
 			{
@@ -1095,20 +1625,44 @@ public class PaperTargeting : MonoBehaviour
 		glow.transform.position = m_Hovered.m_AssetController.BodyCenter.position;
 	}
 
+	// Hovering a target = a drag held over it: the health bars preview the move (or potion / rage)
 	private void UpdatePreview()
 	{
 		var shown = false;
-		if (m_Hovered != null)
+		if (m_Mode == Mode.DragPick)
 		{
-			if (m_Mode == Mode.Bird)
+			// the hovered paper's move on the picked target
+			if (m_Over >= 0 && m_Over < m_Papers.Count && m_PickTarget != null)
 			{
-				HealthPreviewDirector.Show(m_Battle.Model, m_Bird.GetModel(), m_Papers[m_Selected].Skill, m_Hovered.GetModel(), false);
+				HealthPreviewDirector.Show(m_Battle.Model, m_Bird.GetModel(), m_Papers[m_Over].Skill, m_PickTarget.GetModel(), false);
 				shown = true;
 			}
-			else if (m_Mode == Mode.Rage)
+		}
+		else if (m_Hovered != null)
+		{
+			switch (m_Mode)
 			{
+			case Mode.Bird:
+				if (m_Selected >= 0)
+				{
+					HealthPreviewDirector.Show(m_Battle.Model, m_Bird.GetModel(), m_Papers[m_Selected].Skill, m_Hovered.GetModel(), false);
+					shown = true;
+				}
+				break;
+			case Mode.Rage:
 				m_Rage.PreviewRageFor(m_Hovered.GetModel());
 				shown = true;
+				break;
+			case Mode.Consumable:
+			{
+				var skill = m_Consumable.PreviewSkill;
+				if (skill != null)
+				{
+					HealthPreviewDirector.Show(m_Battle.Model, m_Hovered.GetModel(), skill, m_Hovered.GetModel(), false);
+					shown = true;
+				}
+				break;
+			}
 			}
 		}
 		else if (m_Mode == Mode.Bird && m_Over >= 0 && m_Over < m_Papers.Count && m_Papers[m_Over].Slot == 2 && m_Papers[m_Over].Usable)
@@ -1120,6 +1674,10 @@ public class PaperTargeting : MonoBehaviour
 				rage.PreviewRageFor(m_Bird.GetModel());
 				shown = true;
 			}
+		}
+		if (shown)
+		{
+			HealthPreviewDirector.MarkHoverHeld();
 		}
 		if (!shown && m_PreviewShown)
 		{
@@ -1157,7 +1715,8 @@ public class PaperTargeting : MonoBehaviour
 		RestoreRings(hide);
 		if (m_PulsingRing != null)
 		{
-			m_PulsingRing.transform.localScale = m_PulsingRingScale * (1f + RingPulse * Mathf.Sin(Time.unscaledTime * RingPulseSpeed));
+			// starts at its own size and grows first
+			m_PulsingRing.transform.localScale = m_PulsingRingScale * (1f + RingPulse * Mathf.Sin((Time.unscaledTime - m_PulseStart) * RingPulseSpeed));
 		}
 	}
 
@@ -1196,17 +1755,22 @@ public class PaperTargeting : MonoBehaviour
 		}
 		EnsureRoot();
 		var dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-		var locked = IsMenuLocked();
-		m_Panel.alpha = locked ? 0f : 1f;
-		foreach (var paper in m_Papers)
+		// tap-and-hold info up, controls locked or paused: everything waits out of sight
+		m_Frozen = IsMenuLocked() || AnyTapping();
+		m_Panel.alpha = m_Frozen ? 0f : 1f;
+		if (m_Frozen)
 		{
-			paper.Panel.alpha = locked ? 0f : paper.Panel.alpha;
-		}
-		if (locked)
-		{
+			foreach (var paper in m_Papers)
+			{
+				paper.Panel.alpha = 0f;
+			}
+			HideReticles();
 			SetHovered(null);
 			UpdatePreview();
 			PlaceGlow();
+			m_Over = OverNothing;
+			m_Pressed = OverNothing;
+			m_PressOnMenu = false;
 			return;
 		}
 		m_Over = ItemUnderPointer();
@@ -1232,12 +1796,13 @@ public class PaperTargeting : MonoBehaviour
 				}
 			}
 		}
-		if (m_Mode == Mode.Bird)
+		if (m_Mode == Mode.Bird || m_Mode == Mode.DragPick)
 		{
 			LayoutPapers(dt);
 		}
 		SyncReticles(CurrentTargets());
-		SetHovered(m_Over == OverNothing ? TargetUnderPointer() : null);
+		// picking a move: the target keeps its selection glow
+		SetHovered(m_Mode == Mode.DragPick ? m_PickTarget : (m_Over == OverNothing ? TargetUnderPointer() : null));
 		UpdateReticles(dt);
 		UpdatePreview();
 		PlaceGlow();

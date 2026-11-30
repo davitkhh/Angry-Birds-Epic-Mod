@@ -108,14 +108,12 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 	{
 		if (!m_UpdateIndikator || base.Model == null)
 		{
-			AnnounceDiag(!m_UpdateIndikator ? "no m_UpdateIndikator" : "no Model");
 			return;
 		}
 		// Wait until the loading screen's black overlay has fully left the world map (startup loader included).
 		var coreStateMgr = DIContainerInfrastructure.GetCoreStateMgr();
 		if (coreStateMgr != null && coreStateMgr.SceneLoadingMgr != null && coreStateMgr.SceneLoadingMgr.IsLoading(true))
 		{
-			AnnounceDiag("waiting for loading screen");
 			return;
 		}
 		if (FindStallMerchant())
@@ -148,14 +146,18 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 		m_StallMerchantReacted = react;
 	}
 
-	// Workshops (WorkshopHotspot rig): play <prefix>AnnounceUpdate (or plain AnnounceUpdate) under the same rule as McCool's cheer: once per fresh
-	// update indicator, when the hotspot art is fully on screen, saved across world map loads.
+	// Workshops (WorkshopHotspot rig): play <prefix>AnnounceUpdate (or plain AnnounceUpdate) when the hotspot art is fully on screen, a new
+	// update is in stock (update indicator on) and this update hasn't been announced yet. The "announced" flag is the saved stall_cheered key,
+	// cleared by CheckForNewMarker once the update is gone, so every new update gets announced exactly once, across world map loads.
 	private void UpdateHotspotAnnouncement()
 	{
+		if (!m_UpdateIndikator.activeInHierarchy || HasStallMerchantCheered())
+		{
+			return;
+		}
 		var anim = HotspotAnimation;
 		if (anim == null || !anim.gameObject.activeInHierarchy)
 		{
-			AnnounceDiag(anim == null ? "no Animation (prefix '" + AnimationPrefix + "')" : "rig inactive");
 			return;
 		}
 		var clip = AnimationPrefix + HotspotUpdateAnimationSuffix;
@@ -165,52 +167,28 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 		}
 		if (anim[clip] == null)
 		{
-			AnnounceDiag("no clip " + AnimationPrefix + HotspotUpdateAnimationSuffix + " on " + anim.name);
 			return;
 		}
 		// Don't cut into the unlock pop; announce once it has finished.
 		if (anim[AnimationPrefix + "SetActive"] != null && anim.IsPlaying(AnimationPrefix + "SetActive"))
 		{
-			AnnounceDiag("waiting for SetActive");
 			return;
 		}
 		if (m_HotspotRenderer == null)
 		{
 			m_HotspotRenderer = anim.GetComponent<Renderer>();
 		}
-		if (TestAnnounceEveryLoad)
+		if (m_HotspotRenderer == null || !IsFullyOnScreen(m_HotspotRenderer))
 		{
-			// TEMPORARY test mode: once per world map load, indicator or not, ignoring the saved key.
-			if (!m_TestAnnounced)
-			{
-				AnnounceDiag(m_HotspotRenderer == null ? "no Renderer on " + anim.name : "not fully on screen, bounds " + m_HotspotRenderer.bounds + " enabled " + m_HotspotRenderer.enabled);
-			}
-			if (!m_TestAnnounced && m_HotspotRenderer != null && IsFullyOnScreen(m_HotspotRenderer))
-			{
-				m_TestAnnounced = true;
-				var testIdle = CurrentIdleClip(anim);
-				var played = anim.Play(clip);
-				AnnounceDiag("PLAYED " + clip + " -> " + played + ", length " + anim[clip].length);
-				StartCoroutine(TraceAnnounce(anim, clip));
-				if (anim[testIdle] != null)
-				{
-					PlayQueuedAtClipSpeed(anim, testIdle);
-				}
-			}
 			return;
 		}
-		var react = m_UpdateIndikator.activeInHierarchy && m_HotspotRenderer != null && IsFullyOnScreen(m_HotspotRenderer);
-		if (react && !m_StallMerchantReacted && !HasStallMerchantCheered())
+		SetStallMerchantCheered(true);
+		var idle = CurrentIdleClip(anim);
+		anim.Play(clip);
+		if (anim[idle] != null)
 		{
-			SetStallMerchantCheered(true);
-			var idle = CurrentIdleClip(anim);
-			anim.Play(clip);
-			if (anim[idle] != null)
-			{
-				PlayQueuedAtClipSpeed(anim, idle);
-			}
+			PlayQueuedAtClipSpeed(anim, idle);
 		}
-		m_StallMerchantReacted = react;
 	}
 
 	private const string HotspotUpdateAnimationSuffix = "AnnounceUpdate";
@@ -226,38 +204,6 @@ public class HotSpotWorldMapViewShopNode : HotSpotWorldMapViewBase
 			}
 		}
 		return AnimationPrefix + (IsCompleted() ? "Idle_Active" : "Idle_Inactive");
-	}
-
-	// TEMPORARY: set to false (or delete this and the test block above) once the workshop announce is tested.
-	private const bool TestAnnounceEveryLoad = true;
-
-	private bool m_TestAnnounced;
-
-	private string m_LastAnnounceDiag;
-
-	// TEMPORARY diagnostics: samples the rig for 2 seconds after the announce starts.
-	private IEnumerator TraceAnnounce(Animation anim, string clip)
-	{
-		var chimney = anim.transform.Find("Root/Chimney");
-		var bones = anim.GetComponent<BoneAnimation>();
-		for (var i = 0; i < 10; i++)
-		{
-			var state = anim[clip];
-			var playing = string.Join(",", anim.Cast<AnimationState>().Where(s => anim.IsPlaying(s.name)).Select(s => s.name + "@" + s.time.ToString("0.0") + "x" + s.speed + " w" + s.weight.ToString("0.00")).ToArray());
-			Debug.Log("[Announce] " + name + " t+" + (i * 0.2f).ToString("0.0") + ": animEnabled " + anim.enabled + " bonesEnabled " + (bones != null && bones.enabled) + " playing [" + playing + "] clip time " + state.time.ToString("0.0") + " speed " + state.speed + " enabled " + state.enabled + " chimneyScale " + (chimney != null ? chimney.localScale.ToString() : "NO CHIMNEY") + " visible " + (m_HotspotRenderer != null && m_HotspotRenderer.isVisible) + " cull " + anim.cullingType + " timeScale " + Time.timeScale);
-			yield return new WaitForSecondsRealtime(0.2f);
-		}
-	}
-
-	// TEMPORARY diagnostics: logs "[Announce] <hotspot>: <reason>" whenever the blocking reason changes.
-	private void AnnounceDiag(string reason)
-	{
-		if (!TestAnnounceEveryLoad || reason == m_LastAnnounceDiag || (base.Model != null && IsMerchantShop()))
-		{
-			return;
-		}
-		m_LastAnnounceDiag = reason;
-		Debug.Log("[Announce] " + name + ": " + reason);
 	}
 
 	private Renderer m_HotspotRenderer;

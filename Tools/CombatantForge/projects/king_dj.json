@@ -202,9 +202,9 @@
    "design": "The animation for this ability is the pig walking ito its target and using his attack animation 1 to visually clobber the target in close range instead of the pig mage's usual long-range. The attack dals 180% damage to a single target",
    "nameId": "forge_attack_king_dj_hit_single",
    "written": true,
-   "template": "WalkUpMeleeAttack",
+   "template": "SimpleAttackSkill",
    "params": {
-    "damage_in_percent": 180
+    "damage_in_percent": 100
    },
    "duration": 0,
    "values": {
@@ -233,22 +233,26 @@
    "design": "This attack's animation is the pig turning areound then doing his support animation. A blast particle appear out of the end of the pipe at the frame it stops expanding. The projectile is a sound wave you will make yourself. It travels like a physically accurate sound wave, and it has colorful notes around it. The sound wave is dark blue but it has rainbowy details around the edges that change it color. It deals 130% damage to a random enemy. The attacked target can only perform a strict order of moves for 4 turns. The order is attack -> support -> support -> attack. Charge: 2 turns.",
    "nameId": "forge_attack_king_dj_booty_blast",
    "written": true,
-   "template": "AttackAndForceMoveOrder",
+   "template": "SimpleAttackSkill",
    "params": {
-    "damage_in_percent": 130,
-    "charge": 2,
-    "move_1": 0,
-    "move_2": 1,
-    "move_3": 1,
-    "move_4": 0
+    "damage_in_percent": 100,
+    "anim_clip": 6115402,
+    "anim_projectile": 662892,
+    "anim_ranged": 1
    },
-   "duration": 4,
+   "duration": 0,
    "values": {
     "{value_1}": {
      "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
     },
     "{value_2}": {
-     "expr": "(D)"
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"charge\")"
     }
    },
    "anim": "Action_Support",
@@ -265,13 +269,12 @@
    "design": "This attack's animation is the pig turning areound then doing his Hit animation. A blast particle appear out of the end of the pipe at the frame it stops expanding. The prrojectiles are various musical assets from the game broken into several pieces (they should look like they fit in the pipe). A projectile gets shot at every enemy as well as an additional enemy. Every projectile deals 50% damage and stuns the target for 1 turn. Charge: 2 turns",
    "nameId": "forge_attack_king_dj_booty_blast",
    "written": true,
-   "template": "MusicShrapnelVolley",
+   "template": "SimpleAttackSkill",
    "params": {
-    "damage_in_percent": 50,
-    "duration": 1,
-    "charge": 2,
-    "all": 1,
-    "extra_projectiles": 1
+    "damage_in_percent": 100,
+    "anim_clip": 6115402,
+    "anim_projectile": 662892,
+    "anim_ranged": 1
    },
    "duration": 0,
    "values": {
@@ -279,13 +282,13 @@
      "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
     },
     "{value_2}": {
-     "expr": "(p(\"duration\"))"
-    },
-    "{value_3}": {
      "expr": "(p(\"charge\"))"
     },
     "{value_4}": {
-     "expr": "(Math.max(0, ((p(\"extra_projectiles\")))))"
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"charge\")"
     }
    },
    "ranged": "ranged",

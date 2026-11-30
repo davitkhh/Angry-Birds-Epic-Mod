@@ -377,6 +377,16 @@ public class ConsumableBattleButtonController : MonoBehaviour
 		t.localScale = selected ? m_IconScale.Value * SelectedScale : m_IconScale.Value;
 	}
 
+	// The potion's battle skill, for the health preview (none for an offer not owned yet)
+	public ABH.GameDatas.Battle.SkillBattleDataBase PreviewSkill
+	{
+		get
+		{
+			var item = m_consumable as ConsumableItemGameData;
+			return item != null ? item.CombatSkill : null;
+		}
+	}
+
 	// Usable here (healing_all: on any participating bird when one is hurt)
 	public bool HealsEveryone
 	{

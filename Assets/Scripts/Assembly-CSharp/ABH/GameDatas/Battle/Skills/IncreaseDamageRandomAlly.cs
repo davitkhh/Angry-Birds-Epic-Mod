@@ -27,7 +27,8 @@ namespace ABH.GameDatas.Battle.Skills
 			{
 				candidates.Add(source);
 			}
-			var chosenTarget = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+			// A player-controlled caster uses the ally the player picked.
+			var chosenTarget = BaconDraft.UsesPickedTarget(source) && target != null && (candidates.Contains(target) || (target == source && source.IsAlive)) ? target : candidates[UnityEngine.Random.Range(0, candidates.Count)];
 			m_InitialTarget = chosenTarget;
 			m_Targets = new List<ICombatant> { chosenTarget };
 			SpawnVisualEffects(VisualEffectSpawnTiming.Start, m_VisualEffectSetting);

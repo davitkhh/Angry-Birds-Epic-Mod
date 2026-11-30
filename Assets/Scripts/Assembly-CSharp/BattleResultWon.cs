@@ -290,7 +290,11 @@ public class BattleResultWon : MonoBehaviour
 		gainedItemSlots = new LootDisplayContoller[0];
 		foreach (var item in m_BattleData.m_CombatantsPerFaction[Faction.Birds])
 		{
-			item.CombatantView.DisableGlow();
+			// Bacon Draft pigs that fell and weren't replaced have no view any more.
+			if (item.CombatantView != null)
+			{
+				item.CombatantView.DisableGlow();
+			}
 		}
 		RegisterEventHandlers();
 	}
@@ -453,15 +457,15 @@ public class BattleResultWon : MonoBehaviour
 	{
 		List<ICombatant> birdCombatants;
 		m_BattleData.m_CombatantsPerFaction.TryGetValue(Faction.Birds, out birdCombatants);
-		CreateCombatants(birdCombatants.Where(c => !c.IsBanner).ToList());
+		CreateCombatants(birdCombatants.Where(c => !c.IsBanner && (!BaconDraft.IsActive(m_BattleData) || BaconDraft.IsHero(m_BattleData, c))).ToList());
 		m_BattleData.m_CombatantsPerFaction.TryGetValue(Faction.Pigs, out birdCombatants);
 		if (m_BattleData.IsPvP)
 		{
-			CreatePvPCombatants(birdCombatants.Where(c => !c.IsBanner).ToList());
+			CreatePvPCombatants(birdCombatants.Where(c => !c.IsBanner && (!BaconDraft.IsActive(m_BattleData) || BaconDraft.IsHero(m_BattleData, c))).ToList());
 		}
 		else
 		{
-			CreateStrongestPig(birdCombatants.Where(c => !c.IsBanner).ToList());
+			CreateStrongestPig(birdCombatants.Where(c => !c.IsBanner && (!BaconDraft.IsActive(m_BattleData) || BaconDraft.IsHero(m_BattleData, c))).ToList());
 		}
 		yield return new WaitForSeconds(0.5f);
 		foreach (var go2 in m_Birds)

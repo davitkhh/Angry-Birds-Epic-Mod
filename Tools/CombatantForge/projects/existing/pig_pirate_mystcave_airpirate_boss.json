@@ -1,0 +1,388 @@
+{
+ "kind": "existing",
+ "id": "pig_pirate_mystcave_airpirate_boss",
+ "name": "Snor the Pirate",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "24737ef5c450b084e84264d632831bbc:Headgear_AirPirate",
+     "name": "Headgear_AirPirate",
+     "item": "Headgear_AirPirate",
+     "w": 247,
+     "h": 202,
+     "pivot": [
+      -0.1285714,
+      0.1670394
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "03d66405acdb9b940b9c794b5691985a:Headgear_AirPirate_Back",
+     "name": "Headgear_AirPirate_Back",
+     "item": "Headgear_AirPirate",
+     "w": 215,
+     "h": 95,
+     "pivot": [
+      0,
+      0.8304981
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "03d66405acdb9b940b9c794b5691985a:MainHand_AirPirate",
+     "name": "MainHand_AirPirate",
+     "item": "MainHand_AirPirate",
+     "w": 128,
+     "h": 112,
+     "pivot": [
+      -0.33749998,
+      -0.33367345
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_009b3",
+   "origin": "pig_attack_snor",
+   "type": "Attack",
+   "source": "pig_attack_snor",
+   "name": "Snor punch",
+   "desc": "Deals [ff0000]{value_1}[-] damage to target and [ff0000]{value_7}[-] damage to all other enemies.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 100,
+    "collateral_damage_in_percent": 40,
+    "additional_enemies_affected": 3
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_7}": {
+     "expr": "(A * ((p(\"collateral_damage_in_percent\")) / 100))"
+    }
+   },
+   "template": "AttackWithCollateralDamage",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_8d26a",
+   "origin": "pig_support_snor",
+   "type": "Support",
+   "source": "pig_support_snor",
+   "name": "Snor's Buddies",
+   "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns. Summons 4 pirates from Snor's crew.",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Reinforcements",
+   "params": {
+    "summon_snor": 4,
+    "charge": 3
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(F)"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_3}": {
+     "expr": "(p(\"charge_min\"))"
+    }
+   },
+   "template": "SummonCombatant",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a2_809b1",
+   "origin": "pig_passive_block_consumables",
+   "type": "Passive",
+   "source": "pig_passive_block_consumables",
+   "name": "Duel of Honor",
+   "desc": "Potions are not allowed!",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": null,
+   "values": {},
+   "template": "BlockConsumables",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 5200,
+  "attack": 35,
+  "sizeType": "Large",
+  "sizeScale": 1.3,
+  "strength": 25,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig3_defeated_gold": 1,
+   "loot_pig3_defeated_exp": 1,
+   "loot_pigsmall_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_pirate_mystcave_airpirate_boss",
+  "fingerprint": "b41ea50807e03ea530b9c70760ceb570abab6c84",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 40,
+    "ComboChain": [
+     "pig_support_snor",
+     "pig_attack_snor"
+    ]
+   },
+   {
+    "Percentage": 60,
+    "ComboChain": [
+     "pig_attack_snor"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Snor the Pirate",
+   "rig": "PigPirate",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "24737ef5c450b084e84264d632831bbc:Headgear_AirPirate",
+       "name": "Headgear_AirPirate",
+       "item": "Headgear_AirPirate",
+       "w": 247,
+       "h": 202,
+       "pivot": [
+        -0.1285714,
+        0.1670394
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "03d66405acdb9b940b9c794b5691985a:Headgear_AirPirate_Back",
+       "name": "Headgear_AirPirate_Back",
+       "item": "Headgear_AirPirate",
+       "w": 215,
+       "h": 95,
+       "pivot": [
+        0,
+        0.8304981
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "03d66405acdb9b940b9c794b5691985a:MainHand_AirPirate",
+       "name": "MainHand_AirPirate",
+       "item": "MainHand_AirPirate",
+       "w": 128,
+       "h": 112,
+       "pivot": [
+        -0.33749998,
+        -0.33367345
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 5200,
+    "attack": 35,
+    "sizeType": "Large",
+    "sizeScale": 1.3,
+    "strength": 25,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig3_defeated_gold": 1,
+     "loot_pig3_defeated_exp": 1,
+     "loot_pigsmall_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_009b3",
+     "origin": "pig_attack_snor",
+     "type": "Attack",
+     "source": "pig_attack_snor",
+     "name": "Snor punch",
+     "desc": "Deals [ff0000]{value_1}[-] damage to target and [ff0000]{value_7}[-] damage to all other enemies.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 100,
+      "collateral_damage_in_percent": 40,
+      "additional_enemies_affected": 3
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_7}": {
+       "expr": "(A * ((p(\"collateral_damage_in_percent\")) / 100))"
+      }
+     },
+     "template": "AttackWithCollateralDamage",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_8d26a",
+     "origin": "pig_support_snor",
+     "type": "Support",
+     "source": "pig_support_snor",
+     "name": "Snor's Buddies",
+     "desc": "[0000ff]Charge:[-] [ff0000]{value_2}[-] turns. Summons 4 pirates from Snor's crew.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Reinforcements",
+     "params": {
+      "summon_snor": 4,
+      "charge": 3
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(F)"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_3}": {
+       "expr": "(p(\"charge_min\"))"
+      }
+     },
+     "template": "SummonCombatant",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a2_809b1",
+     "origin": "pig_passive_block_consumables",
+     "type": "Passive",
+     "source": "pig_passive_block_consumables",
+     "name": "Duel of Honor",
+     "desc": "Potions are not allowed!",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {},
+     "values": {},
+     "template": "BlockConsumables",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

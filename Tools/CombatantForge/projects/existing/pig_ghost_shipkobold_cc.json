@@ -1,0 +1,351 @@
+{
+ "kind": "existing",
+ "id": "pig_ghost_shipkobold_cc",
+ "name": "Water Horror",
+ "rig": "GhostPig",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "bdef4a6e002e7574ca91373e69a2c846:Headgear_ShipsKobold",
+     "name": "Headgear_ShipsKobold",
+     "item": "Headgear_ShipsKobold",
+     "w": 171,
+     "h": 145,
+     "pivot": [
+      0.074999996,
+      0.22427955
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "bdef4a6e002e7574ca91373e69a2c846:Headgear_ShipsKobold_Back",
+     "name": "Headgear_ShipsKobold_Back",
+     "item": "Headgear_ShipsKobold",
+     "w": 79,
+     "h": 81,
+     "pivot": [
+      0.24642856,
+      0.4624008
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "bdef4a6e002e7574ca91373e69a2c846:MainHand_ShipsKobold",
+     "name": "MainHand_ShipsKobold",
+     "item": "MainHand_ShipsKobold",
+     "w": 136,
+     "h": 114,
+     "pivot": [
+      -0.48749998,
+      -0.047932327
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_899ac",
+   "origin": "pig_attack_ghost_shipkobold",
+   "type": "Attack",
+   "source": "pig_attack_ghost_shipkobold",
+   "name": "Scare",
+   "desc": "Deals [ff0000]{value_1}[-] damage. [ff0000]{value_3}%[-] chance to stun target for [ff0000]{value_2}[-] turn.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 100,
+    "chance": 5,
+    "duration": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_3}": {
+     "expr": "(((p(\"chance_to_stun_vs_wet\"))) || (p(\"chance\")))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"duration\"))"
+    },
+    "{value_6}": {
+     "expr": "((p(\"stun_every\")))"
+    }
+   },
+   "template": "AttackWithStunChanceSkill",
+   "duration": 1,
+   "design": ""
+  },
+  {
+   "uid": "a1_6a28a",
+   "origin": "pig_passive_undead",
+   "type": "Passive",
+   "source": "pig_passive_undead",
+   "name": "Undead",
+   "desc": "[0000ff]Passive:[-] Revives [ff0000]{value_2}[-] turns after being knocked out.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "revive_health_percent": 100,
+    "revive_duration": 2,
+    "pig_support_undead_revive_self": -1
+   },
+   "values": {
+    "{value_2}": {
+     "expr": "(p(\"revive_duration\"))"
+    }
+   },
+   "template": "Undead",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 2,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 350,
+  "attack": 40,
+  "sizeType": "Medium",
+  "sizeScale": 2,
+  "strength": 9,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig2_defeated_gold": 1,
+   "loot_pig2_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_ghost_shipkobold_cc",
+  "fingerprint": "3727052ce12cfcda5dcefc10d202d420236b8037",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_attack_ghost_shipkobold"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Water Horror",
+   "rig": "GhostPig",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "bdef4a6e002e7574ca91373e69a2c846:Headgear_ShipsKobold",
+       "name": "Headgear_ShipsKobold",
+       "item": "Headgear_ShipsKobold",
+       "w": 171,
+       "h": 145,
+       "pivot": [
+        0.074999996,
+        0.22427955
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "bdef4a6e002e7574ca91373e69a2c846:Headgear_ShipsKobold_Back",
+       "name": "Headgear_ShipsKobold_Back",
+       "item": "Headgear_ShipsKobold",
+       "w": 79,
+       "h": 81,
+       "pivot": [
+        0.24642856,
+        0.4624008
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "bdef4a6e002e7574ca91373e69a2c846:MainHand_ShipsKobold",
+       "name": "MainHand_ShipsKobold",
+       "item": "MainHand_ShipsKobold",
+       "w": 136,
+       "h": 114,
+       "pivot": [
+        -0.48749998,
+        -0.047932327
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 2,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 350,
+    "attack": 40,
+    "sizeType": "Medium",
+    "sizeScale": 2,
+    "strength": 9,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig2_defeated_gold": 1,
+     "loot_pig2_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_899ac",
+     "origin": "pig_attack_ghost_shipkobold",
+     "type": "Attack",
+     "source": "pig_attack_ghost_shipkobold",
+     "name": "Scare",
+     "desc": "Deals [ff0000]{value_1}[-] damage. [ff0000]{value_3}%[-] chance to stun target for [ff0000]{value_2}[-] turn.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 100,
+      "chance": 5,
+      "duration": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_3}": {
+       "expr": "(((p(\"chance_to_stun_vs_wet\"))) || (p(\"chance\")))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"duration\"))"
+      },
+      "{value_6}": {
+       "expr": "((p(\"stun_every\")))"
+      }
+     },
+     "template": "AttackWithStunChanceSkill",
+     "duration": 1,
+     "design": ""
+    },
+    {
+     "uid": "a1_6a28a",
+     "origin": "pig_passive_undead",
+     "type": "Passive",
+     "source": "pig_passive_undead",
+     "name": "Undead",
+     "desc": "[0000ff]Passive:[-] Revives [ff0000]{value_2}[-] turns after being knocked out.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "revive_health_percent": 100,
+      "revive_duration": 2,
+      "pig_support_undead_revive_self": -1
+     },
+     "values": {
+      "{value_2}": {
+       "expr": "(p(\"revive_duration\"))"
+      }
+     },
+     "template": "Undead",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

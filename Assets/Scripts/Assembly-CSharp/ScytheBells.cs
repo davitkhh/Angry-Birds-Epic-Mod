@@ -1081,11 +1081,11 @@ public class ScytheBells : MonoBehaviour
 		m_Uvs.Clear();
 		m_Colors.Clear();
 		m_Triangles.Clear();
-		// One mesh can't slot in between the rig's parts: in front of the whole character, or behind it while the weapon
-		// is drawn behind the body (bone z is the rig's draw depth, larger = further back).
+		// One mesh can't slot in between the rig's parts: in front of the whole character, over the weapon they hang from;
+		// the bones drawn in front of the weapon (the body, while the weapon is behind it) are redrawn over them (m_Front).
 		// (a projectile piece's bells: just in front of the piece)
 		var depth = m_FreeSprite != null ? sprite.position.z - 0.007f - 0.001f * m_Order
-			: (m_DepthAnchor != null ? m_DepthAnchor : transform).position.z + (BehindBody(sprite) ? 2f : -2f) - 0.25f * m_Order;
+			: (m_DepthAnchor != null ? m_DepthAnchor : transform).position.z - 2f - 0.25f * m_Order;
 		var time = Time.time;
 		// the ring rides on the weapon
 		SpriteEntry ringSprite;
@@ -1138,7 +1138,7 @@ public class ScytheBells : MonoBehaviour
 		m_Mesh.SetTriangles(m_Triangles, 0);
 		m_Mesh.RecalculateBounds();
 		PlaceCover(sprite, depth - 0.1f);
-		if (m_FreeSprite == null && m_Animation != null && !BehindBody(sprite))
+		if (m_FreeSprite == null && m_Animation != null)
 		{
 			// in front of every set of bells on the character
 			var bone = sprite.name.EndsWith("_Sprite") ? sprite.name.Substring(0, sprite.name.Length - "_Sprite".Length) : sprite.name;
@@ -1296,17 +1296,6 @@ public class ScytheBells : MonoBehaviour
 			W(top + side * right + down * lower, depth),
 			W(top + side * left + down * upper, depth),
 			W(top + side * right + down * upper, depth));
-	}
-
-	private bool BehindBody(Transform sprite)
-	{
-		var body = m_Animation.GetBoneTransform("Body");
-		if (body == null)
-		{
-			return false;
-		}
-		var bodySprite = body.Find("Body_Sprite");
-		return sprite.position.z > (bodySprite != null ? bodySprite : body).position.z + 0.01f;
 	}
 
 	// Corners: bottom-left, bottom-right, top-left, top-right of the art.

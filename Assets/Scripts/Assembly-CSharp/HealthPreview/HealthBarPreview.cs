@@ -615,7 +615,7 @@ public class HealthBarPreview : MonoBehaviour
 		{
 		case State.Preview:
 			// A drag that ended without a release reaching us (input locked, scene change, ...)
-			if (!m_Committed && !Input.GetMouseButton(0) && Input.touchCount == 0)
+			if (!m_Committed && !Input.GetMouseButton(0) && Input.touchCount == 0 && !HealthPreviewDirector.HoverHeld)
 			{
 				if (++m_NoInputFrames > 2)
 				{

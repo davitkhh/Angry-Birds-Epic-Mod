@@ -169,7 +169,13 @@ public static class SmoothMovesRigRebuilder
 				var all = scope.GetComponentsInChildren<Component>(true).Where(c => c != null && c.GetType().Name == "BoneAnimation").ToList();
 				bones = all.FirstOrDefault(c => c.GetComponentInParent<BossRigEvents>() == scope.GetComponent<BossRigEvents>()) ?? all.First();
 			}
-			var data = bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object;
+			var data = DataOf(bones);
+			if (data != null && bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object == null)
+			{
+				// animationData cleared but animationDataGUID still right (MerchantPig, 2026-11-29): relink it.
+				bones.GetType().GetField("animationData", Fields).SetValue(bones, data);
+				log.AppendLine("  animationData relinked from animationDataGUID: " + AssetDatabase.GetAssetPath(data));
+			}
 			if (data == null)
 			{
 				// Original _low prefabs have no animationData (and a stale animationDataGUID): use the high sibling's data
@@ -189,7 +195,8 @@ public static class SmoothMovesRigRebuilder
 			var references = RecordBoneReferences(root, bones.transform);
 			var atlasesBefore = ReadAtlases(bones);
 			// Boss rig attachments (BossRigAttachment: Portal, particle FX) ride on bones the build may replace: off first.
-			var attachments = bones.transform.parent.GetComponentsInChildren<BossRigAttachment>(true).Where(a => a.transform.parent == bones.transform.parent || a.transform.IsChildOf(bones.transform)).ToList();
+			// A BoneAnimation on the prefab root (pigs, birds) has no parent and no attachments (PigPirate, 2026-11-29).
+			var attachments = bones.transform.parent == null ? new List<BossRigAttachment>() : bones.transform.parent.GetComponentsInChildren<BossRigAttachment>(true).Where(a => a.transform.parent == bones.transform.parent || a.transform.IsChildOf(bones.transform)).ToList();
 			foreach (var attachment in attachments)
 			{
 				attachment.transform.SetParent(bones.transform.parent, false);
@@ -304,7 +311,26 @@ public static class SmoothMovesRigRebuilder
 			return null;
 		}
 		var bones = high.GetComponentsInChildren<Component>(true).FirstOrDefault(c => c != null && c.GetType().Name == "BoneAnimation");
-		return bones == null ? null : bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object;
+		return bones == null ? null : DataOf(bones);
+	}
+
+	// animationData, or the asset its animationDataGUID names when the reference was cleared.
+	private static Object DataOf(Component bones)
+	{
+		var data = bones.GetType().GetField("animationData", Fields).GetValue(bones) as Object;
+		if (data != null)
+		{
+			return data;
+		}
+		var guidField = bones.GetType().GetField("animationDataGUID", Fields);
+		var guid = guidField == null ? null : guidField.GetValue(bones) as string;
+		var path = string.IsNullOrEmpty(guid) ? null : AssetDatabase.GUIDToAssetPath(guid);
+		if (string.IsNullOrEmpty(path))
+		{
+			return null;
+		}
+		var asset = AssetDatabase.LoadMainAssetAtPath(path);
+		return asset != null && asset.GetType().Name == "BoneAnimationData" ? asset : null;
 	}
 
 	private static List<Object> ReadAtlases(Component bones)

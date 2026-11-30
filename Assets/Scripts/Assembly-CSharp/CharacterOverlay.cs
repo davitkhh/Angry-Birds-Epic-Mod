@@ -159,6 +159,8 @@ public class CharacterOverlay : MonoBehaviour
 
 	private Vector3? m_PowerLevelHome;
 
+	private BerserkedCounter m_BerserkedCounter;
+
 	private void Awake()
 	{
 		m_InterfaceCamera = DIContainerInfrastructure.GetCoreStateMgr().m_InterfaceCamera;
@@ -191,7 +193,8 @@ public class CharacterOverlay : MonoBehaviour
 		var vector = m_InterfaceCamera.ScreenToWorldPoint(interfaceCamera.WorldToScreenPoint(root.position));
 		skinExtraOffset = 0f;
 		m_StatsCombatant = BirdUnlockSequence.StatsStandIn(combatant);
-		if ((combatant is PigCombatant || combatant is BossCombatant) && !pvp)
+		// Bacon Draft pigs are real pigs (no class) even in the arena.
+		if ((combatant is PigCombatant || combatant is BossCombatant) && (!pvp || BaconDraft.IsDraftPig(combatant)))
 		{
 			SetPigOrBossCombatant(combatant);
 			if (skin != null)
@@ -232,6 +235,7 @@ public class CharacterOverlay : MonoBehaviour
 		}
 		var num = SetSkillInfos(m_StatsCombatant ?? combatant);
 		ShowAmmoRegen(combatant);
+		ShowBerserked(combatant);
 		var totalOffset = SkillOverlayOffset(num) + skinExtraOffset;
 		totalOffset += CompactSkillBlinds(num, totalOffset);
 		for (var i = 0; i < m_BackGroundCenterSprites.Count; i++)
@@ -284,6 +288,11 @@ public class CharacterOverlay : MonoBehaviour
 		{
 			SetHealthText(m_ShownCombatant);
 		}
+		float berserked;
+		if (m_BerserkedCounter != null && ABH.GameDatas.Battle.Skills.IncreaseDamageByHealthLost.TryGetBonus(m_ShownCombatant, out berserked))
+		{
+			m_BerserkedCounter.SetBonus(berserked);
+		}
 		var target = (m_ShownMaxHealth > 0f) ? Mathf.Clamp01(m_ShownHealth / m_ShownMaxHealth) : 0f;
 		if (m_HealthBar.fillAmount != target)
 		{
@@ -297,6 +306,14 @@ public class CharacterOverlay : MonoBehaviour
 		var template = m_SkillBlinds.Count > 0 ? m_SkillBlinds[0].ChargeProgressTemplate : null;
 		var style = m_PowerLevelText != null ? m_PowerLevelText : m_LevelText;
 		AmmoUI.ShowRegenBar(row, m_HealthBar, m_PowerLevelText, style, template, combatant, ref m_PowerLevelHome);
+	}
+
+	private void ShowBerserked(ICombatant combatant)
+	{
+		var row = m_HealthBarTransform != null ? m_HealthBarTransform : (m_HealthBar.cachedTransform.parent != null ? m_HealthBar.cachedTransform.parent.parent : null);
+		var style = m_PowerLevelText != null ? m_PowerLevelText : m_LevelText;
+		var label = BerserkedUI.Show(row, style, combatant);
+		m_BerserkedCounter = label != null ? label.GetComponentInParent<BerserkedCounter>() : null;
 	}
 
 	private static float BackgroundShift(UIWidget.Pivot pivot, float offset)

@@ -166,6 +166,30 @@
    "template": "IgnoreDamage",
    "duration": -1,
    "design": ""
+  },
+  {
+   "uid": "iz2g9mf1",
+   "type": "Passive",
+   "source": "pig_passive_fastness",
+   "name": "Dodge",
+   "desc": "[0000ff]Passive:[-] Can't take more than [00a800]{value_1}[-] per attack.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "refdamage_percent": 23,
+    "lower_or_higher": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "p(\"refdamage_percent\")",
+     "percent": true
+    }
+   },
+   "template": "IgnoreDamage",
+   "duration": -1,
+   "design": "",
+   "origin": "pig_passive_fastness"
   }
  ],
  "weapon": {
@@ -192,7 +216,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_knight_shogun",
-  "fingerprint": "28d14e5350a80b033890147b033cc44f7f2b6d15",
+  "fingerprint": "0e0e29ea14eb3ecf96675e610baf86564d43baa5",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -397,8 +421,33 @@
      "template": "IgnoreDamage",
      "duration": -1,
      "design": ""
+    },
+    {
+     "uid": "iz2g9mf1",
+     "type": "Passive",
+     "source": "pig_passive_fastness",
+     "name": "Dodge",
+     "desc": "[0000ff]Passive:[-] Can't take more than [00a800]{value_1}[-] per attack.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "refdamage_percent": 23,
+      "lower_or_higher": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "p(\"refdamage_percent\")",
+       "percent": true
+      }
+     },
+     "template": "IgnoreDamage",
+     "duration": -1,
+     "design": "",
+     "origin": "pig_passive_fastness"
     }
    ]
   }
- }
+ },
+ "publishedAt": "2026-11-29 20:41"
 }

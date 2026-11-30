@@ -82,20 +82,19 @@
  },
  "abilities": [
   {
-   "uid": "a0_6c491",
-   "origin": "pig_attack_moustache_pirate_captain_01",
+   "uid": "iomxr61p",
    "type": "Attack",
    "source": "pig_attack_moustache_pirate_captain_01",
    "name": "Stinkeye",
-   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage and marks the target for [ff0000]{value_2}[-] turns. Pirates with blessings only attack marked targets and deal [ff0000]{value_3}%[-] damage to them. Once every bird is marked, the marks last [ff0000]{value_5}[-] more turns and all pirates deal [ff0000]{value_6}%[-] damage to them. No new marks until then.",
+   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage and makes all pirate attack on the target [ff0000]{value_3}%[-] as effective for [ff0000]{value_2}[-] turns. If every bird is affected by Stinkeye the effect gets prolonged for [ff0000]{value_5}[-] turns and pirate attacks become [ff0000]{value_6}%[-] as effective.",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "AttackCurse",
    "params": {
     "damage_in_percent": 100,
     "attack_count": 2,
-    "bonus_in_percent": 50,
-    "empowered_bonus_in_percent": 100,
+    "bonus_in_percent": 40,
+    "empowered_bonus_in_percent": 80,
     "empowered_duration": 3
    },
    "values": {
@@ -120,7 +119,8 @@
    },
    "template": "Stinkeye",
    "duration": 3,
-   "design": ""
+   "design": "",
+   "origin": "pig_attack_moustache_pirate_captain_01"
   },
   {
    "uid": "a1_813c0",
@@ -338,20 +338,19 @@
    },
    "abilities": [
     {
-     "uid": "a0_6c491",
-     "origin": "pig_attack_moustache_pirate_captain_01",
+     "uid": "iomxr61p",
      "type": "Attack",
      "source": "pig_attack_moustache_pirate_captain_01",
      "name": "Stinkeye",
-     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage and marks the target for [ff0000]{value_2}[-] turns. Pirates with blessings only attack marked targets and deal [ff0000]{value_3}%[-] damage to them. Once every bird is marked, the marks last [ff0000]{value_5}[-] more turns and all pirates deal [ff0000]{value_6}%[-] damage to them. No new marks until then.",
+     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage and makes all pirate attack on the target [ff0000]{value_3}%[-] as effective for [ff0000]{value_2}[-] turns. If every bird is affected by Stinkeye the effect gets prolonged for [ff0000]{value_5}[-] turns and pirate attacks become [ff0000]{value_6}%[-] as effective.",
      "color": "E55B5B",
      "atlas": "Skills_Pigs_01",
      "icon": "AttackCurse",
      "params": {
       "damage_in_percent": 100,
       "attack_count": 2,
-      "bonus_in_percent": 50,
-      "empowered_bonus_in_percent": 100,
+      "bonus_in_percent": 40,
+      "empowered_bonus_in_percent": 80,
       "empowered_duration": 3
      },
      "values": {
@@ -376,7 +375,8 @@
      },
      "template": "Stinkeye",
      "duration": 3,
-     "design": ""
+     "design": "",
+     "origin": "pig_attack_moustache_pirate_captain_01"
     },
     {
      "uid": "a1_813c0",
@@ -420,7 +420,7 @@
      "color": "BEE8FE",
      "atlas": "Skills_Pigs_01",
      "icon": "PassiveEffect",
-     "params": {},
+     "params": null,
      "values": {},
      "template": "ImmunityToCurses",
      "duration": -1,
@@ -450,5 +450,6 @@
     }
    ]
   }
- }
+ },
+ "publishedAt": "2026-11-29 19:33"
 }

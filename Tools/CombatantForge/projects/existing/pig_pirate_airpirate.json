@@ -1,0 +1,408 @@
+{
+ "kind": "existing",
+ "id": "pig_pirate_airpirate",
+ "name": "Air Pirate",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "24737ef5c450b084e84264d632831bbc:Headgear_AirPirate",
+     "name": "Headgear_AirPirate",
+     "item": "Headgear_AirPirate",
+     "w": 247,
+     "h": 202,
+     "pivot": [
+      -0.1285714,
+      0.1670394
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "03d66405acdb9b940b9c794b5691985a:Headgear_AirPirate_Back",
+     "name": "Headgear_AirPirate_Back",
+     "item": "Headgear_AirPirate",
+     "w": 215,
+     "h": 95,
+     "pivot": [
+      0,
+      0.8304981
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "03d66405acdb9b940b9c794b5691985a:MainHand_AirPirate",
+     "name": "MainHand_AirPirate",
+     "item": "MainHand_AirPirate",
+     "w": 128,
+     "h": 112,
+     "pivot": [
+      -0.33749998,
+      -0.33367345
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_009d0",
+   "origin": "pig_attack_pirate_airpirate",
+   "type": "Attack",
+   "source": "pig_attack_pirate_airpirate",
+   "name": "Air Assault",
+   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 100,
+    "attack_count": 3
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"charge\")"
+    }
+   },
+   "template": "SimpleAttackSkill",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_9a9da",
+   "origin": "pig_support_pirate_airpirate",
+   "type": "Support",
+   "source": "pig_support_pirate_airpirate",
+   "name": "Iron Will",
+   "desc": "Increases attack power by [00a800]{value_1}%[-]. Lasts [00a800]{value_2}[-] turns.",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Blessing",
+   "params": {
+    "damage_increase": 50
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(p(\"damage_increase\"))"
+    },
+    "{value_2}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(p(\"stun_chance\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_7}": {
+     "expr": "(p(\"stun_chance\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"stun_duration\"))"
+    },
+    "{value_6}": {
+     "expr": "(p(\"damage_friend\"))"
+    }
+   },
+   "template": "IncreaseDamageWithEffectsSkill",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a2_11cf0",
+   "origin": "pig_passive_dirtytricks",
+   "type": "Passive",
+   "source": "pig_passive_dirtytricks",
+   "name": "Dirty Tricks",
+   "desc": "[0000ff]Passive:[-] Immune to harmful effects.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": null,
+   "values": {},
+   "template": "ImmunityToCurses",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 114,
+  "attack": 7,
+  "sizeType": "Large",
+  "sizeScale": 0.9,
+  "strength": 3,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig3_defeated_gold": 1,
+   "loot_pig3_defeated_exp": 1,
+   "loot_pigsmall_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_pirate_airpirate",
+  "fingerprint": "df80e358758c684e3db03c0bef7e75505187a53a",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 40,
+    "ComboChain": [
+     "pig_support_pirate_airpirate",
+     "pig_attack_pirate_airpirate"
+    ]
+   },
+   {
+    "Percentage": 60,
+    "ComboChain": [
+     "pig_attack_pirate_airpirate"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Air Pirate",
+   "rig": "PigPirate",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "24737ef5c450b084e84264d632831bbc:Headgear_AirPirate",
+       "name": "Headgear_AirPirate",
+       "item": "Headgear_AirPirate",
+       "w": 247,
+       "h": 202,
+       "pivot": [
+        -0.1285714,
+        0.1670394
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "03d66405acdb9b940b9c794b5691985a:Headgear_AirPirate_Back",
+       "name": "Headgear_AirPirate_Back",
+       "item": "Headgear_AirPirate",
+       "w": 215,
+       "h": 95,
+       "pivot": [
+        0,
+        0.8304981
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "03d66405acdb9b940b9c794b5691985a:MainHand_AirPirate",
+       "name": "MainHand_AirPirate",
+       "item": "MainHand_AirPirate",
+       "w": 128,
+       "h": 112,
+       "pivot": [
+        -0.33749998,
+        -0.33367345
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 114,
+    "attack": 7,
+    "sizeType": "Large",
+    "sizeScale": 0.9,
+    "strength": 3,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig3_defeated_gold": 1,
+     "loot_pig3_defeated_exp": 1,
+     "loot_pigsmall_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_009d0",
+     "origin": "pig_attack_pirate_airpirate",
+     "type": "Attack",
+     "source": "pig_attack_pirate_airpirate",
+     "name": "Air Assault",
+     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 100,
+      "attack_count": 3
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_3}": {
+       "expr": "p(\"charge\")"
+      }
+     },
+     "template": "SimpleAttackSkill",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_9a9da",
+     "origin": "pig_support_pirate_airpirate",
+     "type": "Support",
+     "source": "pig_support_pirate_airpirate",
+     "name": "Iron Will",
+     "desc": "Increases attack power by [00a800]{value_1}%[-]. Lasts [00a800]{value_2}[-] turns.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "damage_increase": 50
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(p(\"damage_increase\"))"
+      },
+      "{value_2}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(p(\"stun_chance\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_7}": {
+       "expr": "(p(\"stun_chance\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"stun_duration\"))"
+      },
+      "{value_6}": {
+       "expr": "(p(\"damage_friend\"))"
+      }
+     },
+     "template": "IncreaseDamageWithEffectsSkill",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a2_11cf0",
+     "origin": "pig_passive_dirtytricks",
+     "type": "Passive",
+     "source": "pig_passive_dirtytricks",
+     "name": "Dirty Tricks",
+     "desc": "[0000ff]Passive:[-] Immune to harmful effects.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {},
+     "values": {},
+     "template": "ImmunityToCurses",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

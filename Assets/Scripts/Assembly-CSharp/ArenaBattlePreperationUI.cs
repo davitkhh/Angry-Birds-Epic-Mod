@@ -185,6 +185,9 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 
 	private int m_ownPowerLevel;
 
+	// Bacon Draft (BaconDraft.cs): the buttons are the player's hero allies, exactly one goes into battle, no energy.
+	private bool m_BaconDraft;
+
 	private void Awake()
 	{
 		foreach (var panel in m_Panels)
@@ -370,6 +373,11 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 
 	public void OnStartButtonClicked()
 	{
+		if (m_BaconDraft)
+		{
+			StartBaconDraft();
+			return;
+		}
 		var list = new List<BirdGameData>();
 		foreach (var button in m_buttonList)
 		{
@@ -419,6 +427,8 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 
 	public void Enter(ArenaCampStateMgr mapMgr, PublicPlayerData opponent, List<int> enemySelectedBirdsIndices, FriendGameData friend = null)
 	{
+		m_BaconDraft = false;
+		SetPowerLevelLabelsVisible(true);
 		if (enemySelectedBirdsIndices == null || enemySelectedBirdsIndices.Count == 0)
 		{
 			if (opponent.Birds == null)
@@ -487,11 +497,20 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 		m_ActionOnLeave = null;
 		m_PvpEnergyRoot.SetActive(false);
 		FillInfos();
+		if (m_BaconDraft)
+		{
+			yield return StartCoroutine(ShowCoroutine());
+			yield break;
+		}
 		m_ownPowerLevel = DIContainerInfrastructure.GetPowerLevelCalculator().GetPvPTeamPowerLevel(DIContainerInfrastructure.GetCurrentPlayer().PublicPlayer, DIContainerInfrastructure.GetCurrentPlayer().SelectedBirdIndices);
 		m_opponentPowerlevel = DIContainerInfrastructure.GetPowerLevelCalculator().GetPvPTeamPowerLevel(m_opponent, m_EnemySelectedBirds);
 		SetPowerLevelLabel(m_ownPowerLevel);
 		m_EnemyPowerLevelLabel.text = DIContainerInfrastructure.GetLocaService().Tr("player_stat_powerlevel").Replace("{value_1}", m_opponentPowerlevel.ToString());
-		
+		yield return StartCoroutine(ShowCoroutine());
+	}
+
+	private IEnumerator ShowCoroutine()
+	{
 		yield return new WaitForEndOfFrame();
 		
 		m_animator.SetBool("IsUnrankedBattle", false);
@@ -505,13 +524,21 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 		EnterCoinBars();
 		DIContainerInfrastructure.GetCoreStateMgr().m_GenericUI.EnterLevelDisplay();
 		DIContainerInfrastructure.GetCoreStateMgr().m_InfoOverlays.HideAllTooltips();
-		DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("battle_preparation", string.Empty);
+		// The ranked arena's tutorial isn't Bacon Draft's.
+		if (!m_BaconDraft)
+		{
+			DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("battle_preparation", string.Empty);
+		}
 		RegisterEventHandler();
 		DIContainerInfrastructure.BackButtonMgr.DeRegisterBlockReason("animate_bprep");
 	}
 
 	private bool IsSponsoredAdPossible()
 	{
+		if (m_BaconDraft)
+		{
+			return false;
+		}
 		return DIContainerInfrastructure.AdService.IsAdShowPossible("RewardVideo.ArenaBattleBuff") || !string.IsNullOrEmpty(DIContainerInfrastructure.GetCurrentPlayer().Data.CurrentPvPBuff);
 	}
 
@@ -609,6 +636,11 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 
 	private void FillInfos()
 	{
+		if (m_BaconDraft)
+		{
+			FillBaconDraftInfos();
+			return;
+		}
 		var player = DIContainerInfrastructure.GetCurrentPlayer();
 		CreateOpponentInfo();
 		var eventPlayerName = player.SocialEnvironmentGameData.Data.EventPlayerName;
@@ -702,6 +734,10 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 			return;
 		}
 		var num = balancing.LootTableEntries[0].BaseValue;
+		if (m_BaconDraft)
+		{
+			num = BaconDraft.ScaleReward(num);
+		}
 		var currentValidBalancing = DIContainerLogic.GetBonusEventService.m_CurrentValidBalancing;
 		if (currentValidBalancing != null && currentValidBalancing.BonusType == BonusEventType.ArenaPointBonus)
 		{
@@ -714,6 +750,11 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 
 	private IEnumerator UpdateEnergy()
 	{
+		if (m_BaconDraft)
+		{
+			m_PvpEnergyRoot.SetActive(false);
+			yield break;
+		}
 		var pvpEnergyCharges = DIContainerLogic.InventoryService.GetItemValue(DIContainerInfrastructure.GetCurrentPlayer().InventoryGameData, "pvp_energy");
 		for (var i = 0; i < m_EnergyCharges.Length; i++)
 		{
@@ -797,6 +838,10 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 			UnityEngine.Object.Destroy(item2.gameObject);
 		}
 		var pigBanner = ClientInfo.CurrentBattleStartGameData.m_PigBanner;
+		if (pigBanner == null)
+		{
+			return;
+		}
 		var characterControllerCamp2 = UnityEngine.Object.Instantiate(m_CharacterCampPrefab);
 		characterControllerCamp2.SetModel(pigBanner);
 		characterControllerCamp2.transform.parent = m_EnemyBannerRoot;
@@ -933,5 +978,158 @@ public class ArenaBattlePreperationUI : MonoBehaviour
 		{
 			m_EnemyPowerLevelLabel.color = m_PowerLevelColorHard;
 		}
+	}
+
+	// ---- Bacon Draft ----
+
+	public void EnterBaconDraft(ArenaCampStateMgr mapMgr, PublicPlayerData opponent, string opponentId)
+	{
+		m_BaconDraft = true;
+		m_Entered = true;
+		m_campStateMgr = mapMgr;
+		m_opponent = opponent;
+		m_EnemySelectedBirds = new List<int>();
+		var currentPlayer = DIContainerInfrastructure.GetCurrentPlayer();
+		CreateHeroAllyButtons();
+		// The opponent brings the same hero ally, at the player's level.
+		var enemyHero = BaconDraft.CreateHeroAlly(BaconDraft.HeroAllies[0], currentPlayer.Data.Level);
+		var battleStartGameData = new BattleStartGameData();
+		battleStartGameData.m_IsBaconDraft = true;
+		battleStartGameData.m_BackgroundAssetId = "Battleground_Arena_01";
+		battleStartGameData.m_RageAvailiable = DIContainerLogic.InventoryService.CheckForItem(currentPlayer.InventoryGameData, "unlock_rage");
+		battleStartGameData.m_Birds = new List<BirdGameData>();
+		battleStartGameData.m_PvPBirds = enemyHero != null ? new List<BirdGameData> { enemyHero } : new List<BirdGameData>();
+		battleStartGameData.m_BattleBalancingNameId = "battle_pvp_" + currentPlayer.CurrentPvPSeasonGameData.Data.CurrentLeague.ToString("00");
+		// Unranked: the current ranked opponent stays.
+		battleStartGameData.callback = delegate { };
+		battleStartGameData.m_Inventory = currentPlayer.InventoryGameData;
+		battleStartGameData.m_InvokerLevel = currentPlayer.Data.Level;
+		battleStartGameData.m_InjectableParticipantTable = null;
+		battleStartGameData.m_BattleRandomSeed = 0;
+		battleStartGameData.m_PossibleFollowUpBattles = new List<string>();
+		battleStartGameData.m_SponsoredEnvironmentalEffect = null;
+		battleStartGameData.m_BirdBanner = null;
+		battleStartGameData.m_PigBanner = null;
+		battleStartGameData.m_FactionBuffs = new Dictionary<Faction, Dictionary<string, float>>();
+		battleStartGameData.m_OpponentId = opponentId;
+		battleStartGameData.m_BaconDraftOpponentName = DIContainerInfrastructure.GetLocaService().ReplaceUnmappableCharacters(new OpponentGameData(opponent).OpponentName);
+		ClientInfo.CurrentBattleStartGameData = battleStartGameData;
+		m_EnergyCharges.ForEach(energy => energy.gameObject.SetActive(false));
+		SetBattleBalancing(DIContainerBalancing.Service.GetBalancingData<BattleBalancingData>(battleStartGameData.m_BattleBalancingNameId));
+		DIContainerInfrastructure.GetCoreStateMgr().m_WindowRoot.Enter(false);
+		base.gameObject.SetActive(true);
+		m_campStateMgr.m_CampUI.Leave();
+		m_startButtonTrigger.gameObject.SetActive(true);
+		SetPowerLevelLabelsVisible(false);
+		StartCoroutine(EnterCoroutine());
+	}
+
+	private void SetPowerLevelLabelsVisible(bool visible)
+	{
+		if (m_OwnPowerLevelLabel != null)
+		{
+			m_OwnPowerLevelLabel.gameObject.SetActive(visible);
+		}
+		if (m_EnemyPowerLevelLabel != null)
+		{
+			m_EnemyPowerLevelLabel.gameObject.SetActive(visible);
+		}
+	}
+
+	private void CreateHeroAllyButtons()
+	{
+		ClearOldBirdButtons();
+		foreach (var hero in BaconDraft.GetUnlockedHeroAllies(DIContainerInfrastructure.GetCurrentPlayer()))
+		{
+			var go = UnityEngine.Object.Instantiate(m_CharacterButtonPrefab);
+			go.transform.parent = m_CharacterRoot;
+			go.transform.localScale = Vector3.one;
+			var button = go.GetComponent<BattlePrepCharacterButton>();
+			button.InitExternal(hero);
+			button.Tapped += OnHeroAllyTapped;
+			m_buttonList.Add(button);
+		}
+		if (m_BirdGrid != null)
+		{
+			m_BirdGrid.repositionNow = true;
+		}
+		FixBirdZsorting();
+		// No banners in Bacon Draft.
+		for (var i = m_OwnBannerRoot.childCount - 1; i >= 0; i--)
+		{
+			UnityEngine.Object.Destroy(m_OwnBannerRoot.GetChild(i).gameObject);
+		}
+	}
+
+	// Only one hero ally goes into battle: picking one drops the other; tapping the picked one drops it.
+	private void OnHeroAllyTapped(BattlePrepCharacterButton tapped)
+	{
+		var select = !tapped.IsSelected();
+		foreach (var button in m_buttonList)
+		{
+			if (button != tapped && button.IsSelected())
+			{
+				button.Select(false, true);
+				button.PlaySelectionReaction(false);
+			}
+		}
+		tapped.Select(select, true);
+		tapped.PlaySelectionReaction(select);
+		UpdateHeroAllyCount();
+	}
+
+	private void UpdateHeroAllyCount()
+	{
+		var selected = m_buttonList.Count(b => b.IsSelected());
+		m_BirdCountText.text = selected + "/1";
+		m_BirdCountText.color = selected == 1 ? DIContainerLogic.GetVisualEffectsBalancing().ColorOffersBuyable : DIContainerLogic.GetVisualEffectsBalancing().ColorOffersNotBuyable;
+	}
+
+	private void FillBaconDraftInfos()
+	{
+		var player = DIContainerInfrastructure.GetCurrentPlayer();
+		for (var i = 0; i < m_EnemyCharacterRoots.Length; i++)
+		{
+			foreach (Transform child in m_EnemyCharacterRoots[i])
+			{
+				UnityEngine.Object.Destroy(child.gameObject);
+			}
+		}
+		CreateOpponentInfo();
+		var eventPlayerName = player.SocialEnvironmentGameData.Data.EventPlayerName;
+		m_OwnPlayerName.text = !string.IsNullOrEmpty(eventPlayerName) ? eventPlayerName : DIContainerInfrastructure.GetLocaService().Tr("pvp_bps_user_name", "You");
+		m_MaxSelectableBirdsCount = 1;
+		m_OneBirdLeft = false;
+		// The only hero ally starts picked.
+		for (var i = 0; i < m_buttonList.Count; i++)
+		{
+			m_buttonList[i].PlayCharacterIdle();
+			m_buttonList[i].Select(m_buttonList.Count == 1, true);
+		}
+		UpdateHeroAllyCount();
+		m_StageNameText.text = DIContainerInfrastructure.GetLocaService().Tr(BaconDraft.StageNameLocaKey, "Bacon Draft");
+		SetTopLoot();
+		m_PvpEnergyRoot.SetActive(false);
+		m_SponsoredBuffRoot.SetActive(false);
+	}
+
+	private void StartBaconDraft()
+	{
+		var hero = m_buttonList.Where(b => b.IsSelected()).Select(b => b.GetBirdGameData()).FirstOrDefault();
+		if (hero == null)
+		{
+			DIContainerInfrastructure.GetAsynchStatusService().ShowInfo(DIContainerInfrastructure.GetLocaService().Tr("bacon_draft_toast_pick_hero", "Pick a hero ally first"), "no_hero_ally", DispatchMessage.Status.Info);
+			return;
+		}
+		if (ClientInfo.CurrentBattleStartGameData == null || !ClientInfo.CurrentBattleStartGameData.m_IsBaconDraft || ClientInfo.CurrentBattleStartGameData.m_PvPBirds.Count == 0)
+		{
+			return;
+		}
+		m_EnteringBattle = true;
+		Leave();
+		ClientInfo.CurrentBattleStartGameData.m_Birds = new List<BirdGameData> { hero };
+		ClientInfo.CurrentBattleStartGameData.m_BirdBanner = null;
+		DIContainerInfrastructure.GetCoreStateMgr().m_ReturnToArena = true;
+		DIContainerInfrastructure.GetCoreStateMgr().GotoBattle(ClientInfo.CurrentBattleStartGameData.m_BackgroundAssetId);
 	}
 }

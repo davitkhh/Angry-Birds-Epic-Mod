@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using ABH.GameDatas;
 using ABH.GameDatas.Battle;
+using ABH.GameDatas.Interfaces;
 using ABH.Shared.BalancingData;
 using ABH.Shared.Generic;
 using UnityEngine;
@@ -57,12 +59,266 @@ public static class BattleStars
 
 	public static bool IsMet(StarCondition star, BattleGameData battle)
 	{
+		var progress = battle.m_StarProgress ?? new Progress();
 		switch (star.Type)
 		{
 		case StarConditionType.OnlyXBirds:
 			return BirdsEntered(battle) <= star.Value;
+		case StarConditionType.MaxAttackKills:
+			return progress.AttackKills <= star.Value;
+		case StarConditionType.KeepHealthAbove:
+		{
+			if (star.Value <= 0)
+			{
+				return !progress.DamageByBird.Any(p => p.Value > 0f && MatchesBird(star, p.Key));
+			}
+			var threshold = star.Value / 100f;
+			return !progress.LowestHealth.Any(p => p.Value < threshold && MatchesBird(star, p.Key));
+		}
+		case StarConditionType.MaxDamageTaken:
+			return Mathf.RoundToInt(progress.DamageTaken) <= Mathf.Max(0, star.Value);
+		case StarConditionType.TurnsUnder:
+			return progress.Turns < star.Value;
+		case StarConditionType.WaveTurnsUnder:
+			return Mathf.Max(progress.MostWaveTurns, progress.WaveTurns) < star.Value;
+		case StarConditionType.MaxSupportUses:
+		case StarConditionType.MaxAttackUses:
+		{
+			var uses = star.Type == StarConditionType.MaxSupportUses ? progress.SupportUses : progress.AttackUses;
+			var count = uses.Where(p => MatchesBird(star, p.Key)).Sum(p => p.Value);
+			return star.Value >= 0 ? count <= star.Value : count > -star.Value;
+		}
 		default:
 			return false;
+		}
+	}
+
+	// ---- Progress of the running battle (BattleGameData.m_StarProgress) ----
+
+	// What the condition stars look at, gathered while the battle runs. Birds are keyed by their base bird
+	// (BirdBalancingData.LocaId: every Red class is "bird_red", every McCool "bird_merchant").
+	public class Progress
+	{
+		// Pigs defeated while a bird's attack move was being used
+		public int AttackKills;
+
+		// Health the birds lost, in total and per bird
+		public float DamageTaken;
+
+		public readonly Dictionary<string, float> DamageByBird = new Dictionary<string, float>();
+
+		// Lowest health fraction each bird was at
+		public readonly Dictionary<string, float> LowestHealth = new Dictionary<string, float>();
+
+		// Birds' turns ended in the battle / in the current wave; the most one wave took
+		public int Turns;
+
+		public int WaveTurns;
+
+		public int MostWaveTurns;
+
+		public readonly Dictionary<string, int> AttackUses = new Dictionary<string, int>();
+
+		public readonly Dictionary<string, int> SupportUses = new Dictionary<string, int>();
+
+		// The bird whose attack move is running (null otherwise)
+		public ICombatant AttackingBird;
+	}
+
+	// The battle being played: combatants report their health changes here (BaseCombatant.CurrentHealth)
+	private static BattleGameData s_Battle;
+
+	public static void Begin(BattleGameData battle)
+	{
+		s_Battle = battle;
+		battle.m_StarProgress = new Progress();
+	}
+
+	// Short names usable as a condition's NameId
+	private static readonly Dictionary<string, string> s_BirdAliases = new Dictionary<string, string>
+	{
+		{ "red", "bird_red" },
+		{ "chuck", "bird_yellow" },
+		{ "matilda", "bird_white" },
+		{ "bomb", "bird_black" },
+		{ "blues", "bird_blue" },
+		{ "mccool", "bird_merchant" },
+		{ "piggy_mccool", "bird_merchant" }
+	};
+
+	public static bool IsAllBirds(StarCondition star)
+	{
+		return star == null || string.IsNullOrEmpty(star.NameId) || star.NameId.Equals("all", System.StringComparison.OrdinalIgnoreCase) || star.NameId.Equals("bird_all", System.StringComparison.OrdinalIgnoreCase);
+	}
+
+	// Base bird of a NameId: an alias, a bird class ("bird_red_knight") or the base bird itself
+	public static string BirdKey(string nameId)
+	{
+		if (string.IsNullOrEmpty(nameId))
+		{
+			return nameId;
+		}
+		string alias;
+		if (s_BirdAliases.TryGetValue(nameId.ToLowerInvariant(), out alias))
+		{
+			return alias;
+		}
+		try
+		{
+			BirdBalancingData bird;
+			if (DIContainerBalancing.Service != null && DIContainerBalancing.Service.TryGetBalancingData(nameId, out bird) && bird != null && !string.IsNullOrEmpty(bird.LocaId))
+			{
+				return bird.LocaId;
+			}
+		}
+		catch (System.Exception)
+		{
+		}
+		return nameId;
+	}
+
+	private static string BirdKey(ICombatant combatant)
+	{
+		var bird = combatant as BirdCombatant;
+		if (bird == null)
+		{
+			return null;
+		}
+		var model = bird.CharacterModel as BirdGameData;
+		if (model == null || model.BalancingData == null)
+		{
+			return bird.CombatantNameId;
+		}
+		var balancing = model.BalancingData;
+		return !string.IsNullOrEmpty(balancing.LocaId) ? balancing.LocaId : balancing.NameId;
+	}
+
+	private static bool MatchesBird(StarCondition star, string key)
+	{
+		return IsAllBirds(star) || BirdKey(star.NameId) == key;
+	}
+
+	private static bool InBattle(BattleGameData battle, ICombatant combatant, Faction faction)
+	{
+		List<ICombatant> list;
+		return battle.m_CombatantsPerFaction != null && battle.m_CombatantsPerFaction.TryGetValue(faction, out list) && list.Contains(combatant);
+	}
+
+	// Every health change of every combatant (BaseCombatant.CurrentHealth setter)
+	public static void OnHealthChanged(ICombatant combatant, float oldHealth, float newHealth, float maxHealth)
+	{
+		var battle = s_Battle;
+		if (battle == null || battle.m_StarProgress == null || newHealth >= oldHealth)
+		{
+			return;
+		}
+		var progress = battle.m_StarProgress;
+		if (combatant.CombatantFaction == Faction.Pigs)
+		{
+			if (oldHealth > 0f && newHealth <= 0f && progress.AttackingBird != null && (combatant is PigCombatant || combatant is BossCombatant) && InBattle(battle, combatant, Faction.Pigs))
+			{
+				progress.AttackKills++;
+			}
+			return;
+		}
+		if (combatant.CombatantFaction != Faction.Birds || combatant.summoningType == SummoningType.Summoned || !InBattle(battle, combatant, Faction.Birds))
+		{
+			return;
+		}
+		var key = BirdKey(combatant);
+		if (key == null)
+		{
+			return;
+		}
+		var lost = Mathf.Min(oldHealth, maxHealth) - Mathf.Max(0f, newHealth);
+		if (lost > 0f)
+		{
+			progress.DamageTaken += lost;
+			float sum;
+			progress.DamageByBird.TryGetValue(key, out sum);
+			progress.DamageByBird[key] = sum + lost;
+		}
+		var fraction = maxHealth > 0f ? Mathf.Max(0f, newHealth) / maxHealth : 0f;
+		float lowest;
+		if (!progress.LowestHealth.TryGetValue(key, out lowest) || fraction < lowest)
+		{
+			progress.LowestHealth[key] = fraction;
+		}
+	}
+
+	// A combatant starts a move (CharacterControllerBattleGround, after the move is final)
+	public static void OnSkillStarted(BattleGameData battle, ICombatant combatant, SkillBattleDataBase skill)
+	{
+		var progress = battle != null ? battle.m_StarProgress : null;
+		if (progress == null)
+		{
+			return;
+		}
+		// A move cut short never reported its end: whatever runs now is not that attack
+		progress.AttackingBird = null;
+		var key = BirdKey(combatant);
+		if (key == null || skill == null || skill.m_IsRageSkill || combatant.CombatantFaction != Faction.Birds)
+		{
+			return;
+		}
+		var type = skill.Model.Balancing.TargetType;
+		Dictionary<string, int> uses;
+		if (type == SkillTargetTypes.Attack || type == SkillTargetTypes.Combo)
+		{
+			uses = progress.AttackUses;
+			if (type == SkillTargetTypes.Attack)
+			{
+				progress.AttackingBird = combatant;
+			}
+		}
+		else if (type == SkillTargetTypes.Support)
+		{
+			uses = progress.SupportUses;
+		}
+		else
+		{
+			return;
+		}
+		int count;
+		uses.TryGetValue(key, out count);
+		uses[key] = count + 1;
+	}
+
+	public static void OnSkillFinished(BattleGameData battle, ICombatant combatant)
+	{
+		var progress = battle != null ? battle.m_StarProgress : null;
+		if (progress != null && progress.AttackingBird == combatant)
+		{
+			progress.AttackingBird = null;
+		}
+	}
+
+	// The birds' turn is over (BattleMgr, right before the pigs' turn). A wave or battle won at that moment has
+	// already reset / stopped the count, so it doesn't go up.
+	public static void OnBirdsTurnEnded(BattleGameData battle)
+	{
+		var progress = battle != null ? battle.m_StarProgress : null;
+		if (progress == null)
+		{
+			return;
+		}
+		progress.AttackingBird = null;
+		if (battle.AllDeadOfFaction(Faction.Pigs))
+		{
+			return;
+		}
+		progress.Turns++;
+		progress.WaveTurns++;
+		progress.MostWaveTurns = Mathf.Max(progress.MostWaveTurns, progress.WaveTurns);
+	}
+
+	// The last pig of a wave fell (BattleService.HandleNextWaveOrFinishBattle)
+	public static void OnWaveCleared(BattleGameData battle)
+	{
+		if (battle != null && battle.m_StarProgress != null)
+		{
+			battle.m_StarProgress.WaveTurns = 0;
+			battle.m_StarProgress.AttackingBird = null;
 		}
 	}
 
@@ -243,8 +499,103 @@ public static class BattleStars
 			var text = loca != null ? loca.Tr(key, fallback) : fallback;
 			return text.Replace("{value_1}", NumberColor + star.Value + "[-]");
 		}
+		case StarConditionType.MaxAttackKills:
+			if (star.Value <= 0)
+			{
+				return Text(loca, "star_condition_maxattackkills_none_tt", "Don't defeat any pigs\nwith attack moves.", star);
+			}
+			return star.Value == 1
+				? Text(loca, "star_condition_maxattackkills_one_tt", "Defeat at most {value_1} pig\nwith attack moves.", star)
+				: Text(loca, "star_condition_maxattackkills_tt", "Defeat at most {value_1} pigs\nwith attack moves.", star);
+		case StarConditionType.KeepHealthAbove:
+			if (IsAllBirds(star))
+			{
+				return star.Value <= 0
+					? Text(loca, "star_condition_nodamage_tt", "Don't take any damage.", star)
+					: Text(loca, "star_condition_keephealthabove_all_tt", "Don't let any bird drop\nbelow {value_1}% health.", star);
+			}
+			return star.Value <= 0
+				? Text(loca, "star_condition_keephealthabove_nodamage_tt", "Don't let {bird}\ntake any damage.", star)
+				: Text(loca, "star_condition_keephealthabove_tt", "Don't let {bird} drop\nbelow {value_1}% health.", star);
+		case StarConditionType.MaxDamageTaken:
+			return star.Value <= 0
+				? Text(loca, "star_condition_nodamage_tt", "Don't take any damage.", star)
+				: Text(loca, "star_condition_maxdamagetaken_tt", "Don't take more than\n{value_1} damage.", star);
+		case StarConditionType.TurnsUnder:
+			return star.Value <= 1
+				? Text(loca, "star_condition_turnsunder_one_tt", "Complete the level\nin a single turn.", star)
+				: Text(loca, "star_condition_turnsunder_tt", "Complete the level in\nless than {value_1} turns.", star);
+		case StarConditionType.WaveTurnsUnder:
+			return star.Value <= 1
+				? Text(loca, "star_condition_waveturnsunder_one_tt", "Complete every wave\nin a single turn.", star)
+				: Text(loca, "star_condition_waveturnsunder_tt", "Complete every wave in\nless than {value_1} turns.", star);
+		case StarConditionType.MaxSupportUses:
+		case StarConditionType.MaxAttackUses:
+			return UsesText(loca, star, star.Type == StarConditionType.MaxSupportUses ? "support" : "attack");
 		default:
 			return star.Type.ToString();
 		}
+	}
+
+	// "Don't use Red's support ability more than 2 times." / negative Value: "Use Red's support ability more than 2 times."
+	private static string UsesText(ABHLocaService loca, StarCondition star, string move)
+	{
+		var all = IsAllBirds(star);
+		var times = Mathf.Abs(star.Value);
+		var prefix = "star_condition_" + move + "uses";
+		var key = prefix + (all ? "_all" : string.Empty);
+		string fallback;
+		if (star.Value == 0)
+		{
+			key += "_none_tt";
+			fallback = all ? "Don't use any " + move + "\nabilities." : "Don't use {bird}'s\n" + move + " ability.";
+		}
+		else if (star.Value > 0)
+		{
+			key += times == 1 ? "_once_tt" : "_tt";
+			fallback = (all ? "Don't use a " + move + " ability\n" : "Don't use {bird}'s " + move + "\nability ") + (times == 1 ? "more than once." : "more than {value_1} times.");
+		}
+		else
+		{
+			key += times == 1 ? "_min_once_tt" : "_min_tt";
+			fallback = (all ? "Use " + move + " abilities\n" : "Use {bird}'s " + move + "\nability ") + (times == 1 ? "more than once." : "more than {value_1} times.");
+		}
+		return Text(loca, key, fallback, star, times);
+	}
+
+	private static string Text(ABHLocaService loca, string key, string fallback, StarCondition star)
+	{
+		return Text(loca, key, fallback, star, star.Value);
+	}
+
+	private static string Text(ABHLocaService loca, string key, string fallback, StarCondition star, int value)
+	{
+		var text = loca != null ? loca.Tr(key, fallback) : fallback;
+		return text.Replace("{value_1}", NumberColor + value + "[-]").Replace("{bird}", BirdName(star.NameId, loca));
+	}
+
+	private static readonly Dictionary<string, string> s_BirdNameFallbacks = new Dictionary<string, string>
+	{
+		{ "bird_red", "Red" },
+		{ "bird_yellow", "Chuck" },
+		{ "bird_white", "Matilda" },
+		{ "bird_black", "Bomb" },
+		{ "bird_blue", "The Blues" },
+		{ "bird_merchant", "Piggy McCool" }
+	};
+
+	public static string BirdName(string nameId, ABHLocaService loca)
+	{
+		var key = BirdKey(nameId);
+		if (string.IsNullOrEmpty(key))
+		{
+			return string.Empty;
+		}
+		string fallback;
+		if (!s_BirdNameFallbacks.TryGetValue(key, out fallback))
+		{
+			fallback = key;
+		}
+		return loca != null ? loca.Tr(key + "_name", fallback) : fallback;
 	}
 }

@@ -51,6 +51,23 @@ public static class HealthPreviewDirector
 
 	private static bool s_SawAttacking;
 
+	// Papers targeting (PaperTargeting) previews on hover, with no button held: it marks each frame it hovers, so the
+	// overlays don't take the missing press for a drag that ended unseen.
+	private static int s_HoverFrame = -1;
+
+	public static void MarkHoverHeld()
+	{
+		s_HoverFrame = Time.frameCount;
+	}
+
+	public static bool HoverHeld
+	{
+		get
+		{
+			return Time.frameCount - s_HoverFrame <= 1;
+		}
+	}
+
 	public static void Show(BattleGameData battle, ICombatant source, SkillBattleDataBase skill, ICombatant target, bool isRage)
 	{
 		if (IsActing(battle, source))

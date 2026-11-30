@@ -797,20 +797,15 @@ function stepBells(sim, cfg, layer, dt, acc, now, screenX) {
     }
   }
 }
-// Simulates and draws every shown bells layer (after the character, as in the game), then the slot's layers above it.
-// pass 'behind': sets whose slot is drawn behind the body (drawn before the character, as the game's ScytheBells.BehindBody
-// does); 'front': the rest, after it. The slot's layers above a set (the game's "cover") hide it only where they overlap
-// the bells: the set is drawn on its own canvas, the cover drawn onto its pixels only, then that is laid on the view.
+// Simulates and draws every shown bells layer after the character (pass 'front'; 'behind' only starts the frame), as the
+// game does. Everything drawn after their place covers them, only where it overlaps the bells: the slot's art above them
+// (the game's "cover") and the bones in front of their slot, the body too when the slot is behind it (BoneFrontCover).
+// The set is drawn on its own canvas, those are drawn onto its pixels only, then that is laid on the view.
 const bellLayer = document.createElement('canvas');
-function bellsBehindBody(d, list) {
-  const body = (list || []).find(x => x.slot === 'Body');
-  return !!body && d.depth > body.depth;  // SmoothMoves: a higher depth is further back
-}
 function drawBells(V, base, now, pass, list) {
   const seen = S.bellSeen || (S.bellSeen = new Set());
-  if (pass === 'behind') seen.clear();
+  if (pass === 'behind') { seen.clear(); return; }
   for (const d of S.bellDraw || []) {
-    if ((pass === 'behind') !== bellsBehindBody(d, list)) continue;
     seen.add(d.layer.uid);
     drawBellOne(d, V, base, now);
   }
@@ -1368,8 +1363,8 @@ function viewMatrix(off = charOffset()) {
 }
 function visibleLayers(slot) {
   const shown = slot && !slot.hidden ? slot.layers.filter(l => !l.hidden) : [];
-  if (!slot || !slot.random) return shown;
-  // a random slot shows one of its art layers (the one picked, or selected in the layer list)
+  if (!slot || !(slot.random || (slot.swapAt != null && S.mode === 'projectile'))) return shown;
+  // a random slot (or a projectile's mid-flight switch) shows one of its art layers (the one picked, or selected in the layer list)
   const art = shown.filter(l => !isOverlay(l));
   const picked = art.find(l => l.uid === slot.active) || art.find(l => l.uid === (shown.find(o => o.uid === slot.active) || {}).follow) || art[0];
   return pickedLayers(shown, picked);
@@ -1400,6 +1395,22 @@ function randomRow(key, slot) {
       slot.active = others[Math.floor(Math.random() * others.length)].uid;
       renderInspector();
     } }, '🎲 Pick another') : null);
+}
+// A projectile component's mid-flight art switch (slot.swapAt 0-1, ForgeProjectiles.Comp.swapAt): its first art layer
+// until that much of the flight has passed, then its second. Add-ons that follow one of them come and go with it.
+function swapRow(key, slot) {
+  if (S.mode !== 'projectile' || slot.random) return null;
+  const art = slot.layers.filter(l => !l.hidden && !isOverlay(l));
+  if (art.length < 2 && slot.swapAt == null) return null;
+  const on = slot.swapAt != null;
+  return h('div', { class: 'row between randomRow' },
+    h('label', { class: 'check', title: 'Each shot shows the first art layer, then switches to the second once this much of its flight has passed (a trail or impact piece: of its life)' },
+      h('input', { type: 'checkbox', checked: on, onchange: ev => { if (ev.target.checked) slot.swapAt = 0.7; else delete slot.swapAt; touch(); renderInspector(); renderSlots(); } }),
+      'Switch to the 2nd art layer mid-flight'),
+    on ? h('span', {},
+      h('input', { type: 'number', min: 0, max: 100, step: 5, value: Math.round(slot.swapAt * 100), style: 'width:4.5em', title: 'How much of the flight has passed when it switches (%)',
+        onchange: ev => { slot.swapAt = Math.max(0, Math.min(1, (parseFloat(ev.target.value) || 0) / 100)); touch(); } }),
+      ' % of the flight') : null);
 }
 function collectDraw() {
   const rig = S.rig, clip = rig.clips[S.clip];
@@ -1531,10 +1542,13 @@ function draw(now = vnow()) {
   ctx.setTransform(...base);
   drawSkillFx(now, base);
   ctx.setTransform(...base);
+  updateMarkerGhosts();
   if (showsTarget()) {
     if ($('showPaths').checked || $('showWalks').checked) drawPaths($('showPaths').checked, $('showWalks').checked);
+    drawMarkerGhosts(true);
     targets().forEach(drawTarget);
     allies().forEach((t, i) => drawTarget(t, i));
+    drawMarkerGhosts(false);
   }
   screenOverlays(now, dpr);
   ctx.setTransform(...base);
@@ -1726,10 +1740,17 @@ function allyNeed(a) {
   if (a.type === 'Attack' && Number(p.target_allies) === 1) return ALL_ENEMIES;
   return 0;
 }
-function allyCount() {
+// The allies the abilities need, until you change it with the Allies buttons (as the enemy count does).
+function neededAllies() {
   if (!S.project || S.mode === 'projectile') return 0;
   const a = clickedAbility();
   return a ? allyNeed(a) : S.project.abilities.some(x => x.type === 'Support') ? 1 : 0;
+}
+function allyCount() {
+  if (!S.project || S.mode === 'projectile') return 0;
+  const key = S.rig ? S.rig.id + '|' + (S.project && S.project.id) : '';
+  if (S.allyCountFor !== key) { S.allyCountFor = key; S.allyCountSet = null; }
+  return S.allyCountSet != null ? Math.min(MAX_TARGETS, Math.max(0, S.allyCountSet)) : neededAllies();
 }
 // The count follows the abilities until you change it with the Targets buttons.
 function targetCount() {
@@ -1775,22 +1796,26 @@ function targetOnScreen() {
 }
 function drawTarget(t, i) {
   const [x, y] = toScreen(t);
-  const color = t.ally ? ALLY_COLOR : targetColor(i);
+  drawMarker(x, y, t.ally ? ALLY_COLOR : targetColor(i), t.ally ? (i ? `Ally ${i + 1}` : 'Ally') : targetLabel(i), 1, 1);
+}
+// A target or ally marker's crosshair and label at a screen point (also its after-images: scaled k, faded by alpha).
+function drawMarker(x, y, color, label, k, alpha) {
   ctx.save();
+  ctx.translate(x, y); ctx.scale(k, k);
   ctx.lineWidth = 2;
   ctx.strokeStyle = color;
-  ctx.fillStyle = color + '';
-  ctx.globalAlpha = 0.22;
-  ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.beginPath(); ctx.arc(x, y, 15, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.globalAlpha = 0.22 * alpha;
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(x - 21, y); ctx.lineTo(x - 9, y); ctx.moveTo(x + 9, y); ctx.lineTo(x + 21, y);
-  ctx.moveTo(x, y - 21); ctx.lineTo(x, y - 9); ctx.moveTo(x, y + 9); ctx.lineTo(x, y + 21);
+  ctx.moveTo(-21, 0); ctx.lineTo(-9, 0); ctx.moveTo(9, 0); ctx.lineTo(21, 0);
+  ctx.moveTo(0, -21); ctx.lineTo(0, -9); ctx.moveTo(0, 9); ctx.lineTo(0, 21);
   ctx.stroke();
-  ctx.fillStyle = color; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(t.ally ? (i ? `Ally ${i + 1}` : 'Ally') : targetLabel(i), x, y + 34);
+  ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(label, 0, 34);
   ctx.restore();
 }
 
@@ -1863,15 +1888,19 @@ function playAbility(a) {
   rollRandomSlots();
   playClipNamed(abilityClip(a) || defaultClip(a));
   S.abilityClip = S.clip;  // this clip plays once, as the game does, then the character idles
-  if (S.pathAbility !== a.uid) { S.targetCountSet = null; S.targetControlsKey = null; }
+  if (S.pathAbility !== a.uid) { S.targetCountSet = null; S.allyCountSet = null; S.targetControlsKey = null; }
   S.pathAbility = a.uid;
   const idle = a.template === 'DoNothingSkill';  // only its reaction: no walk, shot or effects
   S.shotPlan = idle ? null : shotFor(a);
   const walk = idle ? null : meleeMove(a);
   S.move = walk ? { ...walk, uid: a.uid, phase: 'attack', off: [0, 0], elapsed: 0 } : null;
   // The skill's own effects play with the shot (start, movement, impact on the targets).
+  const prev = S.fxPlan;
   S.fxPlan = !idle && (a.type === 'Attack' || a.type === 'Support') && S.rig ? { clip: S.clip, uid: a.uid, asset: abilityAsset(a), done: new Set(), last: 0,
     impactOnHit: !!S.shotPlan && impactOnHit(a), impactAt: null } : null;
+  // played again while its last shot is still in the air: that shot still lands and is an Impact
+  if (S.fxPlan && prev && prev.uid === a.uid && S.fxPlan.impactOnHit)
+    S.fxPlan.hopImpacts = [...(prev.hopImpacts || []), ...(prev.impactAt != null ? [{ at: prev.impactAt, target: null }] : [])];
   if (S.fxPlan) prefetchFx(a);
   if (a.type === 'Attack' || a.type === 'Support' || a.type === 'Combo') { flashBeams(a); shakeBells(a); }
   if (!targetOnScreen()) fitView();
@@ -1971,6 +2000,8 @@ function updateShots(now) {
     const shot = S.flights.find(f => f.entry === entry && f.t0 >= now - 1);
     let secs = (entry.info && entry.info.duration) || 0.2;
     if (shot && shot.forgeShot && entry.forge && window.forgeProjectiles) secs = forgeProjectiles.firstHit(entry.forge, shot);
+    // an earlier shot's hit still to come (a loop, or several shots) keeps its own Impact
+    if (S.fxPlan.impactAt != null) (S.fxPlan.hopImpacts = S.fxPlan.hopImpacts || []).push({ at: S.fxPlan.impactAt, target: null });
     S.fxPlan.impactAt = now + secs * 1000 / S.speed;
   }
   // Ricochets: the attack waits out its clip, the target is hit, then a copy of the projectile hops from enemy to
@@ -2267,6 +2298,44 @@ function updateGhosts(list) {
   S.ghosts = S.ghosts.filter(g => real - g.born < g.af.life * 1000 / S.speed);
   return S.ghosts.some(g => g.af.behind);
 }
+/* After-images on the targets ("Target"): the preview's targets are only markers, so their copies are of the marker,
+   kept where it was, fading, drifting and growing as the attacker's copies do. Forward for a target is toward the
+   attacker; an ally faces the same way as the attacker. */
+S.markerTrails = []; S.markerGhosts = [];
+// any CSS colour (the markers' hsl ones) as #rrggbb
+const cssHexCtx = document.createElement('canvas').getContext('2d');
+const cssHex = c => { cssHexCtx.fillStyle = '#ffffff'; cssHexCtx.fillStyle = c; return cssHexCtx.fillStyle; };
+function updateMarkerGhosts() {
+  const real = performance.now();
+  for (const tr of S.markerTrails) {
+    if (real < tr.next || real > tr.until) continue;
+    const ts = targets(), al = allies();
+    for (const t of tr.marks) {
+      const i = t.ally ? al.indexOf(t) : ts.indexOf(t);
+      if (i < 0) continue;
+      const ang = Math.random() * Math.PI * 2, rr = (tr.af.spread || 0) * Math.sqrt(Math.random());
+      const color = t.ally ? ALLY_COLOR : targetColor(i), tint = hexRgb(tr.af.tint);
+      const rgb = hexRgb(cssHex(color).slice(1)).map((v, c) => Math.round(v * tint[c] * 255));
+      S.markerGhosts.push({ born: real, af: tr.af, x: t.x + Math.cos(ang) * rr, y: t.y + Math.sin(ang) * rr, fwd: t.ally ? tr.fwd : -tr.fwd,
+        color: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join(''), label: t.ally ? (i ? `Ally ${i + 1}` : 'Ally') : targetLabel(i) });
+    }
+    tr.next = real + tr.interval;
+  }
+  S.markerTrails = S.markerTrails.filter(tr => real <= tr.until);
+  S.markerGhosts = S.markerGhosts.filter(g => real - g.born < g.af.life * 1000 / S.speed);
+}
+function drawMarkerGhosts(behind) {
+  const real = performance.now();
+  for (const g of S.markerGhosts) {
+    if (!!g.af.behind !== behind) continue;
+    const frac = (real - g.born) / (g.af.life * 1000 / S.speed), age = (real - g.born) / 1000 * S.speed;
+    const a = Math.min(1, g.af.opacity * (1 - frac));
+    if (a <= 0) continue;
+    const k = 1 + ((g.af.grow || 1) - 1) * Math.min(1, frac);
+    const [x, y] = toScreen({ x: g.x + (g.af.driftX || 0) * g.fwd * age, y: g.y + (g.af.driftY || 0) * age });
+    drawMarker(x, y, g.color, g.label, k, a);
+  }
+}
 const hexRgb = hex => { const v = parseInt(String(hex || 'ffffff').replace('#', ''), 16) || 0; return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
 function drawGhosts(base, V, behind) {
   const real = performance.now();
@@ -2404,7 +2473,8 @@ function spawnSkillFx(timing, plan, now, only, atPos) {
   if (!entry.list) return;
   // a support's targets are its allies
   const list = a && a.type === 'Support' ? allies() : targets();
-  const hit = only || (a && shotModel(a).shots.includes('center') ? list : list.slice(0, 1));
+  // an "all" support reaches every ally, another one the first
+  const hit = only || (a && (a.type === 'Support' ? allyNeed(a) > 1 : shotModel(a).shots.includes('center')) ? list : list.slice(0, 1));
   const gs = gameScale(), bc = (S.rig.bodyCenter || [0, 45])[1] * gs, o = charOffset();
   const centre = targetCentre(hit);
   for (const e of entry.list) {
@@ -2420,12 +2490,12 @@ function spawnSkillFx(timing, plan, now, only, atPos) {
       continue;
     }
     if (e.prefab === 'Forge_AfterImages') {
-      // the attacker's copies (targets are only markers here)
       const af = { ...AFTER_DEFAULTS, ...(e.after || {}) };
-      if (e.target === 'Origin' || e.target === 'OriginArea') {
-        const start = performance.now() + e.delay * 1000 / S.speed;
-        S.ghostTrail = { start, until: start + af.duration * 1000 / S.speed, interval: Math.max(20, af.interval * 1000 / S.speed), next: start, af };
-      }
+      const start = performance.now() + e.delay * 1000 / S.speed;
+      const trail = { start, until: start + af.duration * 1000 / S.speed, interval: Math.max(20, af.interval * 1000 / S.speed), next: start, af };
+      if (e.target === 'Origin' || e.target === 'OriginArea') S.ghostTrail = trail;
+      // on the targets the game copies each target's rig; here its marker
+      else if (e.target === 'Target' && hit.length) S.markerTrails.push({ ...trail, marks: hit, fwd: S.rig.side === 'bird' ? 1 : -1 });
       continue;
     }
     const name = e.onHit ? e.onHitPrefix + ((S.project.weapon || {}).hitEffect || '') : e.prefab;
@@ -2480,22 +2550,31 @@ function updateSkillFx(now) {
   }
   const plan = S.fxPlan;
   if (!plan || !S.rig) return;
-  if (plan.clip !== S.clip) { S.fxPlan = null; return; }
-  const clipLen = (S.rig.clips[S.clip] || {}).length || 0;
-  if (S.time < plan.last) {
-    // looped: the animation ended ("When it ends"), and starts over (a projectile still in the air lands, and is the Impact, after the loop)
-    if (S.playing && !plan.done.has('AnimationEnd')) spawnSkillFx('AnimationEnd', plan, now);
-    plan.done = new Set();
+  // The ability's clip is over (the character idles) or another one plays: its clip events are done, but a projectile
+  // still in the air lands and is its Impact, and its hit effects still play (fxEvent needs the plan).
+  if (plan.clip !== S.clip && !plan.clipOver) {
+    plan.clipOver = true;
+    const len = (S.rig.clips[plan.clip] || {}).length || 0;
+    if (len && plan.last >= len - 1 && !plan.done.has('AnimationEnd')) { plan.done.add('AnimationEnd'); spawnSkillFx('AnimationEnd', plan, now); }
   }
-  plan.last = S.time;
-  if (clipLen && S.time >= clipLen - 1e-6 && !plan.done.has('AnimationEnd')) { plan.done.add('AnimationEnd'); spawnSkillFx('AnimationEnd', plan, now); }
+  if (!plan.clipOver) {
+    const clipLen = (S.rig.clips[S.clip] || {}).length || 0;
+    if (S.time < plan.last) {
+      // looped: the animation ended ("When it ends"), and starts over (a projectile still in the air lands, and is the Impact, after the loop)
+      if (S.playing && !plan.done.has('AnimationEnd')) spawnSkillFx('AnimationEnd', plan, now);
+      plan.done = new Set();
+    }
+    plan.last = S.time;
+    if (clipLen && S.time >= clipLen - 1e-6 && !plan.done.has('AnimationEnd')) { plan.done.add('AnimationEnd'); spawnSkillFx('AnimationEnd', plan, now); }
+  }
   if (plan.impactOnHit) {
     // the projectile's hit is the Impact event (updateShots sets when it lands)
     plan.done.add('Impact');
     if (plan.impactAt != null && now >= plan.impactAt) { plan.impactAt = null; spawnSkillFx('Impact', plan, now); }
-    for (const hi of (plan.hopImpacts || []).filter(x => now >= x.at)) spawnSkillFx('Impact', plan, now, [hi.target]);
+    for (const hi of (plan.hopImpacts || []).filter(x => now >= x.at)) spawnSkillFx('Impact', plan, now, hi.target ? [hi.target] : null);
     if (plan.hopImpacts) plan.hopImpacts = plan.hopImpacts.filter(x => now < x.at);
   }
+  if (plan.clipOver) return;
   const clip = S.rig.clips[S.clip];
   const at = { Start: 0, Movement: ((clip.events || []).find(e => e[1] === 'Movement') || [])[0], Impact: ((clip.events || []).find(e => e[1] === 'Impact') || [])[0] };
   for (const [timing, frame] of Object.entries(at)) {
@@ -2699,39 +2778,50 @@ function drawPaths(shots, walks) {
 function syncTargetControls() {
   const shown = showsTarget();
   const n = shown ? targetCount() : 0, need = shown ? neededTargets() : 0;
-  const key = `${shown}|${n}|${need}`;
+  const an = shown ? allyCount() : 0, aneed = shown ? neededAllies() : 0;
+  const key = `${shown}|${n}|${need}|${an}|${aneed}`;
   if (S.targetControlsKey === key) return; // runs every frame: only touch the page when something changed
-  if (!$('targetCount')) return; // being typed into
+  if (!$('targetCount') || !$('allyCount')) return; // being typed into
   S.targetControlsKey = key;
   $('targetControls').hidden = !shown;
   if (!shown) return;
   $('targetCount').textContent = n;
   $('targetLess').disabled = n <= 1;
   $('targetMore').disabled = n >= MAX_TARGETS;
-  $('targetControls').title = `Your attacks need ${need} target${need === 1 ? '' : 's'}${need === ALL_ENEMIES ? ' (an attack hits every enemy: add more for a bigger party)' : ''}. Drag a target to move it.`;
+  $('targetControls').title = `Your attacks need ${need} enem${need === 1 ? 'y' : 'ies'}${need === ALL_ENEMIES ? ' (an attack hits every enemy: add more for a bigger party)' : ''}. Drag a target to move it.`;
+  $('allyCount').textContent = an;
+  $('allyLess').disabled = an <= 0;
+  $('allyMore').disabled = an >= MAX_TARGETS;
+  $('allyControls').title = `Your abilities need ${aneed} all${aneed === 1 ? 'y' : 'ies'}${aneed === ALL_ENEMIES ? ' (a support or attack reaches every ally: add more for a bigger party)' : ''}. Drag an ally to move it.`;
 }
-// Clicking the count turns it into a box to type a number (1-20); Enter or leaving it applies, Escape cancels.
-$('targetCount').title = 'Click to type how many targets';
-$('targetCount').addEventListener('click', () => {
-  const span = $('targetCount');
-  const input = h('input', { type: 'number', min: 1, max: MAX_TARGETS, value: targetCount(), class: 'mono', style: 'width:52px', 'aria-label': 'Number of targets' });
-  let done = false;
-  const finish = apply => {
-    if (done) return;
-    done = true;
-    const n = Math.round(num(input.value, targetCount()));
-    if (apply && n >= 1) { S.targetCountSet = Math.min(MAX_TARGETS, n); S.targetControlsKey = null; }
-    input.replaceWith(span);
-    syncTargetControls();
-    if (!targetOnScreen()) fitView();
-  };
-  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') finish(true); if (ev.key === 'Escape') finish(false); ev.stopPropagation(); });
-  input.addEventListener('blur', () => finish(true));
-  span.replaceWith(input);
-  input.focus(); input.select();
-});
+// Clicking a count turns it into a box to type a number; Enter or leaving it applies, Escape cancels.
+function countEditor(id, label, min, get, set) {
+  $(id).title = `Click to type how many ${label}`;
+  $(id).addEventListener('click', () => {
+    const span = $(id);
+    const input = h('input', { type: 'number', min, max: MAX_TARGETS, value: get(), class: 'mono', style: 'width:52px', 'aria-label': 'Number of ' + label });
+    let done = false;
+    const finish = apply => {
+      if (done) return;
+      done = true;
+      const n = Math.round(num(input.value, get()));
+      if (apply && n >= min) { set(Math.min(MAX_TARGETS, n)); S.targetControlsKey = null; }
+      input.replaceWith(span);
+      syncTargetControls();
+      if (!targetOnScreen()) fitView();
+    };
+    input.addEventListener('keydown', ev => { if (ev.key === 'Enter') finish(true); if (ev.key === 'Escape') finish(false); ev.stopPropagation(); });
+    input.addEventListener('blur', () => finish(true));
+    span.replaceWith(input);
+    input.focus(); input.select();
+  });
+}
+countEditor('targetCount', 'enemies', 1, targetCount, n => { S.targetCountSet = n; });
+countEditor('allyCount', 'allies', 0, allyCount, n => { S.allyCountSet = n; });
 $('targetLess').addEventListener('click', () => { S.targetCountSet = Math.max(1, targetCount() - 1); syncTargetControls(); });
 $('targetMore').addEventListener('click', () => { S.targetCountSet = Math.min(MAX_TARGETS, targetCount() + 1); syncTargetControls(); if (!targetOnScreen()) fitView(); });
+$('allyLess').addEventListener('click', () => { S.allyCountSet = Math.max(0, allyCount() - 1); syncTargetControls(); });
+$('allyMore').addEventListener('click', () => { S.allyCountSet = Math.min(MAX_TARGETS, allyCount() + 1); syncTargetControls(); if (!targetOnScreen()) fitView(); });
 $('showPaths').addEventListener('change', e => { try { localStorage.setItem('forge.paths', e.target.checked ? '1' : ''); } catch (err) { /* optional */ } });
 try { $('showPaths').checked = localStorage.getItem('forge.paths') === '1'; } catch (e) { /* storage is optional */ }
 $('showWalks').addEventListener('change', e => { try { localStorage.setItem('forge.walks', e.target.checked ? '1' : ''); } catch (err) { /* optional */ } });
@@ -3702,6 +3792,8 @@ function renderInspector() {
   box.append(layerList(S.selected, slot));
   const rnd = randomRow(S.selected, slot);
   if (rnd) box.append(rnd);
+  const swp = swapRow(S.selected, slot);
+  if (swp) box.append(swp);
   if (slotBone(S.selected) && S.mode !== 'projectile') box.append(pivotRow(S.selected));
   if (isBeams(s)) {
     box.append(beamsPanel(S.selected, slot, s));
@@ -3864,6 +3956,11 @@ function renderTooltip() {
   const { hp, attack } = levelStats();
   $('levelStats').textContent = `Level ${S.level} · Health ${hp} · Attack ${attack}`;
   tip.append(h('div', { class: 'ttValue', style: `left:${X(15) - 65}px;top:${Y(225) - 15}px;width:130px;font-size:21px;line-height:30px;color:#fff;text-shadow:0 1px 1px #000` }, `${hp}/${hp}`));
+  // Berserked passive: the game's damage-boost counter left of the heart (BerserkedUI.cs). Nothing is lost yet, so 0%.
+  if (S.project.abilities.some(a => a.template === 'IncreaseDamageByHealthLost')) {
+    tip.append(h('div', { class: 'ttBerserked', title: 'Berserked damage boost (grows as health is lost in battle)', style: `right:${450 - (X(-96) - 8)}px;top:${Y(225) - 15}px` },
+      h('img', { src: '/uiimage/BerserkedIcon', alt: '', draggable: false }), ': 0%'));
+  }
   // skills
   abilities.forEach((a, i) => {
     const sy = 120 - i * SPACING;

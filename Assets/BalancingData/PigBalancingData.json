@@ -4557,7 +4557,7 @@
     },
     "SizeScale": 1.0,
     "PigStrength": 6,
-    "PassiveSkillNameId": "pig_passive_ironclad",
+    "PassiveSkillNameId": "pig_passive_ironclad,pig_passive_fastness",
     "IgnoreDifficulty": false
   },
   {
@@ -4597,7 +4597,7 @@
     },
     "SizeScale": 1.0,
     "PigStrength": 6,
-    "PassiveSkillNameId": "pig_passive_ironclad",
+    "PassiveSkillNameId": "pig_passive_ironclad,pig_passive_fastness",
     "IgnoreDifficulty": false
   },
   {
@@ -4631,7 +4631,7 @@
     },
     "SizeScale": 1.0,
     "PigStrength": 7,
-    "PassiveSkillNameId": "pig_passive_ironclad",
+    "PassiveSkillNameId": "pig_passive_ironclad,pig_passive_fastness",
     "IgnoreDifficulty": false
   },
   {
@@ -4665,7 +4665,7 @@
     },
     "SizeScale": 1.0,
     "PigStrength": 7,
-    "PassiveSkillNameId": "pig_passive_ironclad",
+    "PassiveSkillNameId": "pig_passive_ironclad,pig_passive_fastness",
     "IgnoreDifficulty": false
   },
   {
@@ -4705,7 +4705,7 @@
     },
     "SizeScale": 1.0,
     "PigStrength": 5,
-    "PassiveSkillNameId": "pig_passive_ironclad",
+    "PassiveSkillNameId": "pig_passive_ironclad,pig_passive_fastness",
     "IgnoreDifficulty": false
   },
   {
@@ -7070,21 +7070,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain"
+      "pig_support_moustache_pirate_captain",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
-        "Percentage": 60.0,
+        "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01"
-        ]
-      },
-      {
-        "Percentage": 40.0,
-        "ComboChain": [
-          "pig_support_moustache_pirate_captain",
-          "pig_attack_moustache_pirate_captain_01"
+          "pig_support_moustache_pirate_captain"
         ]
       }
     ],
@@ -7110,21 +7103,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain_02"
+      "pig_support_moustache_pirate_captain_02",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
-        "Percentage": 30.0,
+        "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01"
-        ]
-      },
-      {
-        "Percentage": 70.0,
-        "ComboChain": [
-          "pig_support_moustache_pirate_captain_02",
-          "pig_attack_moustache_pirate_captain_01"
+          "pig_support_moustache_pirate_captain_02"
         ]
       }
     ],
@@ -7150,21 +7136,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain_02"
+      "pig_support_moustache_pirate_captain_02",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
-        "Percentage": 30.0,
+        "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01"
-        ]
-      },
-      {
-        "Percentage": 70.0,
-        "ComboChain": [
-          "pig_support_moustache_pirate_captain_02",
-          "pig_attack_moustache_pirate_captain_01"
+          "pig_support_moustache_pirate_captain_02"
         ]
       }
     ],
@@ -7190,14 +7169,13 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain_02"
+      "pig_support_moustache_pirate_captain_02",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
         "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01",
           "pig_support_moustache_pirate_captain_02"
         ]
       }
@@ -7224,14 +7202,13 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain_02"
+      "pig_support_moustache_pirate_captain_02",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
         "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01",
           "pig_support_moustache_pirate_captain_02"
         ]
       }
@@ -7258,14 +7235,13 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain_02"
+      "pig_support_moustache_pirate_captain_02",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
         "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01",
           "pig_support_moustache_pirate_captain_02"
         ]
       }
@@ -7292,21 +7268,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain"
+      "pig_support_moustache_pirate_captain",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
-        "Percentage": 60.0,
+        "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01"
-        ]
-      },
-      {
-        "Percentage": 40.0,
-        "ComboChain": [
-          "pig_support_moustache_pirate_captain",
-          "pig_attack_moustache_pirate_captain_01"
+          "pig_support_moustache_pirate_captain"
         ]
       }
     ],
@@ -7332,21 +7301,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_moustache_pirate_captain_01",
-      "pig_support_moustache_pirate_captain_undead"
+      "pig_support_moustache_pirate_captain_undead",
+      "pig_attack_moustache_pirate_captain_01"
     ],
     "SkillCombos": [
       {
-        "Percentage": 60.0,
+        "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_moustache_pirate_captain_01"
-        ]
-      },
-      {
-        "Percentage": 40.0,
-        "ComboChain": [
-          "pig_support_moustache_pirate_captain_undead",
-          "pig_attack_moustache_pirate_captain_01"
+          "pig_support_moustache_pirate_captain_undead"
         ]
       }
     ],
@@ -8836,29 +8798,29 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_prince_porky",
+      "forge_attack_porky_vicious_backstab",
       "pig_support_prince_porky",
-      "pig_support_prince_porky_bombs"
+      "forge_support_porky_chop_chop"
     ],
     "SkillCombos": [
       {
         "Percentage": 40.0,
         "ComboChain": [
-          "pig_attack_prince_porky"
+          "forge_attack_porky_vicious_backstab"
         ]
       },
       {
         "Percentage": 30.0,
         "ComboChain": [
           "pig_support_prince_porky",
-          "pig_attack_prince_porky"
+          "forge_attack_porky_vicious_backstab"
         ]
       },
       {
         "Percentage": 30.0,
         "ComboChain": [
-          "pig_support_prince_porky_bombs",
-          "pig_attack_prince_porky"
+          "forge_support_porky_chop_chop",
+          "forge_attack_porky_vicious_backstab"
         ]
       }
     ],
@@ -8885,13 +8847,13 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_prince_porky"
+      "forge_attack_porky_vicious_backstab"
     ],
     "SkillCombos": [
       {
         "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_prince_porky"
+          "forge_attack_porky_vicious_backstab"
         ]
       }
     ],
@@ -8916,29 +8878,29 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_prince_porky",
+      "forge_attack_porky_vicious_backstab",
       "pig_support_prince_porky",
-      "pig_support_prince_porky_bombs"
+      "forge_support_porky_chop_chop"
     ],
     "SkillCombos": [
       {
         "Percentage": 45.0,
         "ComboChain": [
-          "pig_attack_prince_porky"
+          "forge_attack_porky_vicious_backstab"
         ]
       },
       {
         "Percentage": 30.0,
         "ComboChain": [
           "pig_support_prince_porky",
-          "pig_attack_prince_porky"
+          "forge_attack_porky_vicious_backstab"
         ]
       },
       {
         "Percentage": 25.0,
         "ComboChain": [
-          "pig_support_prince_porky_bombs",
-          "pig_attack_prince_porky"
+          "forge_support_porky_chop_chop",
+          "forge_attack_porky_vicious_backstab"
         ]
       }
     ],
@@ -10162,7 +10124,7 @@
     },
     "SizeScale": 1.1,
     "PigStrength": 7,
-    "PassiveSkillNameId": "pig_passive_undead_02",
+    "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
     "IgnoreDifficulty": false
   },
   {
@@ -10194,7 +10156,7 @@
     },
     "SizeScale": 1.5,
     "PigStrength": 6,
-    "PassiveSkillNameId": "pig_passive_undead_02",
+    "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
     "IgnoreDifficulty": false
   },
   {
@@ -10226,7 +10188,7 @@
     },
     "SizeScale": 1.5,
     "PigStrength": 6,
-    "PassiveSkillNameId": "pig_passive_undead_02",
+    "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
     "IgnoreDifficulty": false
   },
   {
@@ -10258,7 +10220,7 @@
     },
     "SizeScale": 1.5,
     "PigStrength": 6,
-    "PassiveSkillNameId": "pig_passive_undead_02",
+    "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
     "IgnoreDifficulty": false
   },
   {
@@ -10290,7 +10252,7 @@
     },
     "SizeScale": 1.5,
     "PigStrength": 6,
-    "PassiveSkillNameId": "pig_passive_undead_02",
+    "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
     "IgnoreDifficulty": false
   },
   {
@@ -13044,13 +13006,13 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_brute_battering"
+      "forge_attack_battering_battering_ram"
     ],
     "SkillCombos": [
       {
         "Percentage": 100.0,
         "ComboChain": [
-          "pig_attack_brute_battering"
+          "forge_attack_battering_battering_ram"
         ]
       }
     ],
@@ -18202,13 +18164,20 @@
     "PerLevelAttack": 0,
     "SkillNameIds": [
       "forge_attack_rogue_dynamite_kablowey",
+      "forge_attack_rogue_dynamite_popcorn",
       "forge_attack_rogue_dynamite_sneer"
     ],
     "SkillCombos": [
       {
-        "Percentage": 80.0,
+        "Percentage": 40.0,
         "ComboChain": [
           "forge_attack_rogue_dynamite_kablowey"
+        ]
+      },
+      {
+        "Percentage": 40.0,
+        "ComboChain": [
+          "forge_attack_rogue_dynamite_popcorn"
         ]
       },
       {
@@ -18228,6 +18197,77 @@
     "SizeScale": 1.0,
     "PigStrength": 4,
     "PassiveSkillNameId": "",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_zombie_farmer_arena",
+    "AssetId": "ZombiePig",
+    "LocaId": "pig_zombie_farmer",
+    "DefaultInventoryNameId": "pig_forge_pig_zombie_farmer__e0_inv1",
+    "BaseHealth": 180,
+    "BaseAttack": 50,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "forge_attack_zombie_farmer_arena_sow",
+      "pig_attack_zombie_farmer_reap"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "forge_attack_zombie_farmer_arena_sow"
+        ]
+      },
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "pig_attack_zombie_farmer_reap"
+        ]
+      }
+    ],
+    "SizeType": "Medium",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig5_defeated_gold": 1,
+      "loot_pig5_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "SizeScale": 1.0,
+    "PigStrength": 5,
+    "PassiveSkillNameId": "pig_passive_undead",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_zombie_berserk_arena",
+    "AssetId": "ZombiePig",
+    "LocaId": "pig_zombie_berserk",
+    "DefaultInventoryNameId": "pig_zombie_berserk_01",
+    "BaseHealth": 290,
+    "BaseAttack": 14,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "pig_attack_zombie_berserk"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_zombie_berserk"
+        ]
+      }
+    ],
+    "SizeType": "Medium",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig7_defeated_gold": 1,
+      "loot_pig7_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "SizeScale": 1.1,
+    "PigStrength": 7,
+    "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
     "IgnoreDifficulty": false
   }
 ]

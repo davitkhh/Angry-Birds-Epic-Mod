@@ -159,7 +159,7 @@ public static class AmmoOverlayPreview
 		}
 	}
 
-	private static void RenderOverlay(CharacterOverlay overlay, string output, StringBuilder log)
+	internal static void RenderOverlay(CharacterOverlay overlay, string output, StringBuilder log)
 	{
 		var root = overlay.transform.root.gameObject;
 		var flags = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;

@@ -173,6 +173,11 @@ namespace ABH.GameDatas.Battle.Skills
 			{
 				return target;
 			}
+			// A player-controlled caster's pick stands.
+			if (BaconDraft.UsesPickedTarget(source))
+			{
+				return null;
+			}
 			var intellegent = Intellegent.Of(source);
 			if (intellegent != null)
 			{

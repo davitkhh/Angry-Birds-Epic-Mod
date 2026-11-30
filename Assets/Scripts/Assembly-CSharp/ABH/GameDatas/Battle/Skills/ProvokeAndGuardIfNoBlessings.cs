@@ -38,7 +38,8 @@ namespace ABH.GameDatas.Battle.Skills
 				AddGuard(battle, source);
 			}
 			// Picked after the animation, since a bird can be stunned or knocked out by then.
-			var bird = CanBeProvoked(source, target) ? target : PickBird(battle, source);
+			// A player-controlled caster only ever provokes the enemy the player picked.
+			var bird = CanBeProvoked(source, target) ? target : BaconDraft.UsesPickedTarget(source) ? null : PickBird(battle, source);
 			if (bird != null)
 			{
 				bird.CombatantView.InitCounterAttack(source, source, bird, ProvokedDamagePercent, false);

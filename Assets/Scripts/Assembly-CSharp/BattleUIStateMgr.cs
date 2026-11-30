@@ -160,6 +160,7 @@ public class BattleUIStateMgr : MonoBehaviour
 		m_RageMeter.SetBattleMgr(m_BattleMgr);
 		m_ProgressIndicator.SetBattleMgr(battleMgr);
 		m_ConsumableBar.SetBattleMgr(m_BattleMgr);
+		PaperTargeting.Prepare(m_BattleMgr);
 		m_InterfaceCamera = Camera.allCameras.FirstOrDefault(c => c.CompareTag("UICamera"));
 		RegisterEventHandlers();
 		DIContainerInfrastructure.GetCoreStateMgr().m_GenericUI.DeRegisterBar(0u);
@@ -452,7 +453,7 @@ public class BattleUIStateMgr : MonoBehaviour
 			m_RageMeter.gameObject.SetActive(true);
 			m_RageMeter.Enter();
 		}
-		if (m_BattleMgr.Model.IsPvP && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
+		if (m_BattleMgr.Model.IsPvP && !m_BattleMgr.Model.IsBaconDraft && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
 		{
 			ShowPvPTutorial(1);
 		}

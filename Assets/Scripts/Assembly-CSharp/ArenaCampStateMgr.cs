@@ -826,6 +826,38 @@ public class ArenaCampStateMgr : BaseCampStateMgr
 		}
 	}
 
+	// The arena's game mode button. A game mode menu goes here later; for now it is Bacon Draft's battle preparation.
+	public void OpenGameModes()
+	{
+		StartBaconDraft();
+	}
+
+	// Bacon Draft (BaconDraft.cs) against the current ranked opponent when there is one, else against the NPC arena player.
+	public void StartBaconDraft()
+	{
+		var currentPlayer = DIContainerInfrastructure.GetCurrentPlayer();
+		ABH.Shared.Models.PublicPlayerData opponent = null;
+		string opponentId = null;
+		var season = currentPlayer.CurrentPvPSeasonGameData;
+		if (season != null && season.CurrentSeasonTurn != null && season.CurrentSeasonTurn.CurrentPvPOpponent != null)
+		{
+			opponent = season.CurrentSeasonTurn.CurrentPvPOpponent;
+			opponentId = opponent.SocialId;
+		}
+		if (opponent == null)
+		{
+			var friend = new FriendGameData("NPC_Low");
+			opponent = DIContainerLogic.SocialService.GetNPCPlayer(friend, currentPlayer.Data.Level, true);
+			opponentId = "NPC_Low";
+		}
+		if (opponent == null)
+		{
+			return;
+		}
+		DeRegisterEventHandler();
+		m_battlePreperation.EnterBaconDraft(this, opponent, opponentId);
+	}
+
 	private FriendGameData GetDebugOpponent()
 	{
 		var highNPCFriend = DIContainerLogic.SocialService.GetHighNPCFriend(DIContainerInfrastructure.GetCurrentPlayer().Data.Level);

@@ -338,14 +338,14 @@ namespace ABH.GameDatas.Battle
 			var chargeDone = source is PigCombatant && (source as PigCombatant).ChargeDone;
 			// AI combatants start a charge at the top of their turn and evaluate it again here. Player-picked bird
 			// skills skip the first evaluation, so run it now: a charge then lasts as many turns as a pig's.
-			if (source is BirdCombatant && base.Model.SkillParameters.ContainsKey("charge") && !source.ChargeDone && (source.CurrrentEffects == null || !source.CurrrentEffects.ContainsKey("Charge_" + base.Model.Balancing.AssetId)))
+			if (BaconDraft.IsPlayerControlled(source) && base.Model.SkillParameters.ContainsKey("charge") && !source.ChargeDone && (source.CurrrentEffects == null || !source.CurrrentEffects.ContainsKey("Charge_" + base.Model.Balancing.AssetId)))
 			{
 				EvaluateCharge(battle, source, m_Targets, target);
 			}
 			if (EvaluateCharge(battle, source, m_Targets, target))
 			{
 				m_Source.CombatantView.targetSheltered = null;
-				if (source is BirdCombatant && source.CombatantView != null)
+				if (BaconDraft.IsPlayerControlled(source) && source.CombatantView != null)
 				{
 					// Charging up, like a pig does at the start of each charging turn.
 					yield return new WaitForSeconds(source.CombatantView.PlayAffectedAnimation());

@@ -93,10 +93,16 @@
       <label class="check combatOnly"><input type="checkbox" id="showSlots"> Slot labels</label>
       <span id="targetControls" class="row" hidden>
         <span class="sep"></span>
-        <span class="dim">Targets</span>
-        <button id="targetLess" class="iconBtn" aria-label="One target fewer">−</button>
+        <span class="dim">Enemies</span>
+        <button id="targetLess" class="iconBtn" aria-label="One enemy fewer">−</button>
         <span id="targetCount" class="mono"></span>
-        <button id="targetMore" class="iconBtn" aria-label="One more target">+</button>
+        <button id="targetMore" class="iconBtn" aria-label="One more enemy">+</button>
+        <span id="allyControls" class="row combatOnly">
+          <span class="dim">Allies</span>
+          <button id="allyLess" class="iconBtn" aria-label="One ally fewer">−</button>
+          <span id="allyCount" class="mono"></span>
+          <button id="allyMore" class="iconBtn" aria-label="One more ally">+</button>
+        </span>
       </span>
       <label class="check" title="Draw the path of every projectile (the attack you last played, or every fired component here)"><input type="checkbox" id="showPaths"> Projectile paths</label>
       <label class="check combatOnly" title="Draw where the attack you last played walks to (melee attacks walk up to their target and back)"><input type="checkbox" id="showWalks"> Walk paths</label>

@@ -939,7 +939,8 @@ public class EquipmentPresetWindowUI : MonoBehaviour
 				m_Included.Add(bird.BalancingData.NameId);
 			}
 		}
-		if (m_Included.Count == 0)
+		// A saved preset with only allies keeps every bird out; a broken one with nobody falls back to all birds.
+		if (m_Included.Count == 0 && EquipmentPresets.GetAllies(preset).Count == 0)
 		{
 			foreach (var bird in m_EditBirds)
 			{
@@ -969,7 +970,7 @@ public class EquipmentPresetWindowUI : MonoBehaviour
 		RefreshAddAllyButton();
 		m_EditSignature = EditSignature();
 
-		Focus(m_EditBirds.FirstOrDefault(b => m_Included.Contains(b.BalancingData.NameId)));
+		FocusDefault();
 		foreach (var tab in m_TabButtons)
 		{
 			tab.Activate(true);
@@ -1086,12 +1087,13 @@ public class EquipmentPresetWindowUI : MonoBehaviour
 		{
 			Focus(bird);
 		}
-		else if (m_Included.Count > 1)
+		else if (m_Included.Count > 1 || m_Allies.Count > 0)
 		{
+			// The last bird can go as long as an ally keeps the preset from being empty.
 			m_Included.Remove(id);
 			button.Select(false, true);
 			button.PlaySelectionReaction(false);
-			Focus(m_EditBirds.FirstOrDefault(b => m_Included.Contains(b.BalancingData.NameId)));
+			FocusDefault();
 		}
 	}
 
@@ -1263,10 +1265,15 @@ public class EquipmentPresetWindowUI : MonoBehaviour
 			Focus(ally.Bird);
 			return;
 		}
+		if (m_Included.Count == 0 && m_Allies.Count <= 1)
+		{
+			// The preset's only member stays.
+			return;
+		}
 		RemoveAlly(ally);
 		LayoutLineup();
 		RefreshAddAllyButton();
-		Focus(m_EditBirds.FirstOrDefault(b => m_Included.Contains(b.BalancingData.NameId)));
+		FocusDefault();
 	}
 
 	// The button stays put while allies join; it only swings out once no ally is left to add.
@@ -1319,6 +1326,13 @@ public class EquipmentPresetWindowUI : MonoBehaviour
 		}
 		yield return StartCoroutine(Tween(SlideOutTime, false, e => mover.localPosition = new Vector3(Mathf.Lerp(start.x, target, e), start.y, start.z)));
 		m_AddAllySlide = null;
+	}
+
+	// The first included bird, or the first ally when the preset is allies only.
+	private void FocusDefault()
+	{
+		var bird = m_EditBirds == null ? null : m_EditBirds.FirstOrDefault(b => m_Included.Contains(b.BalancingData.NameId));
+		Focus(bird ?? m_Allies.Select(a => a.Bird).FirstOrDefault());
 	}
 
 	private void Focus(BirdGameData bird)
@@ -1579,7 +1593,7 @@ public class EquipmentPresetWindowUI : MonoBehaviour
 			return;
 		}
 		var birds = m_EditBirds.Where(b => m_Included.Contains(b.BalancingData.NameId)).ToList();
-		if (birds.Count == 0)
+		if (birds.Count == 0 && m_Allies.Count == 0)
 		{
 			return;
 		}

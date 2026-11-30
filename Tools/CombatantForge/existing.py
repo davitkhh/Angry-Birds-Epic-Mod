@@ -226,6 +226,10 @@ def rig_sprites(rig_id):
         if atlas:
             for name, s in atlas['sprites'].items():
                 out.setdefault(name, s)
+    # and its atlases the prefab doesn't list (the yellow guard's helmet, PigKnight_Atlas_02)
+    for atlas in g.spare_atlases(rig_id):
+        for name, s in atlas['sprites'].items():
+            out.setdefault(name, s)
     _sprites[rig_id] = out
     return out
 
@@ -374,6 +378,21 @@ def state(G, name_id):
     return project
 
 
+def _add_new_art(saved, fresh):
+    """Slots of the game's art the Forge couldn't read when this was saved (an atlas the rig's prefab doesn't list, as the
+    yellow guard's helmet was) are added, in the edits and in the 'as the game has it' snapshot, unless they were edited."""
+    original = (saved.get('existing') or {}).get('original') or {}
+    before = original.get('slots')
+    if before is None:
+        return saved
+    for key, slot in fresh['slots'].items():
+        if key in before or key in saved.get('slots', {}):
+            continue
+        saved.setdefault('slots', {})[key] = copy.deepcopy(slot)
+        before[key] = copy.deepcopy(slot)
+    return saved
+
+
 def _promote_kept(saved, fresh):
     """Skills saved as kept-as-is because the Forge couldn't show them then (combo moves before the Combo type) become
     abilities again, at their place in the game's order, in both the edits and the 'as the game has it' snapshot."""
@@ -407,7 +426,7 @@ def open_project(name_id):
     saved = load_saved(name_id)
     fresh = state(G, name_id)
     if saved and saved.get('existing', {}).get('fingerprint') == fresh['existing']['fingerprint']:
-        return p.migrate_project(_promote_kept(saved, fresh)), None
+        return p.migrate_project(_promote_kept(_add_new_art(saved, fresh), fresh)), None
     note = None
     if saved:
         # Keep what names its copies and atlas, so a rebuild reuses them.

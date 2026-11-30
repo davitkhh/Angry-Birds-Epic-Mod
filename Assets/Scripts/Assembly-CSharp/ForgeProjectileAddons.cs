@@ -190,7 +190,8 @@ public class ForgeProjectileAddons : MonoBehaviour
 	}
 
 	// time: the projectile's clock; age: seconds since the piece appeared; moments: its shot's hits and bounces so far.
-	public void Place(float time, float age, List<Moment> moments, float alpha)
+	// swapped: the piece has switched to its second picture (Comp.swapAt); add-ons of the other picture are hidden.
+	public void Place(float time, float age, List<Moment> moments, float alpha, bool swapped = false)
 	{
 		var sprite = transform;
 		var ex = (Vector2)sprite.TransformVector(Vector3.right);
@@ -202,6 +203,11 @@ public class ForgeProjectileAddons : MonoBehaviour
 		for (var k = 0; k < m_Sparks.Count; k++)
 		{
 			var part = m_Sparks[k];
+			if (OtherPhase(part.Def.phase, swapped))
+			{
+				HideSpark(part);
+				continue;
+			}
 			// several sparks: each one (and its cover) a little in front of the one below it in the component's stack
 			var dz = 0.0012f * k;
 			Vector2 outerScale;
@@ -249,7 +255,7 @@ public class ForgeProjectileAddons : MonoBehaviour
 		m_LastClock = time;
 		foreach (var part in m_Beams)
 		{
-			var level = BeamLevel(part, age, moments) * alpha;
+			var level = OtherPhase(part.Def.phase, swapped) ? 0f : BeamLevel(part, age, moments) * alpha;
 			if (level <= 0.003f)
 			{
 				ShowBeams(part, false);
@@ -374,22 +380,33 @@ public class ForgeProjectileAddons : MonoBehaviour
 		}
 		foreach (var part in m_Sparks)
 		{
-			if (part.Outer != null)
-			{
-				part.Outer.enabled = false;
-			}
-			if (part.Inner != null)
-			{
-				part.Inner.enabled = false;
-			}
-			if (part.Cover != null)
-			{
-				part.Cover.enabled = false;
-			}
+			HideSpark(part);
 		}
 		foreach (var part in m_Beams)
 		{
 			ShowBeams(part, false);
+		}
+	}
+
+	// an add-on of the picture the piece isn't showing (phase 1: before the switch, 2: after)
+	private static bool OtherPhase(int phase, bool swapped)
+	{
+		return (phase == 1 && swapped) || (phase == 2 && !swapped);
+	}
+
+	private static void HideSpark(SparkPart part)
+	{
+		if (part.Outer != null)
+		{
+			part.Outer.enabled = false;
+		}
+		if (part.Inner != null)
+		{
+			part.Inner.enabled = false;
+		}
+		if (part.Cover != null)
+		{
+			part.Cover.enabled = false;
 		}
 	}
 

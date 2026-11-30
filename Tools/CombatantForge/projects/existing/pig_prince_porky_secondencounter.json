@@ -57,7 +57,7 @@
  "abilities": [
   {
    "uid": "a0_a0282",
-   "origin": "pig_attack_prince_porky",
+   "origin": "forge_attack_porky_vicious_backstab",
    "type": "Attack",
    "source": "pig_attack_prince_porky",
    "name": "Vicious Backstab",
@@ -85,7 +85,117 @@
    },
    "template": "SimpleAttackSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "effects": [
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirflow_Weak",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "MainHand",
+     "prefab": "SkillFX_WeaponEffect_Blow_Small",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": true,
+     "raw": {
+      "UseTargetBoneScale": "1",
+      "UseTargetBoneRotation": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "CenterArea",
+     "anchor": "Bottom",
+     "prefab": "ScreenFX_Flash_Red_Medium",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_SandBlast_Weak_Mirrored",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_Stampede_Weak",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Medium",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "",
+     "onHit": true,
+     "onHitPrefix": "SkillFX_Hit_Triple",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SKillFX_Hit_Impact_Frontal",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_ShatteredEarth_Strong",
+     "doNotMirror": true,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "scaleMin": 0.6,
+     "scaleMax": 0.65,
+     "randomScale": true
+    }
+   ],
+   "nameId": "forge_attack_porky_vicious_backstab"
   },
   {
    "uid": "a1_08a99",
@@ -119,7 +229,7 @@
   },
   {
    "uid": "a2_6a8e8",
-   "origin": "pig_support_prince_porky_bombs",
+   "origin": "forge_support_porky_chop_chop",
    "type": "Support",
    "source": "pig_support_prince_porky_bombs",
    "name": "Chop Chop!",
@@ -142,7 +252,56 @@
    },
    "template": "ShortenChargesAndThrowBombs",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "effects": [
+    {
+     "timing": "Start",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Bottom",
+     "prefab": "Forge_AfterImages",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "after": {
+      "duration": 0.6,
+      "interval": 0.17,
+      "life": 0.15,
+      "opacity": 0.6,
+      "tint": "ffffff",
+      "behind": true,
+      "spread": 100,
+      "driftX": 100,
+      "driftY": 5,
+      "grow": 1.1
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "Forge_AfterImages",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "after": {
+      "duration": 0.6,
+      "interval": 0.14,
+      "life": 0.15,
+      "opacity": 0.6,
+      "tint": "ffffff",
+      "behind": true,
+      "spread": 100,
+      "driftX": 100,
+      "driftY": 0.5,
+      "grow": 1.1
+     }
+    }
+   ],
+   "nameId": "forge_support_porky_chop_chop"
   },
   {
    "uid": "a3_97a6c",
@@ -194,28 +353,28 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_prince_porky_secondencounter",
-  "fingerprint": "d4f4bb78504a23b0c2bccede8063943b03c080fc",
+  "fingerprint": "85b4fd96d6e7175326ab45740ca936d5f18050f7",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 40,
     "ComboChain": [
-     "pig_attack_prince_porky"
+     "forge_attack_porky_vicious_backstab"
     ]
    },
    {
     "Percentage": 30,
     "ComboChain": [
      "pig_support_prince_porky",
-     "pig_attack_prince_porky"
+     "forge_attack_porky_vicious_backstab"
     ]
    },
    {
     "Percentage": 30,
     "ComboChain": [
-     "pig_support_prince_porky_bombs",
-     "pig_attack_prince_porky"
+     "forge_support_porky_chop_chop",
+     "forge_attack_porky_vicious_backstab"
     ]
    }
   ],
@@ -298,7 +457,7 @@
    "abilities": [
     {
      "uid": "a0_a0282",
-     "origin": "pig_attack_prince_porky",
+     "origin": "forge_attack_porky_vicious_backstab",
      "type": "Attack",
      "source": "pig_attack_prince_porky",
      "name": "Vicious Backstab",
@@ -326,7 +485,117 @@
      },
      "template": "SimpleAttackSkill",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "effects": [
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Center",
+       "prefab": "SkillFX_Generic_BodyAirflow_Weak",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "MainHand",
+       "prefab": "SkillFX_WeaponEffect_Blow_Small",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": true,
+       "raw": {
+        "UseTargetBoneScale": "1",
+        "UseTargetBoneRotation": "1"
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "CenterArea",
+       "anchor": "Bottom",
+       "prefab": "ScreenFX_Flash_Red_Medium",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_GroundImpact_SandBlast_Weak_Mirrored",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {
+        "DoNotParentOnBone": "1"
+       }
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_GroundImpact_Stampede_Weak",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "GlobalCamera",
+       "anchor": "Bottom",
+       "prefab": "Camera_Shake_Medium",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "",
+       "onHit": true,
+       "onHitPrefix": "SkillFX_Hit_Triple",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SKillFX_Hit_Impact_Frontal",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_GroundImpact_ShatteredEarth_Strong",
+       "doNotMirror": true,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "scaleMin": 0.6,
+       "scaleMax": 0.65,
+       "randomScale": true
+      }
+     ],
+     "nameId": "forge_attack_porky_vicious_backstab"
     },
     {
      "uid": "a1_08a99",
@@ -360,7 +629,7 @@
     },
     {
      "uid": "a2_6a8e8",
-     "origin": "pig_support_prince_porky_bombs",
+     "origin": "forge_support_porky_chop_chop",
      "type": "Support",
      "source": "pig_support_prince_porky_bombs",
      "name": "Chop Chop!",
@@ -383,7 +652,56 @@
      },
      "template": "ShortenChargesAndThrowBombs",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "effects": [
+      {
+       "timing": "Start",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Bottom",
+       "prefab": "Forge_AfterImages",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "after": {
+        "duration": 0.6,
+        "interval": 0.17,
+        "life": 0.15,
+        "opacity": 0.6,
+        "tint": "ffffff",
+        "behind": true,
+        "spread": 100,
+        "driftX": 100,
+        "driftY": 5,
+        "grow": 1.1
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "Forge_AfterImages",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "after": {
+        "duration": 0.6,
+        "interval": 0.14,
+        "life": 0.15,
+        "opacity": 0.6,
+        "tint": "ffffff",
+        "behind": true,
+        "spread": 100,
+        "driftX": 100,
+        "driftY": 0.5,
+        "grow": 1.1
+       }
+      }
+     ],
+     "nameId": "forge_support_porky_chop_chop"
     },
     {
      "uid": "a3_97a6c",
@@ -411,5 +729,6 @@
     }
    ]
   }
- }
+ },
+ "publishedAt": "2026-11-29 00:45"
 }

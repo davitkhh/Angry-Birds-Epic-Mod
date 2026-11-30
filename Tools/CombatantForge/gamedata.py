@@ -308,6 +308,26 @@ def rig_atlases(rig_id):
     return out
 
 
+def spare_atlases(rig_id):
+    """The rig's own <Rig>_Atlas_NN atlases its prefab doesn't list (PigKnight_Atlas_02: the yellow guard's helmet, worn
+    through a swap): their art is offered in the library too (a Forge item is baked into its own texture)."""
+    listed = {a['guid'] for a in rig_atlases(rig_id)}
+    out = []
+    for path in sorted(glob.glob(os.path.join(ASSETS, 'MonoBehaviour', rig_id + '_Atlas_*.asset'))):
+        if not re.fullmatch(re.escape(rig_id) + r'_Atlas_\d+\.asset', os.path.basename(path)):
+            continue
+        try:
+            m = re.search(r'guid: (\w+)', read_text(path + '.meta'))
+        except OSError:
+            continue
+        if not m or m.group(1) in listed:
+            continue
+        atlas = parse_atlas(m.group(1))
+        if atlas:
+            out.append(atlas)
+    return out
+
+
 NUM = r'(-?[\d.]+(?:[eE][-+]?\d+)?|-?Infinity|NaN)'
 
 
@@ -985,7 +1005,7 @@ def library():
     items = {}
     groups = []
     for rig in rig_list():
-        for atlas in rig_atlases(rig['id']):
+        for atlas in rig_atlases(rig['id']) + spare_atlases(rig['id']):
             groups.append((rig['side'], rig['id'], atlas))
     seen = set()
     sprites = {}

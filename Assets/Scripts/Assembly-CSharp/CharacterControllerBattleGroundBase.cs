@@ -231,7 +231,7 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 	public void CheckForTauntTarget()
 	{
 		m_tauntedTarget = null;
-		if (!(m_Model is BirdCombatant))
+		if (!BaconDraft.IsPlayerControlled(m_Model))
 		{
 			return;
 		}
@@ -567,15 +567,30 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		scrollingCombatText.transform.parent = base.transform;
 	}
 
+	// A stunned combatant doesn't cheer (Affected/Cheer) at blessings, heals, charges etc.: it stays in its Stunned
+	// loop. Returns true (after making sure Stunned is playing) when the cheer should be skipped.
+	private bool SkipCheerWhileStunned()
+	{
+		if (m_Model == null || !m_Model.IsStunned)
+		{
+			return false;
+		}
+		if (m_AssetController && !m_AssetController.IsPlayingAnimation("Stunned"))
+		{
+			PlayStunnedAnimation();
+		}
+		return true;
+	}
+
 	private float PlayAffectedAnim()
 	{
 		if (m_AssetController)
 		{
-			m_AssetController.PlayAffectedAnim();
-			if (m_Model.IsStunned)
+			if (SkipCheerWhileStunned())
 			{
-				m_AssetController.PlayStunnedAnimation();
+				return 0f;
 			}
+			m_AssetController.PlayAffectedAnim();
 			return m_AssetController.GetAffectedAnimationLength();
 		}
 		return 0f;
@@ -771,7 +786,8 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		{
 			achievementTracking.DefeatedClasses = new List<string>();
 		}
-		if (achievementTracking.DefeatedClasses.Contains("$AchievementTracked$") || GetModel().IsBanner)
+		// Bacon Draft pigs (an undead knocked out) have no class to count.
+		if (achievementTracking.DefeatedClasses.Contains("$AchievementTracked$") || GetModel().IsBanner || GetModel().CombatantClass == null)
 		{
 			return;
 		}
@@ -849,7 +865,8 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 			score = DIContainerLogic.GetBattleService().GetScoreForPig(m_Model, m_BattleMgr.Model, true);
 			DIContainerLogic.GetBattleService().AddScore(score, m_BattleMgr.Model);
 		}
-		if (m_Model.CombatantFaction == Faction.Birds && !m_Model.IsPvPBird && DIContainerConfig.GetClientConfig().EnableSingleBirdRevive)
+		// Bacon Draft pigs on the player's side fall like pigs (their deck replaces them).
+		if (m_Model.CombatantFaction == Faction.Birds && !m_Model.IsPvPBird && !BaconDraft.IsDraftPig(m_Model) && DIContainerConfig.GetClientConfig().EnableSingleBirdRevive)
 		{
 			StartCoroutine(KnockOutBird());
 		}
@@ -1495,11 +1512,11 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 	{
 		if (m_AssetController)
 		{
-			m_AssetController.PlayCheerAnim();
-			if (m_Model.IsStunned)
+			if (SkipCheerWhileStunned())
 			{
-				m_AssetController.PlayStunnedAnimation();
+				return 0f;
 			}
+			m_AssetController.PlayCheerAnim();
 			return m_AssetController.GetCheerAnimationLength();
 		}
 		return 0f;
@@ -1508,7 +1525,8 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 	public float PlayKnockOutCharacter()
 	{
 		// The intro battle: the birds go down like in the arena (and Red gets back up in the raid cutscene).
-		var arenaKnockOut = m_BattleMgr.Model.IsPvP || (m_Model.CombatantFaction == Faction.Birds && BattleMgr.IsIntroBattle(m_BattleMgr.Model));
+		// Bacon Draft pigs go down as in story battles (an undead one waiting to revive keeps its usual look).
+		var arenaKnockOut = (m_BattleMgr.Model.IsPvP && !BaconDraft.IsDraftPig(m_Model)) || (m_Model.CombatantFaction == Faction.Birds && BattleMgr.IsIntroBattle(m_BattleMgr.Model));
 		if (m_AssetController && (!arenaKnockOut || m_Model.IsBanner))
 		{
 			m_AssetController.PlayDefeatAnim();
@@ -1645,11 +1663,11 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 	{
 		if (m_AssetController)
 		{
-			var returnAnimation = "Idle";
-			if (m_Model.IsStunned)
+			if (SkipCheerWhileStunned())
 			{
-				returnAnimation = "Stunned";
+				return;
 			}
+			var returnAnimation = "Idle";
 			if (m_Model.CombatantFaction == Faction.Pigs && !m_Model.IsPvPBird)
 			{
 				m_AssetController.PlayAffectedAnimQueued(returnAnimation);
@@ -1693,6 +1711,10 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 	{
 		if (m_AssetController)
 		{
+			if (SkipCheerWhileStunned())
+			{
+				return 0f;
+			}
 			m_AssetController.PlayAffectedAnim();
 			return m_AssetController.GetAffectedAnimationLength();
 		}
@@ -1747,7 +1769,7 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 			m_BattleMgr.m_bonusXpGained = true;
 		}
 		var loot = new List<IInventoryItemGameData>();
-		if (spawnLoot && m_Model.CombatantFaction == Faction.Pigs && pigDefeatedLoot != null)
+		if (spawnLoot && m_Model.CombatantFaction == Faction.Pigs && pigDefeatedLoot != null && !BaconDraft.IsActive(m_BattleMgr.Model))
 		{
 			loot = DIContainerLogic.GetLootOperationService().RewardLootGetInputCopy(m_BattleMgr.Model.m_ControllerInventory, 0, pigDefeatedLoot, "defeated_pig");
 			if (m_Model.CombatantNameId == "pig_golden_pig")
@@ -1792,7 +1814,7 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 			}
 		}
 		yield return new WaitForEndOfFrame();
-		if (spawnLoot && m_Model.CombatantFaction == Faction.Pigs)
+		if (spawnLoot && (m_Model.CombatantFaction == Faction.Pigs || BaconDraft.IsDraftPig(m_Model)))
 		{
 			if (m_AssetController.BodyRoot != null)
 			{
@@ -1919,7 +1941,9 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		}
 		PlayGoToBasePosition();
 		RemoveAllAppliedEffects();
-		if (m_BattleMgr.Model.IsPvP && !m_Model.IsBanner)
+		// Arena knock-outs get back up (a Bacon Draft hero ally too: BaconDraftDirector.ReviveTick runs its revive).
+		// Bacon Draft pigs keep their own revive (undead), as in story battles.
+		if (m_BattleMgr.Model.IsPvP && !m_Model.IsBanner && !BaconDraft.IsDraftPig(m_Model))
 		{
 			m_Model.KnockOutOnDefeat = true;
 			if (m_Model.KnockedOutSkill == null)

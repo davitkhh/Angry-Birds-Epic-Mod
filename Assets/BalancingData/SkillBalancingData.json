@@ -2486,11 +2486,11 @@
     "LocaId": "bird_support_minion_merchant",
     "SkillParameters": {
       "chance": 65.0,
-      "blessing_boost_in_percent": 10.0,
-      "blessing_boost_per_status_in_percent": 10.0
+      "damage_and_healing_boost": 10.0,
+      "damage_and_healing_boost_per_attack": 10.0
     },
     "SkillTemplateType": "RestockSkill",
-    "EffectDuration": 2,
+    "EffectDuration": 3,
     "TargetType": "Support",
     "EffectType": "Blessing",
     "TargetingBehavior": "WeakestNoOwnBuff",
@@ -3329,7 +3329,7 @@
     "LocaId": "pig_attack_minion_bird_catcher",
     "SkillParameters": {
       "damage_in_percent": 100.0,
-      "chance": 15.0,
+      "stun_every": 2.0,
       "duration": 1.0,
       "use_skill_asset": 1.0
     },
@@ -4472,7 +4472,7 @@
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "attack_count": 3.0,
-      "chance": 35.0,
+      "crit_every": 2.0,
       "extra_damage_in_percent": 100.0
     },
     "SkillTemplateType": "AttackWithCritChanceSkill",
@@ -6703,7 +6703,7 @@
     "LocaId": "pig_attack_ghost_shipkobold",
     "SkillParameters": {
       "damage_in_percent": 100.0,
-      "chance": 5.0,
+      "stun_every": 2.0,
       "duration": 1.0
     },
     "SkillTemplateType": "AttackWithStunChanceSkill",
@@ -8275,6 +8275,26 @@
       "pig_support_undead_revive_self_02": -1.0
     },
     "SkillTemplateType": "Undead",
+    "EffectDuration": -1,
+    "TargetType": "Passive",
+    "EffectType": "Passive",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": true,
+    "IconAssetId": "PassiveEffect",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_passive_zombie_berserk_berserked",
+    "AssetId": "Berserked",
+    "LocaId": "forge_passive_zombie_berserk_berserked",
+    "SkillParameters": {
+      "damage_per_health_lost_percent": 1.0
+    },
+    "SkillTemplateType": "IncreaseDamageByHealthLost",
     "EffectDuration": -1,
     "TargetType": "Passive",
     "EffectType": "Passive",
@@ -18700,6 +18720,33 @@
     "TargetCulling": null
   },
   {
+    "NameId": "forge_attack_rogue_dynamite_popcorn",
+    "AssetId": "pig_attack_minion_rogue_dynamite",
+    "LocaId": "forge_attack_rogue_dynamite_popcorn",
+    "SkillParameters": {
+      "damage_in_percent": 90.0,
+      "all": 1.0,
+      "direct_hit_damage_in_percent": 110.0,
+      "popcorn_count": 4.0,
+      "popcorn_damage_in_percent": 15.0,
+      "anim_projectile": 1722383.0,
+      "anim_impact_on_hit": 1.0,
+      "anim_ranged": 1.0
+    },
+    "SkillTemplateType": "PopcornAttack",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
     "NameId": "forge_support_gonchacho_scrub_a_dub_dub",
     "AssetId": "WayOfThePig",
     "LocaId": "forge_support_gonchacho_scrub_a_dub_dub",
@@ -19054,6 +19101,101 @@
     "EffectType": "Curse",
     "TargetingBehavior": "StrongestNoOwnDebuff",
     "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": false,
+    "IconAssetId": "AttackCurse",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "AttackCurse",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_porky_vicious_backstab",
+    "AssetId": "QuickStitch",
+    "LocaId": "forge_attack_porky_vicious_backstab",
+    "SkillParameters": {
+      "damage_in_percent": 100.0,
+      "attack_count": 3.0
+    },
+    "SkillTemplateType": "SimpleAttackSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_support_porky_chop_chop",
+    "AssetId": "RoyalCountdown",
+    "LocaId": "forge_support_porky_chop_chop",
+    "SkillParameters": {
+      "reduce_charge_turns": 1.0,
+      "charge": 2.0,
+      "all": 1.0
+    },
+    "SkillTemplateType": "ShortenChargesAndThrowBombs",
+    "EffectDuration": 0,
+    "TargetType": "Support",
+    "EffectType": "Blessing",
+    "TargetingBehavior": "ChargeTarget",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": true,
+    "IconAssetId": "Blessing",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "Blessing",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_battering_battering_ram",
+    "AssetId": "Poke",
+    "LocaId": "forge_attack_battering_battering_ram",
+    "SkillParameters": {
+      "damage_in_percent": 250.0,
+      "charge": 3.0,
+      "collateral_damage_in_percent": 125.0,
+      "additional_enemies_affected": 2.0,
+      "GenericDamage": -1.0,
+      "chance": 100.0,
+      "collateral_stun_chance": 0.0,
+      "stun_duration": 1.0
+    },
+    "SkillTemplateType": "AttackWithCollateralDamageAndStun",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "AttackCurse",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_zombie_farmer_arena_sow",
+    "AssetId": "AngelicTouch",
+    "LocaId": "forge_attack_zombie_farmer_arena_sow",
+    "SkillParameters": {
+      "damage_in_percent": 40.0,
+      "chance": 100.0,
+      "health_in_percent": 70.0,
+      "anim_clip": 350065.0,
+      "anim_projectile": 15290457.0,
+      "anim_ranged": 1.0
+    },
+    "SkillTemplateType": "BarfAndApplyHealOnAttackSkill",
+    "EffectDuration": 2,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
     "TargetSelfPossible": false,
     "IconAssetId": "AttackCurse",
     "IconAtlasId": "Skills_Pigs_01",

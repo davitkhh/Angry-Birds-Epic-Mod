@@ -1,0 +1,339 @@
+{
+ "kind": "existing",
+ "id": "pig_ghost_willowhisp",
+ "name": "Will-o-Whisp",
+ "rig": "GhostPig",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "bdef4a6e002e7574ca91373e69a2c846:Headgear_Willowhisp",
+     "name": "Headgear_Willowhisp",
+     "item": "Headgear_Willowhisp",
+     "w": 50,
+     "h": 75,
+     "pivot": [
+      0.53571427,
+      -0.2767857
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "bdef4a6e002e7574ca91373e69a2c846:MainHand_Willowhisp",
+     "name": "MainHand_Willowhisp",
+     "item": "MainHand_Willowhisp",
+     "w": 134,
+     "h": 126,
+     "pivot": [
+      -0.46071428,
+      -0.15667517
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_027d0",
+   "origin": "pig_attack_ghost_willowhisp",
+   "type": "Attack",
+   "source": "pig_attack_ghost_willowhisp",
+   "name": "Flicker",
+   "desc": "Deals [ff0000]{value_1}[-] damage.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 100
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"charge\")"
+    }
+   },
+   "template": "SimpleAttackSkill",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_17bc7",
+   "origin": "pig_support_ghost_willowhisp",
+   "type": "Support",
+   "source": "pig_support_ghost_willowhisp",
+   "name": "Ethereal",
+   "desc": "Causes attackers to miss target pig with a [ff0000]{value_3}%[-] chance. Lasts [ff0000]{value_2}[-] turns.",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Blessing",
+   "params": {
+    "percent": 50
+   },
+   "values": {
+    "{value_3}": {
+     "expr": "(p(\"percent\"))"
+    },
+    "{value_2}": {
+     "expr": "(D)"
+    }
+   },
+   "template": "ApplyEvadeChanceSkill",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a2_6a28a",
+   "origin": "pig_passive_undead",
+   "type": "Passive",
+   "source": "pig_passive_undead",
+   "name": "Undead",
+   "desc": "[0000ff]Passive:[-] Revives [ff0000]{value_2}[-] turns after being knocked out.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "revive_health_percent": 100,
+    "revive_duration": 2,
+    "pig_support_undead_revive_self": -1
+   },
+   "values": {
+    "{value_2}": {
+     "expr": "(p(\"revive_duration\"))"
+    }
+   },
+   "template": "Undead",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 2,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 60,
+  "attack": 20,
+  "sizeType": "Small",
+  "sizeScale": 1,
+  "strength": 3,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig3_defeated_gold": 1,
+   "loot_pig3_defeated_exp": 1,
+   "loot_pigsmall_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_ghost_willowhisp",
+  "fingerprint": "9b26cdad05586f5827dd248d11cb0b3834f86fc4",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 40,
+    "ComboChain": [
+     "pig_attack_ghost_willowhisp"
+    ]
+   },
+   {
+    "Percentage": 60,
+    "ComboChain": [
+     "pig_support_ghost_willowhisp"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Will-o-Whisp",
+   "rig": "GhostPig",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "bdef4a6e002e7574ca91373e69a2c846:Headgear_Willowhisp",
+       "name": "Headgear_Willowhisp",
+       "item": "Headgear_Willowhisp",
+       "w": 50,
+       "h": 75,
+       "pivot": [
+        0.53571427,
+        -0.2767857
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "bdef4a6e002e7574ca91373e69a2c846:MainHand_Willowhisp",
+       "name": "MainHand_Willowhisp",
+       "item": "MainHand_Willowhisp",
+       "w": 134,
+       "h": 126,
+       "pivot": [
+        -0.46071428,
+        -0.15667517
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 2,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 60,
+    "attack": 20,
+    "sizeType": "Small",
+    "sizeScale": 1,
+    "strength": 3,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig3_defeated_gold": 1,
+     "loot_pig3_defeated_exp": 1,
+     "loot_pigsmall_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_027d0",
+     "origin": "pig_attack_ghost_willowhisp",
+     "type": "Attack",
+     "source": "pig_attack_ghost_willowhisp",
+     "name": "Flicker",
+     "desc": "Deals [ff0000]{value_1}[-] damage.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 100
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_3}": {
+       "expr": "p(\"charge\")"
+      }
+     },
+     "template": "SimpleAttackSkill",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_17bc7",
+     "origin": "pig_support_ghost_willowhisp",
+     "type": "Support",
+     "source": "pig_support_ghost_willowhisp",
+     "name": "Ethereal",
+     "desc": "Causes attackers to miss target pig with a [ff0000]{value_3}%[-] chance. Lasts [ff0000]{value_2}[-] turns.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "percent": 50
+     },
+     "values": {
+      "{value_3}": {
+       "expr": "(p(\"percent\"))"
+      },
+      "{value_2}": {
+       "expr": "(D)"
+      }
+     },
+     "template": "ApplyEvadeChanceSkill",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a2_6a28a",
+     "origin": "pig_passive_undead",
+     "type": "Passive",
+     "source": "pig_passive_undead",
+     "name": "Undead",
+     "desc": "[0000ff]Passive:[-] Revives [ff0000]{value_2}[-] turns after being knocked out.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "revive_health_percent": 100,
+      "revive_duration": 2,
+      "pig_support_undead_revive_self": -1
+     },
+     "values": {
+      "{value_2}": {
+       "expr": "(p(\"revive_duration\"))"
+      }
+     },
+     "template": "Undead",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

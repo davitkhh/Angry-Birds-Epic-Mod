@@ -48,5 +48,11 @@ namespace ABH.GameDatas.Battle
 		public bool m_IsDungeon;
 
 		public bool m_IsChronicleCave;
+
+		// Bacon Draft (BaconDraft.cs): m_Birds / m_PvPBirds hold only the two hero allies; the pigs are drafted in battle.
+		public bool m_IsBaconDraft;
+
+		// Shown on the opponent's side of the Bacon Draft intro.
+		public string m_BaconDraftOpponentName;
 	}
 }

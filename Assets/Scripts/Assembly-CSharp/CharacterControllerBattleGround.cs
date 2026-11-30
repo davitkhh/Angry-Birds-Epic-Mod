@@ -316,6 +316,12 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		}
 		CheckForTauntTarget();
 		ABH.GameDatas.Battle.Skills.ClockworkPlanner.OnTurnStarted(m_Model);
+		// Bacon Draft: a player's pig starts each turn on its first attack (the player picks; no AI roll).
+		var draftPig = m_Model as BaconDraftPigCombatant;
+		if (draftPig != null)
+		{
+			draftPig.PrepareTurn(m_BattleMgr.Model, !m_BattleMgr.AutoBattle);
+		}
 		if (m_Model is BirdCombatant && m_BattleMgr.AutoBattle && m_BattleMgr.Model.IsRageFull(Faction.Birds) && !m_BattleMgr.Model.m_CombatantsPerFaction[Faction.Birds].Any(b => b is BirdCombatant && (b as BirdCombatant).UseRage) && m_BattleMgr is BattleMgr)
 		{
 			(m_BattleMgr as BattleMgr).AutoBattleSelectRageSkillWithFallback();
@@ -358,7 +364,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			}
 			DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(0f, EffectTriggerType.OnTarget, m_Model, m_Model.AttackTarget);
 			// The player picks a manual bird's skill later; a charge starts once that skill runs (AttackSkillTemplate).
-			var playerPicksSkill = m_Model is BirdCombatant && !m_BattleMgr.AutoBattle;
+			var playerPicksSkill = BaconDraft.IsPlayerControlled(m_Model) && !m_BattleMgr.AutoBattle;
 			if (m_SkillToDo != null && !playerPicksSkill && m_SkillToDo.IsChargeStarting(m_Model))
 			{
 				var beforeCharge = m_SkillToDo.BeforeChargeStart(m_Model);
@@ -372,14 +378,26 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 				yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().TimeForPigToChooseTargetAndDoSkillInSec);
 			}
 		}
+		// Bacon Draft: the opponent's hero ally uses its rage as soon as the opponent's chili is full.
+		if (BaconDraft.IsHero(m_BattleMgr.Model, m_Model) && m_Model.CombatantFaction == Faction.Pigs && m_Model.GetSkill(2) != null && m_BattleMgr.Model.IsRageFull(Faction.Pigs) && !m_Model.IsStunned)
+		{
+			m_SkillToDo = m_Model.GetSkill(2);
+			if (!DIContainerLogic.GetBattleService().GetNextTarget(m_BattleMgr.Model, m_Model, m_SkillToDo.Model, m_Model.CombatantFaction))
+			{
+				DIContainerLogic.GetBattleService().GetRandomTarget(m_BattleMgr.Model, m_Model, m_SkillToDo.Model, m_Model.CombatantFaction);
+			}
+		}
 		if (!m_BattleMgr.Model.IsRageFull(Faction.Birds) && m_Model.CombatantFaction == Faction.Birds && m_Model.GetSkill(2) == m_SkillToDo)
 		{
 			m_SkillToDo = null;
-			(m_Model as BirdCombatant).UseRage = false;
+			if (m_Model is BirdCombatant)
+			{
+				(m_Model as BirdCombatant).UseRage = false;
+			}
 		}
 		if (((m_Model is BirdCombatant && m_BattleMgr.AutoBattle) || (m_Model is PigCombatant && m_BattleMgr.Model.IsPvP)) && m_Model.GetSkill(2) == m_SkillToDo)
 		{
-			if (m_BattleMgr.Model.IsRageFull(Faction.Birds))
+			if (m_BattleMgr.Model.IsRageFull(Faction.Birds) || (BaconDraft.IsActive(m_BattleMgr.Model) && m_BattleMgr.Model.IsRageFull(m_Model.CombatantFaction)))
 			{
 				ActivateRageSkill();
 				m_rageUsed = true;
@@ -403,7 +421,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(turn, EffectTriggerType.OnCharge, m_Model, null);
 		// 1-turn charges go off this same turn (like their missing bubble): no charging animation or pause for them
 		var chargeEffects = m_Model.CurrrentEffects.Values.Where(e => e.m_Effects.Any(ef => ef.EffectTrigger == EffectTriggerType.OnCharge) && !(e.TotalDuration == 1 && e.m_Effects.Any(ef => ef.EffectType == BattleEffectType.Charge))).ToList();
-		if (m_Model is PigCombatant && chargeEffects.Count > 0)
+		if (m_Model is PigCombatant && !BaconDraft.IsPlayerPig(m_Model) && chargeEffects.Count > 0)
 		{
 			PlayAffectedAnimation();
 			for (var j = chargeEffects.Count - 1; j >= 0; j--)
@@ -415,6 +433,13 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 				}
 				yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().TimeForFocusInituativeAndDOTS);
 			}
+		}
+		else if (BaconDraft.IsPlayerPig(m_Model) && chargeEffects.Count > 0)
+		{
+			// A player's pig in the middle of a charge powers up at its turn's start like an AI pig (the player's next use
+			// of the move advances the charge).
+			PlayAffectedAnimation();
+			yield return new WaitForSeconds(DIContainerLogic.GetPacingBalancing().TimeForFocusInituativeAndDOTS);
 		}
 		else if (m_Model is BossCombatant && chargeEffects.Count > 0)
 		{
@@ -452,7 +477,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			}
 		}
 		var autoBattle = true;
-		if (m_Model is BirdCombatant && !m_BattleMgr.AutoBattle)
+		if (BaconDraft.IsPlayerControlled(m_Model) && !m_BattleMgr.AutoBattle)
 		{
 			DebugLog.Log("Waiting for input: " + base.gameObject.name);
 			ActivateControlHUD(true);
@@ -471,11 +496,22 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 				if (!m_Model.StartedHisTurn)
 				{
 					DebugLog.Log("Breaked Turn!");
+					// Bacon Draft's move limit can end the turn before the input wait even began.
+					if (BaconDraft.IsActive(m_BattleMgr.Model))
+					{
+						ActivateControlHUD(false);
+						DeregisterFromInput();
+					}
 					yield break;
 				}
 				ActivateControlHUD(false);
 				DeregisterFromInput();
 				DebugLog.Log("Input processed: " + base.gameObject.name);
+				// Bacon Draft: each player has a limited number of moves per turn.
+				if (BaconDraft.IsActive(m_BattleMgr.Model) && m_BattleMgr is BattleMgr)
+				{
+					BaconDraftDirector.For((BattleMgr)m_BattleMgr).OnMoveCommitted(m_Model);
+				}
 				if (!m_Model.IsParticipating)
 				{
 					m_ReadyToDestroy = true;
@@ -489,7 +525,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			}
 		}
 		m_autoBattleTurn = m_BattleMgr.AutoBattle;
-		if (!(m_Model is BossCombatant) && !(m_Model is PigCombatant) && !autoBattle)
+		if ((BaconDraft.IsPlayerPig(m_Model) || (!(m_Model is BossCombatant) && !(m_Model is PigCombatant))) && !autoBattle)
 		{
 			yield break;
 		}
@@ -514,6 +550,13 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		{
 			yield return StartCoroutine(m_BattleMgr.QueueOrExecuteCharacterAction(m_Model.CombatantNameId, DoTurnAfterInput(), true));
 		}
+	}
+
+	// A charge move chosen by the player (not autobattle, not a knocked-out revive) whose template isn't an attack
+	// template: those templates count no first charge for player picks and play no power-up animation.
+	private bool IsPlayerChargeMove(SkillBattleDataBase skill)
+	{
+		return skill != null && !skill.m_IsRageSkill && !(skill is AttackSkillTemplate) && BaconDraft.IsPlayerControlled(m_Model) && !m_BattleMgr.AutoBattle && !m_Model.IsKnockedOut && m_Model.IsAlive && skill.Model.SkillParameters != null && skill.Model.SkillParameters.ContainsKey("charge");
 	}
 
 	private void SafeEvaluateTarget()
@@ -556,7 +599,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		{
 			(m_Model as BirdCombatant).UseRage = false;
 		}
-		if ((!m_BattleMgr.AutoBattle && m_autoBattleTurn) || m_BattleMgr.IsBattleEnded() || (m_Model is BirdCombatant && (m_Model.AttackTarget == null || !m_Model.AttackTarget.IsParticipating)))
+		if ((!m_BattleMgr.AutoBattle && m_autoBattleTurn) || m_BattleMgr.IsBattleEnded() || (BaconDraft.IsPlayerControlled(m_Model) && (m_Model.AttackTarget == null || !m_Model.AttackTarget.IsParticipating)))
 		{
 			m_autoBattleTurn = m_BattleMgr.AutoBattle;
 			yield return new WaitForEndOfFrame();
@@ -613,7 +656,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		if (m_SkillToDo != null)
 		{
 			// An Intellegent or Clockwork combatant keeps its own plan, an ordered one its order, instead of the PvP AI's.
-			if (m_BattleMgr.Model.IsPvP && GetModel().CombatantFaction == Faction.Pigs && ABH.GameDatas.Battle.Skills.Intellegent.Of(GetModel()) == null && ABH.GameDatas.Battle.Skills.Clockwork.Of(GetModel()) == null && !ABH.GameDatas.Battle.Skills.DictateAllyMove.IsObeying(GetModel()))
+			if (m_BattleMgr.Model.IsPvP && !BaconDraft.IsActive(m_BattleMgr.Model) && GetModel().CombatantFaction == Faction.Pigs && ABH.GameDatas.Battle.Skills.Intellegent.Of(GetModel()) == null && ABH.GameDatas.Battle.Skills.Clockwork.Of(GetModel()) == null && !ABH.GameDatas.Battle.Skills.DictateAllyMove.IsObeying(GetModel()))
 			{
 				var aiTurn = DIContainerLogic.GetBattleService().m_PvpIntelligence.GetCommand(GetModel());
 				if (aiTurn != null && aiTurn.m_Target != null && aiTurn.m_Target.IsAlive)
@@ -667,6 +710,14 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 				DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(0f, EffectTriggerType.BeforeAttack, m_Model, m_Model.AttackTarget);
 			}
 			Ammo.OnSkillStarted(m_Model, m_SkillToDo);
+			BattleStars.OnSkillStarted(m_BattleMgr.Model, m_Model, m_SkillToDo);
+			// A player's charge move starts at one charge, as an AI's does (its turn start already counted one).
+			// AttackSkillTemplate counts it itself; the other charge templates only advance it.
+			var playerCharge = IsPlayerChargeMove(m_SkillToDo);
+			if (playerCharge && !m_Model.ChargeDone && (m_Model.CurrrentEffects == null || !m_Model.CurrrentEffects.ContainsKey("Charge_" + m_SkillToDo.Model.Balancing.AssetId)))
+			{
+				m_SkillToDo.EvaluateCharge(m_BattleMgr.Model, m_Model, new List<ICombatant> { m_Model.AttackTarget }, m_Model.AttackTarget);
+			}
 			m_ClipSkill = m_SkillToDo;
 			if (m_BattleMgr.m_IllusionistCombatant != null && m_BattleMgr.m_IllusionistCombatant == m_Model && m_SkillToDo == m_Model.GetSkill(0))
 			{
@@ -697,8 +748,14 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 					DIContainerLogic.GetPvpObjectivesService().SupportSkillUsed(m_Model.AttackTarget);
 				}
 				yield return StartCoroutine(m_SkillToDo.DoAction(m_BattleMgr.Model, m_Model, m_Model.AttackTarget));
+				// Still charging after the use: it powers up (AttackSkillTemplate plays this itself).
+				if (playerCharge && m_Model.IsParticipating && m_Model.CurrrentEffects != null && m_Model.CurrrentEffects.ContainsKey("Charge_" + m_SkillToDo.Model.Balancing.AssetId))
+				{
+					yield return new WaitForSeconds(PlayAffectedAnimation());
+				}
 			}
 			m_ClipSkill = null;
+			BattleStars.OnSkillFinished(m_BattleMgr.Model, m_Model);
 			Ammo.OnSkillFinished(m_Model, m_SkillToDo);
 			HypeBonus.OnSkillFinished(m_BattleMgr.Model, m_Model, m_SkillToDo);
 			ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.OnMoveFinished(m_Model, m_SkillToDo);
@@ -908,6 +965,25 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		}
 	}
 
+	// Bacon Draft: the player's moves for this turn are used up, so this combatant's turn ends without one.
+	public void EndTurnWithoutMove()
+	{
+		m_IsWaitingForInput = false;
+		if (m_BattleMgr.m_DraggedCharacter == this)
+		{
+			m_BattleMgr.m_DraggedCharacter = null;
+			m_BattleMgr.LockDragVisualizationByCode = false;
+		}
+		if (m_CurrentControlHUD != null)
+		{
+			m_CurrentControlHUD.ResetControlHUD();
+		}
+		DisableGlow();
+		HealthPreviewDirector.Clear();
+		ActivateControlHUD(false);
+		DeregisterFromInput();
+	}
+
 	public override void ActivateControlHUD(bool activate)
 	{
 		if (m_CurrentControlHUD)
@@ -925,7 +1001,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 	protected override void SetInitialHUD()
 	{
 		base.SetInitialHUD();
-		if (m_CurrentControlHUD == null && m_Model is BirdCombatant)
+		if (m_CurrentControlHUD == null && BaconDraft.IsPlayerControlled(m_Model))
 		{
 			m_CurrentControlHUD = UnityEngine.Object.Instantiate(m_ControlHUDPrefab, m_AssetController.BodyRoot.position, Quaternion.identity) as CharacterControlHUD;
 			m_CurrentControlHUD.transform.parent = m_BattleMgr.m_BattleArea;
@@ -1000,6 +1076,11 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 
 	private void HandleDrag()
 	{
+		// a dropped move's pick-a-move papers are up (PaperTargeting.OfferMoves): its X cancels first
+		if (PaperTargeting.IsPickingMove)
+		{
+			return;
+		}
 		if (GetModel().CombatantFaction == Faction.Pigs || GetModel().ActedThisTurn || m_BattleMgr.m_LockControlHUDs || m_BattleMgr.AutoBattle || CurrentlyAnimating())
 		{
 			return;
@@ -1034,10 +1115,17 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		for (var j = 0; j < m_BattleMgr.Model.m_CombatantsByInitiative.Count; j++)
 		{
 			var combatant2 = m_BattleMgr.Model.m_CombatantsByInitiative[j];
-			var skill = combatant2.CombatantFaction != m_Model.CombatantFaction ? m_Model.GetSkills()[0] : m_Model.GetSkills()[1];
+			var skill = DragSkillFor(combatant2);
 			// Targets King DJ's Fog Machine forbids get no blocked icon: the HUD's marker turns into an X over them instead.
 			if (!DIContainerLogic.GetBattleService().isTargetAllowedForSkill(combatant2, skill))
 			{
+				// No move for that side at all (a Bacon Draft pig without a support skill): the red circle shows only
+				// while the ring cursor is over the target.
+				if (skill == null && (m_cachedOverCharacter == null || m_cachedOverCharacter.GetModel() != combatant2))
+				{
+					m_BattleMgr.m_CharacterInteractionBlockedItems[j].SetActive(false);
+					continue;
+				}
 				m_BattleMgr.m_CharacterInteractionBlockedItems[j].SetActive(true);
 				m_BattleMgr.m_CharacterInteractionBlockedItems[j].transform.position = combatant2.CombatantView.m_AssetController.BodyCenter.position + new Vector3(0f, 0f, -5f);
 			}
@@ -1114,7 +1202,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 					}
 					if (m_cachedOverCharacter != null)
 					{
-						var skill = m_cachedOverCharacter.GetModel().CombatantFaction != m_Model.CombatantFaction ? m_Model.GetSkills()[0] : m_Model.GetSkills()[1];
+						var skill = DragSkillFor(m_cachedOverCharacter.GetModel());
 						m_CachedTargetInvalid = m_cachedOverCharacter != null && !DIContainerLogic.GetBattleService().isTargetAllowedForSkill(m_cachedOverCharacter.GetModel(), skill);
 						m_CachedTargetNoAmmo = !m_CachedTargetInvalid && m_cachedOverCharacter != this && !Ammo.CanAfford(m_Model, skill);
 						m_CachedTargetInvalid |= m_CachedTargetNoAmmo;
@@ -1185,7 +1273,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			HealthPreviewDirector.Clear();
 			return;
 		}
-		var skill = over.GetModel().CombatantFaction != m_Model.CombatantFaction ? m_Model.GetSkill(0) : m_Model.GetSkill(1);
+		var skill = DragSkillFor(over.GetModel());
 		HealthPreviewDirector.Show(m_BattleMgr.Model, m_Model, skill, over.GetModel(), false);
 	}
 
@@ -1217,7 +1305,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 	// Papers targeting (PaperTargeting): this bird can open its papers / take a move now (control locks aside).
 	public bool CanTakePaperCommand()
 	{
-		return m_Model != null && m_Model.CombatantFaction == Faction.Birds && m_Model is BirdCombatant && m_Model.IsParticipating && !m_Model.IsKnockedOut && !m_Model.IsStunned && m_Model.StartedHisTurn && !m_Model.ActedThisTurn && !m_BattleMgr.AutoBattle && !CurrentlyAnimating() && !m_IsTapping && !m_BattleMgr.IsBattleEnded();
+		return m_Model != null && m_Model.CombatantFaction == Faction.Birds && BaconDraft.IsPlayerControlled(m_Model) && m_Model.IsParticipating && !m_Model.IsKnockedOut && !m_Model.IsStunned && m_Model.StartedHisTurn && !m_Model.ActedThisTurn && !m_BattleMgr.AutoBattle && !CurrentlyAnimating() && !m_BattleMgr.IsBattleEnded();
 	}
 
 	// Whether the move in slot (0 attack, 1 support) can be given target, with the same checks a drag release
@@ -1257,6 +1345,65 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			return false;
 		}
 		return !ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.IsMoveBlocked(m_BattleMgr.Model, m_Model, ally);
+	}
+
+	// The player's Bacon Draft pig (fully player-controlled, no AI): it may have several attacks.
+	private BaconDraftPigCombatant PlayerDraftPig
+	{
+		get
+		{
+			var draftPig = m_Model as BaconDraftPigCombatant;
+			return draftPig != null && draftPig.IsPlayerSide ? draftPig : null;
+		}
+	}
+
+	// Whether attack can be used on target (the checks a drag release makes for the skill itself)
+	public bool IsAttackUsableOn(ABH.GameDatas.Battle.SkillBattleDataBase attack, ICombatant target)
+	{
+		return attack != null && target != null && DIContainerLogic.GetBattleService().isTargetAllowedForSkill(target, attack) && Ammo.CanAfford(m_Model, attack);
+	}
+
+	// The move a drag onto target stands for. A player's draft pig with several attacks counts as able to hit an enemy
+	// when any of them can: the current one if it can, else the first that can (the papers on release pick the real one).
+	private ABH.GameDatas.Battle.SkillBattleDataBase DragSkillFor(ICombatant target)
+	{
+		var ally = target != null && target.CombatantFaction == m_Model.CombatantFaction;
+		var draftPig = PlayerDraftPig;
+		if (draftPig == null || ally || target == null)
+		{
+			return BaconDraft.InputSkill(m_Model, ally);
+		}
+		var current = draftPig.AttackSkill;
+		if (IsAttackUsableOn(current, target))
+		{
+			return current;
+		}
+		foreach (var attack in draftPig.Attacks)
+		{
+			if (IsAttackUsableOn(attack, target))
+			{
+				return attack;
+			}
+		}
+		return current;
+	}
+
+	// Drag style: dropped on an enemy, a player's draft pig with more than one attack always asks which one, from papers
+	// stacked above the target (PaperTargeting.OfferMoves; attacks that can't hit it are faded). With a single attack
+	// the drop just uses it. True when the papers are up (the release then waits for them).
+	private bool OfferMoveChoice(CharacterControllerBattleGroundBase target)
+	{
+		var draftPig = PlayerDraftPig;
+		if (TargetingStyle.UsesPapers || draftPig == null || target == null || target.GetModel().CombatantFaction == m_Model.CombatantFaction)
+		{
+			return false;
+		}
+		var attacks = draftPig.Attacks;
+		if (attacks.Count < 2)
+		{
+			return false;
+		}
+		return PaperTargeting.OfferMoves(this, target, attacks, 0);
 	}
 
 	// Gives the move on target (the skill follows target's side, as with a drag release); true if the bird took it.
@@ -1402,7 +1549,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		}
 		if (component != null)
 		{
-			var skill = component.GetModel().CombatantFaction != m_Model.CombatantFaction ? m_Model.GetSkills()[0] : m_Model.GetSkills()[1];
+			var skill = DragSkillFor(component.GetModel());
 			if ((m_tauntedTarget != null && component != null && m_tauntedTarget != component.GetModel() && m_tauntedTarget.CombatantFaction == component.GetModel().CombatantFaction) || !DIContainerLogic.GetBattleService().isTargetAllowedForSkill(component.GetModel(), skill) || (component != this && !Ammo.CanAfford(m_Model, skill)) || (component != this && ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.IsMoveBlocked(m_BattleMgr.Model, m_Model, component.GetModel().CombatantFaction == m_Model.CombatantFaction)))
 			{
 				return;
@@ -1418,6 +1565,12 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		{
 			DebugLog.Log("Acting Character: " + m_BattleMgr.m_DraggedCharacter.GetModel().CombatantName);
 			DebugLog.Log("Targeted Character: " + component.GetModel().CombatantName);
+			if (OfferMoveChoice(component))
+			{
+				m_BattleMgr.m_DraggedCharacter = null;
+				m_NoSelfSelection = false;
+				return;
+			}
 			HealthPreviewDirector.Commit();
 			component.Clicked -= OnCombatantClicked;
 			component.Clicked += OnCombatantClicked;

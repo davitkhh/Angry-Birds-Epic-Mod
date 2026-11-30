@@ -198,6 +198,7 @@ namespace ABH.Services.Logic
 			battleGameData.InjectedParticipantTable = battleStartData.m_InjectableParticipantTable;
 			battleGameData.m_PvPBirds = battleStartData.m_PvPBirds;
 			battleGameData.IsPvP = battleGameData.m_PvPBirds.Count > 0;
+			battleGameData.IsBaconDraft = battleStartData.m_IsBaconDraft && battleGameData.IsPvP;
 			battleGameData.m_BattleEndData.m_IsPvp = battleGameData.IsPvP;
 			battleGameData.IsBossBattle = battleStartData.m_BattleBalancingNameId.Contains("boss");
 			battleGameData.IsHardMode = battleStartData.m_IsHardMode;
@@ -214,10 +215,11 @@ namespace ABH.Services.Logic
 				{
 					battleGameData.m_PigBanner = new BannerCombatant(battleStartData.m_PigBanner.SetFaction(Faction.Pigs));
 				}
-				var coinFlipLoseChance = DIContainerInfrastructure.GetCurrentPlayer().Data.CoinFlipLoseChance;
+				// Bacon Draft's coin flip is fair; ranked matches use the player's adjusting coin flip odds.
+				var coinFlipLoseChance = battleGameData.IsBaconDraft ? 0.5f : DIContainerInfrastructure.GetCurrentPlayer().Data.CoinFlipLoseChance;
 				battleGameData.m_BirdTurnCheated = false;
 				battleGameData.m_PigTurnCheated = false;
-				if (DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
+				if (DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1 && !battleStartData.m_IsBaconDraft)
 				{
 					battleGameData.m_PigsStartTurn = false;
 				}
@@ -253,6 +255,7 @@ namespace ABH.Services.Logic
 			battleGameData.m_BattleGroundName = battleStartData.m_BackgroundAssetId;
 			battleGameData.m_BirdsByInitiative = GetBirdCombatants(battleStartData.m_Birds, battleGameData);
 			battleGameData.m_BirdsEnteredCount = battleStartData.m_Birds != null ? battleStartData.m_Birds.Count : 0;
+			BattleStars.Begin(battleGameData);
 			if (battleGameData.m_BirdBanner != null)
 			{
 				battleGameData.m_BirdsByInitiative.Add(battleGameData.m_BirdBanner);
@@ -371,6 +374,11 @@ namespace ABH.Services.Logic
 
 		public Faction EvaluateVictoryCondition(BattleGameData battle)
 		{
+			// Bacon Draft: the side whose hero ally falls loses.
+			if (battle.IsBaconDraft)
+			{
+				return BaconDraft.EvaluateVictoryCondition(battle);
+			}
 			if (battle.IsPvP)
 			{
 				if (battle.m_CombatantsPerFaction[Faction.Birds].Count(c => c.IsAlive && c.IsBanner) <= 0)
@@ -760,7 +768,8 @@ namespace ABH.Services.Logic
 			for (var i = 0; i < battle.m_CombatantsPerFaction[Faction.Birds].Count; i++)
 			{
 				dictionary.Add("Bird" + i.ToString("0"), battle.m_CombatantsPerFaction[Faction.Birds][i].CombatantNameId);
-				if (!battle.m_CombatantsPerFaction[Faction.Birds][i].IsBanner)
+				// Bacon Draft pigs fight for the birds and have no class or gear.
+				if (!battle.m_CombatantsPerFaction[Faction.Birds][i].IsBanner && !BaconDraft.IsDraftPig(battle.m_CombatantsPerFaction[Faction.Birds][i]))
 				{
 					dictionary.Add("BirdClass" + i.ToString("0"), battle.m_CombatantsPerFaction[Faction.Birds][i].CombatantClass.BalancingData.NameId);
 					dictionary.Add("EquipmentMainHand" + i.ToString("0"), battle.m_CombatantsPerFaction[Faction.Birds][i].CombatantMainHandEquipment.BalancingData.NameId);
@@ -829,6 +838,10 @@ namespace ABH.Services.Logic
 			if (battle.Balancing.LootTableWheel != null && DIContainerBalancing.LootTableBalancingDataPovider.TryGetBalancingData(nameId, out balancing2))
 			{
 				balancing2 = CheckForBonusLoot(battle, balancing2);
+				if (battle.IsBaconDraft)
+				{
+					balancing2 = BaconDraft.ScaleRewards(balancing2);
+				}
 				battle.m_BattleEndData.m_wheelLootTable = balancing2;
 				battle.m_BattleEndData.m_wheelLootEntries = balancing2.LootTableEntries;
 			}
@@ -853,7 +866,7 @@ namespace ABH.Services.Logic
 			}
 			battle.m_BattleEndData.m_LastWaveIndex = battle.CurrentWaveIndex;
 			battle.m_BattleEndData.m_BattleEndTime = DIContainerLogic.GetTimingService().GetPresentTime();
-			if (battle.IsPvP)
+			if (battle.IsPvP && !battle.IsBaconDraft)
 			{
 				DIContainerLogic.InventoryService.AddItem(battle.m_ControllerInventory, 1, 1, "pvp_won_battles", 1, "PvPBattleWon");
 				DIContainerLogic.InventoryService.AddItem(battle.m_ControllerInventory, 1, 1, "pvp_energy", 1, "refund_won_pvp_battle");
@@ -1032,7 +1045,7 @@ namespace ABH.Services.Logic
 			battle.m_BattleEndData.m_BattlePerformanceStars = 0;
 			battle.m_BattleEndData.m_BattleEndTime = DIContainerLogic.GetTimingService().GetPresentTime();
 			ReportBattleToAnalytics(battle, BattleResultTypes.Lost);
-			if (battle.IsPvP)
+			if (battle.IsPvP && !battle.IsBaconDraft)
 			{
 				if (!string.IsNullOrEmpty(battle.m_CurrentOpponentId) && battle.m_CurrentOpponentId != "NPC_Low")
 				{
@@ -1295,7 +1308,12 @@ namespace ABH.Services.Logic
 			IAsyncResult result = new BattleAsyncResult(battledata.m_BattleEndData, typeof(BattleEndGameData));
 			battledata.CallbackWhenDone = callback;
 			HandleNextWaveOrFinishBattle(battledata, 0);
-			if (battledata.IsPvP)
+			if (battledata.IsPvP && battledata.IsBaconDraft)
+			{
+				// Bacon Draft costs no arena energy and counts for no objectives.
+				m_PvpIntelligence = new PvPAIService();
+			}
+			else if (battledata.IsPvP)
 			{
 				DIContainerLogic.GetPvpObjectivesService().BattleStarted(battledata);
 				DIContainerLogic.InventoryService.RemoveItem(DIContainerInfrastructure.GetCurrentPlayer().InventoryGameData, "pvp_energy", 1, "starting_pvp_fight");
@@ -1322,6 +1340,7 @@ namespace ABH.Services.Logic
 			var currentWaveIndex = battledata.CurrentWaveIndex;
 			battledata.CurrentWaveIndex = index;
 			battledata.m_CurrentWaveTurn = 0;
+			BattleStars.OnWaveCleared(battledata);
 			if ((!battledata.IsPvP && battledata.Balancing.BattleParticipantsIds == null) || index >= battledata.Balancing.BattleParticipantsIds.Count)
 			{
 				FinishBattlePlayerWin(battledata);
@@ -1385,7 +1404,7 @@ namespace ABH.Services.Logic
 					var skillBattleDataBase = combatant.GetSkills()[j];
 					if (skillBattleDataBase.Model.Balancing.TargetType == SkillTargetTypes.Passive)
 					{
-						skillBattleDataBase.DoActionInstant(battle, combatant, combatant);
+						ApplyPassiveSafely(skillBattleDataBase, battle, combatant);
 					}
 				}
 			}
@@ -1401,12 +1420,30 @@ namespace ABH.Services.Logic
 					var skillBattleDataBase = combatant.GetSkills()[j];
 					if (skillBattleDataBase.Model.Balancing.TargetType == SkillTargetTypes.Passive && !combatant.CurrrentEffects.ContainsKey(skillBattleDataBase.Model.Balancing.AssetId))
 					{
-						skillBattleDataBase.DoActionInstant(battle, combatant, combatant);
+						ApplyPassiveSafely(skillBattleDataBase, battle, combatant);
 					}
 				}
 			}
 		}
-		
+
+		// A passive written for bird teams (gear, banners) can fail on Bacon Draft's pigs; that must not stop the battle.
+		private void ApplyPassiveSafely(SkillBattleDataBase skill, BattleGameData battle, ICombatant combatant)
+		{
+			if (!battle.IsBaconDraft)
+			{
+				skill.DoActionInstant(battle, combatant, combatant);
+				return;
+			}
+			try
+			{
+				skill.DoActionInstant(battle, combatant, combatant);
+			}
+			catch (Exception e)
+			{
+				DebugLog.Error("[BaconDraft] Passive " + skill.Model.SkillNameId + " failed on " + combatant.CombatantNameId + ": " + e);
+			}
+		}
+
 		public void ReplaceEnvironmentalEffect(Faction faction, string newEffectIdent, BattleGameData battledata, BattleUIStateMgr uiMgr)
 		{
 			var skill = new SkillGameData(newEffectIdent);
@@ -1549,7 +1586,7 @@ namespace ABH.Services.Logic
 			{
 				DIContainerInfrastructure.TutorialMgr.ShowTutorialGuideIfNecessary("finished_battle", string.Empty);
 			}
-			if (battle.IsPvP && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
+			if (battle.IsPvP && !battle.IsBaconDraft && DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState == 1)
 			{
 				DIContainerInfrastructure.GetCurrentPlayer().Data.PvPTutorialDisplayState = 2u;
 				DIContainerInfrastructure.TutorialMgr.FinishTutorial("tutorial_pvp_first_fight");
@@ -1616,7 +1653,7 @@ namespace ABH.Services.Logic
 				battle.m_CombatantsNotActed = new List<ICombatant>(battle.m_CombatantsByInitiative.Where(c => !c.ActedThisTurn));
 			}
 			var combatant2 = battle.m_CombatantsNotActed.FirstOrDefault();
-			if (combatant2 != null && combatant2.CombatantFaction == Faction.Pigs && battle.IsPvP)
+			if (combatant2 != null && combatant2.CombatantFaction == Faction.Pigs && battle.IsPvP && !battle.IsBaconDraft)
 			{
 				battle.CurrentCombatant = EvaluateNextCombatantOutOfOrder(battle, battle.m_CombatantsNotActed);
 				battle.CurrentCombatant.ActedThisTurn = true;
@@ -3046,7 +3083,10 @@ namespace ABH.Services.Logic
 					{
 						effectGameData.m_Target.ActedThisTurn = false;
 						effectGameData.m_Battle.m_CombatantsNotActed.Add(effectGameData.m_Target);
-						m_PvpIntelligence.CalculateTurn();
+						if (!effectGameData.m_Battle.IsBaconDraft)
+						{
+							m_PvpIntelligence.CalculateTurn();
+						}
 					}
 					else
 					{
@@ -6674,7 +6714,7 @@ namespace ABH.Services.Logic
 		private bool IsTargetTauting(BattleGameData battle, ICombatant target)
 		{
 			List<ICombatant> list = null;
-			list = !(target is BirdCombatant) ? battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Birds).ToList() : battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Pigs).ToList();
+			list = target.CombatantFaction != Faction.Birds ? battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Birds).ToList() : battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Pigs).ToList();
 			foreach (var item in list)
 			{
 				if (item.CurrrentEffects.Values.Any(c => c.m_Source == target && c.m_Effects.Any(f => f.EffectType == BattleEffectType.Taunt)))
@@ -7259,6 +7299,11 @@ namespace ABH.Services.Logic
 
 		public bool isTargetAllowedForSkill(ICombatant target, SkillBattleDataBase skill)
 		{
+			// A Bacon Draft pig without a support skill has no move to use on an ally.
+			if (skill == null)
+			{
+				return false;
+			}
 			if (skill.Model.Balancing.TargetCulling != null)
 			{
 				foreach (var item in skill.Model.Balancing.TargetCulling)

@@ -81,6 +81,13 @@ namespace ABH.GameDatas.Battle.Skills
 			{
 				waveBalancing = chargeTable;
 			}
+			// Bacon Draft: the summons join the summoner's side, next to it (the arena layout has no room for more).
+			var draftBattle = source.CombatantView.m_BattleMgr as BattleMgr;
+			if (BaconDraft.IsActive(battle) && draftBattle != null)
+			{
+				yield return draftBattle.StartCoroutine(BaconDraftDirector.For(draftBattle).Summon(source, waveBalancing, Mathf.Max(1, (int)m_SummonedAmount)));
+				yield break;
+			}
 			var pigList = new List<PigGameData>();
 			foreach (var entry in waveBalancing.BattleParticipants)
 			{

@@ -224,7 +224,7 @@ namespace ABH.GameDatas.Battle
 		public override void RaiseCombatantKnockedOut()
 		{
 			base.RaiseCombatantKnockedOut();
-			if (m_pvpBird && ClientInfo.CurrentBattleGameData != null && ClientInfo.CurrentBattleGameData.CurrentCombatant != null && ClientInfo.CurrentBattleGameData.CurrentCombatant.CombatantFaction == Faction.Pigs)
+			if (m_pvpBird && ClientInfo.CurrentBattleGameData != null && !ClientInfo.CurrentBattleGameData.IsBaconDraft && ClientInfo.CurrentBattleGameData.CurrentCombatant != null && ClientInfo.CurrentBattleGameData.CurrentCombatant.CombatantFaction == Faction.Pigs)
 			{
 				Debug.Log("Trying to recalculate turn...");
 				DIContainerLogic.GetBattleService().m_PvpIntelligence.CalculateTurn();

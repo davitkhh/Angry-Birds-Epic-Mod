@@ -428,11 +428,6 @@ public class RageMeterController : MonoBehaviour
 				m_SelectedLookScale = look.localScale;
 			}
 			look.localScale = m_SelectedLookScale * SelectedScale;
-			var audio = DIContainerInfrastructure.AudioManager;
-			if (audio != null)
-			{
-				audio.PlaySound("UI_Combat_Chili_Used");
-			}
 		}
 		else if (m_SelectedLook != null)
 		{

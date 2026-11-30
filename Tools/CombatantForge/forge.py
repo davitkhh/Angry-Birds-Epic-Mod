@@ -258,6 +258,9 @@ class Handler(BaseHTTPRequestHandler):
         if head == 'bellsound':
             import bells
             return self.send(bells.sound_wav(), 'audio/wav', cache=True)
+        if head == 'uiimage' and re.fullmatch(r'[A-Za-z0-9_]+', parts[1]):
+            # Game UI pictures from Assets/Resources/UI (e.g. the Berserked counter icon)
+            return self.send(open(os.path.join(g.ASSETS, 'Resources', 'UI', parts[1] + '.png'), 'rb').read(), 'image/png', cache=True)
         if head == 'font':
             return self.send(open(os.path.join(g.ASSETS, 'Font', 'AngryBirds-Regular.otf'), 'rb').read(), 'font/otf', cache=True)
         return self.static('/'.join(parts))
