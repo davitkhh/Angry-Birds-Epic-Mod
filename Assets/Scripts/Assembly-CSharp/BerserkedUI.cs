@@ -12,7 +12,7 @@ public static class BerserkedUI
 
 	public static readonly Color Shade = new Color32(0xA8, 0x33, 0x36, 0xFF);
 
-	private const float IconBox = 28f;
+	private const float IconBox = 34f;
 
 	private const int FontSize = 22;
 
