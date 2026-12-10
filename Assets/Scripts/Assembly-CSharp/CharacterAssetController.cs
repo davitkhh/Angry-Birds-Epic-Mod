@@ -663,9 +663,116 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 		return pick > 1 && HasTexture(picked) ? picked : assetName + suffix;
 	}
 
+	// Combatant Forge sprite changes (ForgeSpriteChange): the bones that draw a Forge slot: the bone of that name, its
+	// _A/_B/_C bones and its Body twin.
+	public List<string> ForgeSlotBones(string slot)
+	{
+		var list = new List<string>();
+		if (m_BoneAnimation == null || string.IsNullOrEmpty(slot))
+		{
+			return list;
+		}
+		foreach (var b in m_BoneAnimation.mBoneSource)
+		{
+			var n = b.boneName;
+			if (n == slot || n == slot + "_A" || n == slot + "_B" || n == slot + "_C")
+			{
+				list.Add(n);
+			}
+		}
+		var twin = GearBodyTwin(slot);
+		if (twin != null && !list.Contains(twin))
+		{
+			list.Add(twin);
+		}
+		return list;
+	}
+
+	// The texture a sprite change shows on this bone instead of its usual <stem>[__Pick<n>]<suffix>: the art layer
+	// baked as <stem>__Swap_<uid><suffix> (publish.bake_slot), or null when this rig has none.
+	public string ForgeSwapTexture(string boneName, string uid)
+	{
+		var usual = ShownTexture(boneName);
+		if (m_BoneAnimation == null || string.IsNullOrEmpty(usual) || string.IsNullOrEmpty(uid))
+		{
+			return null;
+		}
+		var plain = usual;
+		var pick = plain.IndexOf("__Pick", System.StringComparison.Ordinal);
+		if (pick >= 0)
+		{
+			var end = pick + 6;
+			while (end < plain.Length && char.IsDigit(plain[end]))
+			{
+				end++;
+			}
+			plain = plain.Substring(0, pick) + plain.Substring(end);
+		}
+		foreach (var suffix in new[] { "_Back", "_Arrow", string.Empty })
+		{
+			if (!plain.EndsWith(suffix))
+			{
+				continue;
+			}
+			var name = plain.Substring(0, plain.Length - suffix.Length) + "__Swap_" + uid + suffix;
+			if (HasTexture(name))
+			{
+				return name;
+			}
+		}
+		return null;
+	}
+
+	// Shows textureName on every texture of the bone, or (null) its usual texture again: all of a feature bone's
+	// textures, as SetForgeFeatures swaps them, or a gear bone's first, as SetEquipmentItem does.
+	public void ForgeShowTexture(string boneName, string textureName)
+	{
+		var target = textureName ?? ShownTexture(boneName);
+		var bone = m_BoneAnimation == null ? null : m_BoneAnimation.mBoneSource.FirstOrDefault(b => b.boneName == boneName);
+		if (bone == null || string.IsNullOrEmpty(target))
+		{
+			return;
+		}
+		var atlases = m_BoneAnimation.textureAtlases.Where(a => a != null).ToList();
+		var newAtlas = atlases.FirstOrDefault(a => a.textureNames.Contains(target));
+		if (newAtlas == null)
+		{
+			return;
+		}
+		var guids = m_BoneAnimation.triggerFrames.Select(f => f.GetTriggerFrameBone(bone.boneNodeIndex)).Where(b => b != null && !string.IsNullOrEmpty(b.originalTextureGUID)).Select(b => b.originalTextureGUID).Distinct().ToList();
+		if (textureName == null && !m_ForgeSwappedBones.Contains(boneName))
+		{
+			guids = guids.Take(1).ToList();
+		}
+		m_BoneAnimation.RestoreBoneTexture(boneName);
+		foreach (var guid in guids)
+		{
+			var originalAtlas = atlases.FirstOrDefault(a => a.GetTextureIndex(guid) != -1);
+			if (originalAtlas != null)
+			{
+				m_BoneAnimation.SwapBoneTexture(boneName, originalAtlas.name, originalAtlas.textureNames[originalAtlas.GetTextureIndex(guid)], newAtlas.name, target);
+			}
+		}
+		HideGearBonesUnderTwins();
+	}
+
+	public void ForgeHideBone(string boneName, bool hide)
+	{
+		if (m_BoneAnimation != null)
+		{
+			m_BoneAnimation.HideBone(boneName, hide);
+		}
+	}
+
 	private bool HasTexture(string textureName)
 	{
 		return m_BoneAnimation.textureAtlases.Any(a => a != null && a.textureNames.Contains(textureName));
+	}
+
+	// Whether any of the rig's atlases has this texture (BaseballGlove looks for a main hand's _Clenched twin).
+	public bool HasRigTexture(string textureName)
+	{
+		return m_BoneAnimation != null && HasTexture(textureName);
 	}
 
 	private string GetHeadgearPlacement(string itemAssetName)
@@ -1028,9 +1135,59 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 
 	// Hit_to_Hurt on the hit that drops the combatant into its hurt state comes from the base class's generic X_to_Hurt
 	// handling (MarkHurtTransition, set by the battle view).
+	// Frame on which an Ironclad (IgnoreDamageIfLower) halved a hit on this combatant: that hit's animation is
+	// Hit_Ironclad if the rig has it (PigKnight). Damage and the hit reaction happen in the same frame.
+	// The hurt suffixes work on it like on any clip: Hit_Ironclad_Hurt while hurt, Hit_Ironclad_to_Hurt /
+	// Hit_Ironclad_Restored on the flip.
+	public const string IroncladHitClip = "Hit_Ironclad";
+
+	private int m_IroncladHitFrame = -1;
+
+	public void MarkIroncladHit()
+	{
+		m_IroncladHitFrame = Time.frameCount;
+	}
+
+	// Ironclad's clip family wins unless the plain Hit has a more state-specific clip for this moment (e.g. the rig has
+	// Hit_Hurt but no Hit_Ironclad_Hurt, or Hit_to_Hurt but no Ironclad transition), so the hurt look never drops out.
+	private bool TakeIroncladHit()
+	{
+		var marked = m_IroncladHitFrame == Time.frameCount;
+		m_IroncladHitFrame = -1;
+		if (!marked)
+		{
+			return false;
+		}
+		var ironclad = PeekClip(IroncladHitClip);
+		if (ironclad == null)
+		{
+			return false;
+		}
+		var plain = PeekClip("Hit");
+		return plain == null || ClipStateRank(ironclad) >= ClipStateRank(plain);
+	}
+
+	// The Hit_Ironclad family clip on screen (base, _Hurt, _to_Hurt or _Restored), or null.
+	private string PlayingIroncladClip()
+	{
+		if (base.HasNoBoneAnimation || m_BoneAnimation == null)
+		{
+			return null;
+		}
+		foreach (var suffix in new[] { "", HurtSuffix, ToHurtSuffix, RestoredSuffix })
+		{
+			var clip = FindClipName(IroncladHitClip + suffix);
+			if (clip != null && m_BoneAnimation.IsPlaying(clip))
+			{
+				return clip;
+			}
+		}
+		return null;
+	}
+
 	public virtual void PlayHitAnim()
 	{
-		const string hit = "Hit";
+		var hit = TakeIroncladHit() ? IroncladHitClip : "Hit";
 		if (this is BannerAssetController || this is BossAssetController || base.HasNoBoneAnimation || !m_BoneAnimation.IsPlaying("Action_Rage"))
 		{
 			PlayAnimation(hit);
@@ -1045,12 +1202,23 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 
 	public virtual float GetHitAnimationLength()
 	{
+		var ironclad = PlayingIroncladClip();
+		if (ironclad != null)
+		{
+			return m_BoneAnimation[ironclad].length;
+		}
 		return GetAnimationLength("Hit");
+	}
+
+	// Rigs without an Affected clip (PigBomb) cheer instead when buffed, healed, charged etc.
+	protected string AffectedClipName()
+	{
+		return HasClipSilently("Affected") ? "Affected" : "Cheer";
 	}
 
 	public virtual void PlayAffectedAnim()
 	{
-		PlayAnimation("Affected");
+		PlayAnimation(AffectedClipName());
 		PlayAnimationQueued("Idle");
 	}
 
@@ -1061,7 +1229,7 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 
 	public virtual float GetAffectedAnimationLength()
 	{
-		return GetAnimationLength("Affected");
+		return GetAnimationLength(AffectedClipName());
 	}
 
 	public virtual void PlayCheerAnim()
@@ -1080,15 +1248,18 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 
 	public virtual void PlayAttackAnim(bool useOffhand)
 	{
+		PlayAnimation(AttackClipName(useOffhand));
+		PlayAnimationQueued("Idle");
+	}
+
+	// The attack clip PlayAttackAnim plays (its weapon's animation index)
+	public string AttackClipName(bool useOffhand)
+	{
 		if (Model.MainHandItem == null)
 		{
-			PlayAnimation("Action_Attack_1");
+			return "Action_Attack_1";
 		}
-		else
-		{
-			PlayAnimation("Action_Attack_" + (!useOffhand ? Model.MainHandItem.BalancingData.AnimationIndex : Model.OffHandItem.BalancingData.AnimationIndex));
-		}
-		PlayAnimationQueued("Idle");
+		return "Action_Attack_" + (!useOffhand ? Model.MainHandItem.BalancingData.AnimationIndex : Model.OffHandItem.BalancingData.AnimationIndex);
 	}
 
 	public virtual void PlaySecondaryAttackAnim()
@@ -1381,7 +1552,7 @@ public class CharacterAssetController : AssetControllerWithBoneAnimationBase
 	public virtual void PlayAffectedAnimQueued(string returnAnimation = "Idle")
 	{
 		StopAnimation(returnAnimation);
-		PlayAnimationQueued("Affected");
+		PlayAnimationQueued(AffectedClipName());
 		PlayAnimationQueued(returnAnimation);
 	}
 

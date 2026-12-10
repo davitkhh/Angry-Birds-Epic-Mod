@@ -15,6 +15,8 @@ namespace ABH.GameDatas.Battle
 	//                                can't be used without that much
 	//   ammo_regen                   ammo gained every ammo_regen_turns turns (counted as each turn after the battle's first
 	//   ammo_regen_turns             one begins)
+	//   ammo_regen_low_bonus         extra ammo each regen pays while the ammo is low (below ammo_low_percent)
+	//   ammo_low_percent             "low": less than this much (%) of ammo_start; default 30
 	//   ammo_on_support              ammo gained after using a support skill
 	//   ammo_on_kill                 ammo gained for every pig the combatant knocks out
 	//   ammo_free_with_blessing      1: attacks use no ammo while the attacker has a positive effect
@@ -36,6 +38,10 @@ namespace ABH.GameDatas.Battle
 		public const string RegenKey = "ammo_regen";
 
 		public const string RegenTurnsKey = "ammo_regen_turns";
+
+		public const string RegenLowBonusKey = "ammo_regen_low_bonus";
+
+		public const string LowPercentKey = "ammo_low_percent";
 
 		public const string SupportGainKey = "ammo_on_support";
 
@@ -70,9 +76,17 @@ namespace ABH.GameDatas.Battle
 			// Turns counted towards the next regen
 			public int RegenProgress;
 
+			// Extra regen while Current is below LowPercent % of Start
+			public int RegenLowBonus;
+
+			public float LowPercent;
+
 			public Dictionary<string, float> Attributes;
 
 			public string FiredProjectile;
+
+			// Banked fractions of Strike Out's extra ammo per gain
+			public float GainFraction;
 		}
 
 		private static readonly ConditionalWeakTable<ICombatant, State> s_States = new ConditionalWeakTable<ICombatant, State>();
@@ -84,6 +98,9 @@ namespace ABH.GameDatas.Battle
 
 		// Raised when a combatant gains ammo (amount > 0), for the floating "+X" popup.
 		public static event Action<ICombatant, int> Gained;
+
+		// Ammo an attack used up (combatant, amount), right as it starts (the Infinite Hot Dog counts it)
+		public static event Action<ICombatant, int> Spent;
 
 		// The combatant's weapon attributes (empty when it has none)
 		public static Dictionary<string, float> GetAttributes(ICombatant combatant)
@@ -120,6 +137,8 @@ namespace ABH.GameDatas.Battle
 				Start = GetInt(attributes, StartKey),
 				Regen = GetInt(attributes, RegenKey),
 				RegenTurns = GetInt(attributes, RegenTurnsKey),
+				RegenLowBonus = GetInt(attributes, RegenLowBonusKey),
+				LowPercent = attributes.ContainsKey(LowPercentKey) ? attributes[LowPercentKey] : 30f,
 				MaxCharges = GetInt(attributes, ChargeMaxKey),
 				Attributes = attributes
 			};
@@ -302,8 +321,13 @@ namespace ABH.GameDatas.Battle
 			{
 				return;
 			}
+			var before = state.Current;
 			state.Current = Mathf.Max(0, state.Current - cost);
 			RaiseChanged(combatant);
+			if (Spent != null && before > state.Current)
+			{
+				Spent(combatant, before - state.Current);
+			}
 		}
 
 		// Called after the skill ran: supports give the weapon's ammo_on_support to their user, and charges when used on themselves.
@@ -333,12 +357,21 @@ namespace ABH.GameDatas.Battle
 			Gain(killer, GetInt(state.Attributes, KillGainKey));
 		}
 
-		public static void Gain(ICombatant combatant, int amount)
+		// boosted: Strike Out adds its bonus (not for Strike Out's own refill)
+		public static void Gain(ICombatant combatant, int amount, bool boosted = true)
 		{
 			var state = GetState(combatant);
 			if (state == null || amount <= 0)
 			{
 				return;
+			}
+			var bonus = boosted ? StrikeOut.GetGainBonus(combatant) : 0f;
+			if (bonus > 0f)
+			{
+				state.GainFraction += bonus;
+				var extra = Mathf.FloorToInt(state.GainFraction + 0.0001f);
+				state.GainFraction = Mathf.Max(0f, state.GainFraction - extra);
+				amount += extra;
 			}
 			state.Current += amount;
 			RaiseChanged(combatant);
@@ -346,6 +379,22 @@ namespace ABH.GameDatas.Battle
 			{
 				Gained(combatant, amount);
 			}
+		}
+
+		// Whether the ammo is low (below LowPercent % of the starting ammo)
+		public static bool IsLow(State state)
+		{
+			return state != null && state.Current * 100f < state.Start * state.LowPercent;
+		}
+
+		// What the next regen pays: Regen, plus RegenLowBonus while the ammo is low.
+		public static int RegenAmount(State state)
+		{
+			if (state == null)
+			{
+				return 0;
+			}
+			return state.Regen + (state.RegenLowBonus > 0 && IsLow(state) ? state.RegenLowBonus : 0);
 		}
 
 		// End of a turn: counts towards each combatant's regen and pays it out every RegenTurns turns.
@@ -368,7 +417,7 @@ namespace ABH.GameDatas.Battle
 				if (state.RegenProgress >= state.RegenTurns)
 				{
 					state.RegenProgress = 0;
-					Gain(combatant, state.Regen);
+					Gain(combatant, RegenAmount(state));
 				}
 				else
 				{

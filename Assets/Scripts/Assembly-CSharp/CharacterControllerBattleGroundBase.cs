@@ -87,7 +87,38 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 
 	public BoxCollider m_BoxCollider;
 
-	public ICombatant m_tauntedTarget;
+	// The only combatant of its faction this one may target: a taunter, or else the target of its running charge
+	// (CheckForTauntTarget). A charge only locks out everything else while the charged skill is the one move left
+	// for that side; otherwise the lock is checked per skill (IsChargeLockedOut). Setting null clears both.
+	public ICombatant m_tauntedTarget
+	{
+		get
+		{
+			if (m_TauntSource != null)
+			{
+				return m_TauntSource;
+			}
+			return m_ChargeLockTarget != null && ChargeLockBlocksAll() ? m_ChargeLockTarget : null;
+		}
+		set
+		{
+			m_TauntSource = value;
+			if (value == null)
+			{
+				m_ChargeLockTarget = null;
+			}
+		}
+	}
+
+	private ICombatant m_TauntSource;
+
+	private ICombatant m_ChargeLockTarget;
+
+	// Whether a taunt or a charge locks this combatant onto target.
+	public bool IsLockedOn(ICombatant target)
+	{
+		return target != null && (m_TauntSource == target || m_ChargeLockTarget == target);
+	}
 
 	[HideInInspector]
 	public bool m_IsWaitingForInput;
@@ -247,14 +278,31 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 				var battleEffect = battleEffectGameData.m_Effects[j];
 				if (battleEffect.EffectType == BattleEffectType.Taunt)
 				{
-					m_tauntedTarget = battleEffectGameData.m_Source;
+					m_TauntSource = battleEffectGameData.m_Source;
 				}
 			}
 		}
-		if (m_tauntedTarget == null)
+		m_ChargeLockTarget = m_TauntSource == null ? GetChargeLockedTarget() : null;
+	}
+
+	// The charge lock covers the whole faction only while the charged skill is the one move this combatant has on that
+	// side: a bird's slot, or a player's draft pig whose other attacks it can't afford. A draft pig with another attack
+	// may use that one on anybody (a Rogue Leader's Backstab while Over There! charges).
+	private bool ChargeLockBlocksAll()
+	{
+		var charged = m_Model.ChachedSkill;
+		var draftPig = m_Model as BaconDraftPigCombatant;
+		if (charged == null || draftPig == null || !draftPig.IsPlayerSide || m_ChargeLockTarget.CombatantFaction == m_Model.CombatantFaction)
 		{
-			m_tauntedTarget = GetChargeLockedTarget();
+			return true;
 		}
+		return !draftPig.Attacks.Any(a => a != charged && Ammo.CanAfford(m_Model, a));
+	}
+
+	// True when skill is the running charge and target isn't the one it was started on (but on that one's side).
+	public bool IsChargeLockedOut(SkillBattleDataBase skill, ICombatant target)
+	{
+		return m_ChargeLockTarget != null && skill != null && target != null && skill == m_Model.ChachedSkill && target != m_ChargeLockTarget && target.CombatantFaction == m_ChargeLockTarget.CombatantFaction;
 	}
 
 	// A player-controlled bird advances a charge by using the charged skill again (AttackSkillTemplate). A single-target
@@ -846,7 +894,7 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		{
 			var combatant = source.ElementAt(i);
 			var characterControllerBattleGround = combatant.CombatantView as CharacterControllerBattleGround;
-			if (characterControllerBattleGround && characterControllerBattleGround.m_tauntedTarget == m_Model)
+			if (characterControllerBattleGround && characterControllerBattleGround.IsLockedOn(m_Model))
 			{
 				characterControllerBattleGround.m_tauntedTarget = null;
 			}
@@ -1200,6 +1248,8 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 
 	public float PlayGoToBasePosition()
 	{
+		// never walk home with a clenched glove (BaseballGlove; no-op unless one is shut)
+		BaseballGlove.Release(m_AssetController);
 		if (m_TweenMovement == null || m_BattleMgr == null || m_AssetController == null || m_Model == null ||
 		    m_Model.IsBanner ||
 		    (!m_AssetController.HasNoBoneAnimation && m_AssetController.m_BoneAnimation != null && m_AssetController.m_BoneAnimation.IsPlaying("Defeated")))
@@ -1567,12 +1617,38 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 			var own = PlaySkillClip();
 			if (own >= 0f)
 			{
+				m_LastAttackClip = ForgeSkillAnimation.ClipFor(m_ClipSkill, m_AssetController);
 				return ForgeAnimationEnd(own);
 			}
 			m_AssetController.PlayAttackAnim(useOffhand);
+			m_LastAttackClip = m_AssetController.AttackClipName(useOffhand);
 			return ForgeAnimationEnd(m_AssetController.GetAttackAnimationLength());
 		}
 		return 0f;
+	}
+
+	// the clip the last PlayAttackAnimation played (null: none known)
+	private string m_LastAttackClip;
+
+	// A ranged attack: once its clip has played through once, back to Idle. Some attack clips loop (MinionPig's
+	// Action_Attack_3 and _4), so the Idle queued after them only came once the skill was over, i.e. the combatant kept
+	// attacking until its projectile was gone.
+	public void IdleAfterAttack(float seconds)
+	{
+		if (m_AssetController != null && !string.IsNullOrEmpty(m_LastAttackClip) && gameObject.activeInHierarchy)
+		{
+			StartCoroutine(IdleAfterAttackLater(m_LastAttackClip, seconds));
+		}
+	}
+
+	private IEnumerator IdleAfterAttackLater(string clip, float seconds)
+	{
+		yield return new WaitForSeconds(Mathf.Max(0f, seconds));
+		// only if nothing else took over meanwhile (a hit, another clip...)
+		if (m_AssetController != null && m_LastAttackClip == clip && m_AssetController.IsPlayingAnimation(clip))
+		{
+			m_AssetController.PlayIdleAnimation();
+		}
 	}
 
 	// Combatant Forge "when the animation ends": the skill's effects with that timing once its clip is over
@@ -2285,6 +2361,11 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		{
 			speechBubble.transform.localScale = new Vector3(0f - speechBubble.transform.localScale.x, speechBubble.transform.localScale.y, speechBubble.transform.localScale.z);
 		}
+		// Player-side charges get the outer bubble (body + warning flash) mirrored; the bar and target icon stay as they are.
+		if (character.m_Model.CombatantFaction == Faction.Birds)
+		{
+			speechBubble.FlipOuterBubble();
+		}
 	}
 
 	public bool IsAssetAtWrongSide()
@@ -2450,6 +2531,11 @@ public abstract class CharacterControllerBattleGroundBase : MonoBehaviour
 		Ammo.OnSkillStarted(m_Model, m_CounterSkillToDo);
 		yield return StartCoroutine(m_CounterSkillToDo.DoAction(m_BattleMgr.Model, m_Model, m_CounterModel.AttackTarget));
 		HypeBonus.Consume(m_Model);
+		var kegWait = ABH.GameDatas.Battle.Skills.IncreaseDamagePerTurnThenExplode.OnSkillFinished(m_BattleMgr.Model, m_Model);
+		if (kegWait > 0f)
+		{
+			yield return new WaitForSeconds(kegWait);
+		}
 		BattleEffectGameData chargeEffect = null;
 		if (m_CounterModel.CurrrentEffects != null && m_CounterModel.CurrrentEffects.TryGetValue("Charge_" + m_CounterSkillToDo.Model.Balancing.AssetId, out chargeEffect) && chargeEffect.GetTurnsLeft() == m_CounterSkillToDo.GetChargeDuration())
 		{

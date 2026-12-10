@@ -12,8 +12,8 @@
      "src": "c7848d0aed585214ba8a92ef686c67a9:Headgear_BigPirate",
      "name": "Headgear_BigPirate",
      "item": "Headgear_BigPirate",
-     "w": 132.0,
-     "h": 98.0,
+     "w": 132,
+     "h": 98,
      "pivot": [
       0.053571425,
       -0.21160714
@@ -36,8 +36,8 @@
      "src": "c7848d0aed585214ba8a92ef686c67a9:MainHand_Brute",
      "name": "MainHand_Brute",
      "item": "MainHand_Brute",
-     "w": 310.0,
-     "h": 144.0,
+     "w": 310,
+     "h": 144,
      "pivot": [
       -0.35357141,
       -0.017299106
@@ -66,8 +66,8 @@
    "atlas": "Skills_Pigs_01",
    "icon": "Attack",
    "params": {
-    "damage_in_percent": 100.0,
-    "attack_count": 3.0
+    "damage_in_percent": 100,
+    "attack_count": 3
    },
    "values": {
     "{value_1}": {
@@ -85,7 +85,8 @@
    },
    "template": "SimpleAttackSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   },
   {
    "uid": "a1_48df5",
@@ -98,7 +99,7 @@
    "atlas": "Skills_Pigs_01",
    "icon": "Blessing",
    "params": {
-    "enemy_damage_retaliated_percent": 75.0
+    "enemy_damage_retaliated_percent": 75
    },
    "values": {
     "{value_1}": {
@@ -113,7 +114,8 @@
    },
    "template": "ThornSkill",
    "duration": 2,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   },
   {
    "uid": "a2_40bc8",
@@ -127,8 +129,8 @@
    "icon": "PassiveEffect",
    "params": {
     "percent_per_delta": 0.2,
-    "lower_or_higher": 1.0,
-    "min_max_value": 0.0
+    "lower_or_higher": 1,
+    "min_max_value": 0
    },
    "values": {
     "{value_1}": {
@@ -140,7 +142,8 @@
    },
    "template": "ModifyDamageByRageMeter",
    "duration": -1,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   }
  ],
  "weapon": {
@@ -172,13 +175,13 @@
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 50.0,
+    "Percentage": 50,
     "ComboChain": [
      "pig_attack_knight_shogun"
     ]
    },
    {
-    "Percentage": 50.0,
+    "Percentage": 50,
     "ComboChain": [
      "pig_support_caster_lightningpig"
     ]
@@ -196,8 +199,8 @@
        "src": "c7848d0aed585214ba8a92ef686c67a9:Headgear_BigPirate",
        "name": "Headgear_BigPirate",
        "item": "Headgear_BigPirate",
-       "w": 132.0,
-       "h": 98.0,
+       "w": 132,
+       "h": 98,
        "pivot": [
         0.053571425,
         -0.21160714
@@ -220,8 +223,8 @@
        "src": "c7848d0aed585214ba8a92ef686c67a9:MainHand_Brute",
        "name": "MainHand_Brute",
        "item": "MainHand_Brute",
-       "w": 310.0,
-       "h": 144.0,
+       "w": 310,
+       "h": 144,
        "pivot": [
         -0.35357141,
         -0.017299106
@@ -271,8 +274,8 @@
      "atlas": "Skills_Pigs_01",
      "icon": "Attack",
      "params": {
-      "damage_in_percent": 100.0,
-      "attack_count": 3.0
+      "damage_in_percent": 100,
+      "attack_count": 3
      },
      "values": {
       "{value_1}": {
@@ -303,7 +306,7 @@
      "atlas": "Skills_Pigs_01",
      "icon": "Blessing",
      "params": {
-      "enemy_damage_retaliated_percent": 75.0
+      "enemy_damage_retaliated_percent": 75
      },
      "values": {
       "{value_1}": {
@@ -332,8 +335,8 @@
      "icon": "PassiveEffect",
      "params": {
       "percent_per_delta": 0.2,
-      "lower_or_higher": 1.0,
-      "min_max_value": 0.0
+      "lower_or_higher": 1,
+      "min_max_value": 0
      },
      "values": {
       "{value_1}": {

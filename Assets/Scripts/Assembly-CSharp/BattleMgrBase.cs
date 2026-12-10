@@ -1226,7 +1226,7 @@ public abstract class BattleMgrBase : MonoBehaviour
 		{
 			yield return new WaitForSeconds(effect.DelayInSeconds);
 		}
-		if (string.IsNullOrEmpty(effect.PrefabName) || ForgeEffectExtras.IsAfterImages(effect))
+		if (string.IsNullOrEmpty(effect.PrefabName) || ForgeEffectExtras.IsAfterImages(effect) || ForgeEffectExtras.IsSpriteChange(effect))
 		{
 			yield break;
 		}
@@ -1346,6 +1346,15 @@ public abstract class BattleMgrBase : MonoBehaviour
 			InstantiateEffectOnArea(invoker, effect, setting, Faction.None);
 			break;
 		case VisualEffectTargetCombatant.GlobalCamera:
+		{
+			// Combatant Forge: a camera shake with its own strength, length, speed and direction
+			var forgeShake = ForgeEffectExtras.Parse(effect);
+			if (forgeShake != null && forgeShake.shake)
+			{
+				ForgeCameraShake.Play(forgeShake.shakeStrength, forgeShake.shakeDuration, forgeShake.shakeFreq, forgeShake.shakeDir, forgeShake.shakeFade, UnityEngine.Random.Range(0, 100000));
+				yield break;
+			}
+		}
 			PlayEffectOnObject(invoker, effect, setting, m_CameraAnimationRoot);
 			yield break;
 		case VisualEffectTargetCombatant.GlobalScreen:
@@ -1449,6 +1458,12 @@ public abstract class BattleMgrBase : MonoBehaviour
 		if (ForgeEffectExtras.IsAfterImages(effect))
 		{
 			ForgeEffectExtras.AfterImages(this, character, m_BattleArea, ForgeEffectExtras.Parse(effect));
+			return;
+		}
+		// Combatant Forge sprite change: one of the character's slots shows another picture for a while, no prefab
+		if (ForgeEffectExtras.IsSpriteChange(effect))
+		{
+			ForgeSpriteChange.Play(character, ForgeEffectExtras.Parse(effect));
 			return;
 		}
 		Transform transform;

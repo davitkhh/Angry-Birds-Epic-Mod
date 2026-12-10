@@ -33,6 +33,7 @@ namespace ABH.Shared.Generic
 		GroundZero,
 		Rally,
 		Hype,
-		Bulwark
+		Bulwark,
+		StrikeOut
 	}
 }

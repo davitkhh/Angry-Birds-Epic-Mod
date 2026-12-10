@@ -1512,7 +1512,7 @@
     ]
   },
   {
-    "NameId": "bpart_005a",
+    "NameId": "bpart_005a_reg",
     "Type": "IgnoreStrength",
     "VictoryCondition": {
       "Type": "DefeatAll",
@@ -1541,6 +1541,25 @@
         "LevelDifference": 0,
         "Probability": 1.0,
         "Amount": 2.0,
+        "Unique": false,
+        "ForcePercent": false
+      }
+    ]
+  },
+  {
+    "NameId": "bpart_005a",
+    "Type": "IgnoreStrength",
+    "VictoryCondition": {
+      "Type": "DefeatAll",
+      "NameId": "",
+      "Value": 0.0
+    },
+    "BattleParticipants": [
+      {
+        "NameId": "pig_forge_captain_cacho",
+        "LevelDifference": 0,
+        "Probability": 1.0,
+        "Amount": 3.0,
         "Unique": false,
         "ForcePercent": false
       }

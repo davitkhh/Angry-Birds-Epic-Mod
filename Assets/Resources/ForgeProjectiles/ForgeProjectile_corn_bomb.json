@@ -53,6 +53,11 @@
    "slowEase": 0.1,
    "slowEaseOut": 0.1,
    "slowScope": "game",
+   "shakeStrength": 10.0,
+   "shakeDuration": 0.45,
+   "shakeFreq": 6.0,
+   "shakeDir": "diagonal",
+   "shakeFade": true,
    "stretch": 0.0,
    "afterStretch": 0.0,
    "hopSquash": 0.0,
@@ -72,10 +77,20 @@
    ],
    "alphaKeys": [],
    "picks": [],
-   "swapAt": 0.7,
-   "swapImage": "ForgeProjectiles/ForgeProjectile_corn_bomb/0142d3e8_swap",
-   "swapPivotX": 0.5,
-   "swapPivotY": 0.5,
+   "changeImages": [
+    {
+     "image": "ForgeProjectiles/ForgeProjectile_corn_bomb/0142d3e8_change1",
+     "pivotX": 0.5,
+     "pivotY": 0.5
+    }
+   ],
+   "changes": [
+    {
+     "picture": 1,
+     "at": 0.7,
+     "dur": 0.0
+    }
+   ],
    "sparks": [
     {
      "phase": 1,
@@ -145,6 +160,11 @@
    "slowEase": 0.1,
    "slowEaseOut": 0.1,
    "slowScope": "game",
+   "shakeStrength": 10.0,
+   "shakeDuration": 0.45,
+   "shakeFreq": 6.0,
+   "shakeDir": "diagonal",
+   "shakeFade": true,
    "stretch": 0.0,
    "afterStretch": 0.0,
    "hopSquash": 0.0,
@@ -209,6 +229,11 @@
    "slowEase": 0.1,
    "slowEaseOut": 0.1,
    "slowScope": "game",
+   "shakeStrength": 10.0,
+   "shakeDuration": 0.45,
+   "shakeFreq": 6.0,
+   "shakeDir": "diagonal",
+   "shakeFade": true,
    "stretch": 0.0,
    "afterStretch": 0.0,
    "hopSquash": 0.0,
@@ -232,6 +257,8 @@
    ],
    "alphaKeys": [],
    "picks": [],
+   "changeImages": [],
+   "changes": [],
    "sparks": [],
    "beams": [],
    "bells": []
@@ -288,6 +315,11 @@
    "slowEase": 0.1,
    "slowEaseOut": 0.1,
    "slowScope": "game",
+   "shakeStrength": 10.0,
+   "shakeDuration": 0.45,
+   "shakeFreq": 6.0,
+   "shakeDir": "diagonal",
+   "shakeFade": true,
    "stretch": 0.0,
    "afterStretch": 0.0,
    "hopSquash": 0.0,
@@ -311,6 +343,8 @@
    ],
    "alphaKeys": [],
    "picks": [],
+   "changeImages": [],
+   "changes": [],
    "sparks": [],
    "beams": [],
    "bells": []

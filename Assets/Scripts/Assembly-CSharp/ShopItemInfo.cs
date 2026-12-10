@@ -361,6 +361,11 @@ public class ShopItemInfo
 				AddValue(values, DamageIcon, Mathf.Floor(value2), "x", string.Empty, Green);
 			}
 			break;
+		case PerkType.StrikeOut:
+			AddValue(values, "PassiveEffect_Vigor", value, "+", string.Empty, Green);
+			AddValue(values, "PassiveEffect_Vigor", value2, "+", "/gain", Green);
+			AddTurns(values, null, ABH.GameDatas.Battle.StrikeOut.Duration, Blue);
+			break;
 		case PerkType.Dispel:
 		case PerkType.Guardian:
 			break;

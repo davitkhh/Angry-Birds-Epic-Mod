@@ -26,9 +26,44 @@ GEAR_TEXTURE = {'Headgear': '', 'Headgear_Back': '_Back', 'MainHand': '_MainHand
 GEAR_SUFFIX = {'Headgear_Back': '_Back', 'MainHand_Arrow': '_Arrow', 'OffHand_Back': '_Back'}
 
 
-def bake_slot(entries, stem, suffix, slot, layers):
+# The Forge effect that makes one of the combatant's slots show another of its art layers (or nothing) for a while
+# (e['sprite'] = {slot, to: layer uid or HIDDEN_SPRITE, dur}; ForgeSpriteChange.cs).
+SPRITE_CHANGE = 'Forge_SpriteChange'
+HIDDEN_SPRITE = '__hidden'
+
+
+def sprite_change_layers(project):
+    """{slot key: set of art layer uids} that the combatant's sprite change effects show. Those layers are left out of
+    the slot's usual texture and baked on their own (bake_slot)."""
+    out = {}
+    for a in project.get('abilities') or []:
+        if 'effects' in a:
+            effs = a.get('effects') or []
+        elif a.get('nameId') or a.get('source'):
+            path = os.path.join(skill_effects_dir(), (a.get('nameId') or a.get('source')) + '.json')
+            effs = skill_fx_of(a.get('nameId') or a.get('source'), '') if os.path.exists(path) else []
+        else:
+            effs = []
+        for e in effs:
+            sp = e.get('sprite') or {}
+            if e.get('prefab') == SPRITE_CHANGE and sp.get('slot') and sp.get('to') and sp['to'] != HIDDEN_SPRITE:
+                out.setdefault(sp['slot'], set()).add(sp['to'])
+    return out
+
+
+def bake_slot(entries, stem, suffix, slot, layers, changes=None):
     """The slot's art layers as one texture <stem><suffix>, or for a random slot (slot['random'], 2+ art layers) one
-    texture per layer: <stem><suffix>, <stem>__Pick2<suffix>, ... CharacterAssetController.ForgePick picks one per character."""
+    texture per layer: <stem><suffix>, <stem>__Pick2<suffix>, ... CharacterAssetController.ForgePick picks one per character.
+    changes: uids of art layers only sprite changes show, each baked as <stem>__Swap_<uid><suffix> (ForgeSpriteChange)."""
+    changes = set(changes or ())
+    if changes:
+        for layer in layers:
+            if layer.get('uid') in changes and not layer.get('kind'):
+                entries[stem + '__Swap_' + layer['uid'] + suffix] = bake_layers([layer])
+        layers = [l for l in layers if l.get('uid') not in changes and not (l.get('kind') and l.get('follow') in changes)]
+        if not layers:
+            entries[stem + suffix] = (Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
+            return
     if slot.get('random') and len(layers) > 1:
         for i, layer in enumerate(layers, 1):
             entries[stem + ('' if i == 1 else '__Pick%d' % i) + suffix] = bake_layers([layer])
@@ -87,6 +122,63 @@ def _layer_affine(layer):
     sx, sy, shear = layer.get('sx', 1), layer.get('sy', 1), layer.get('shear', 0)
     c, s = math.cos(rot), math.sin(rot)
     return (c * sx, (c * shear - s) * sy, s * sx, (s * shear + c) * sy, layer.get('tx', 0) - pivot[0] * w, layer.get('ty', 0) - pivot[1] * h)
+
+
+SLOT_XF_FIELDS = (('tx', 0), ('ty', 0), ('rot', 0), ('sx', 1), ('sy', 1), ('shear', 0))
+
+
+def slot_xf_matrix(slot):
+    """The slot's own transform (slot['xf']: tx, ty, rot, sx, sy, shear, as a layer's but around the slot's origin) as
+    [a, b, c, d, e, f] (x' = a*x + c*y + e, y' = b*x + d*y + f; app.js slotXf), or None when it has none."""
+    xf = (slot or {}).get('xf') or {}
+    v = {}
+    for k, dv in SLOT_XF_FIELDS:
+        try:
+            v[k] = float(xf.get(k, dv))
+        except (TypeError, ValueError):
+            v[k] = float(dv)
+    if all(abs(v[k] - dv) < 1e-9 for k, dv in SLOT_XF_FIELDS):
+        return None
+    rot = math.radians(v['rot'])
+    c, s = math.cos(rot), math.sin(rot)
+    k = v['shear']
+    return [c * v['sx'], s * v['sx'], (c * k - s) * v['sy'], (s * k + c) * v['sy'], v['tx'], v['ty']]
+
+
+def fold_slot(slot):
+    """The slot with its own transform folded into every layer (art and add-ons alike), so everything that reads layer
+    placements (baking, beams, bells, sparks, icons) sees the slot as drawn. The slot itself is left as it is."""
+    M = slot_xf_matrix(slot)
+    if M is None:
+        return slot
+    out = dict(slot)
+    out.pop('xf', None)
+    det = abs(M[0] * M[3] - M[1] * M[2])
+    layers = []
+    for layer in slot.get('layers') or []:
+        a, b, d, e, cx, cy = _layer_affine(layer)
+        L = [a, d, b, e, cx, cy]
+        C = [M[0] * L[0] + M[2] * L[1], M[1] * L[0] + M[3] * L[1], M[0] * L[2] + M[2] * L[3], M[1] * L[2] + M[3] * L[3],
+             M[0] * L[4] + M[2] * L[5] + M[4], M[1] * L[4] + M[3] * L[5] + M[5]]
+        # back to rot / sx / sy / shear (slotMatrix's form), pivot at the centre
+        rot = math.atan2(C[1], C[0])
+        sx = math.hypot(C[0], C[1]) or 1e-6
+        cs, sn = math.cos(rot), math.sin(rot)
+        xr, yr = cs * C[2] + sn * C[3], -sn * C[2] + cs * C[3]
+        sy = yr if abs(yr) > 1e-9 else 1e-6
+        new = dict(layer, pivot=[0, 0], tx=C[4], ty=C[5], rot=math.degrees(rot), sx=sx, sy=sy, shear=xr / sy)
+        if layer.get('kind') == 'spark':
+            try:
+                new['scale'] = float(layer.get('scale', 0.42)) * math.sqrt(det)
+            except (TypeError, ValueError):
+                pass
+        layers.append(new)
+    out['layers'] = layers
+    return out
+
+
+def fold_slots(slots):
+    return {k: fold_slot(s) if isinstance(s, dict) else s for k, s in (slots or {}).items()}
 
 
 def bake_layers(layers, source=None):
@@ -153,7 +245,7 @@ def migrate_project(project):
         for k in [k for k in keep if k['id'] in catalog]:
             s = catalog[k['id']]
             ability = {'uid': uuid.uuid4().hex[:8], 'type': s['type'], 'source': s['id'], 'name': s['name'], 'desc': s['desc'], 'color': s['color'],
-                       'atlas': s['atlas'], 'icon': s['icon'], 'params': s['params'], 'values': s['values'], 'template': s['template'],
+                       'atlas': s['atlas'], 'icon': s['icon'], 'params': s['params'], 'values': s['values'], 'templateSpawns': s['spawns'], 'template': s['template'],
                        'duration': s['duration'], 'design': ''}
             if s['type'] == 'Combo':
                 ability['comboId'] = (s.get('asset') or '').lower()
@@ -169,6 +261,12 @@ def migrate_project(project):
             ability['params'] = row.get('SkillParameters')
             ability['duration'] = row.get('EffectDuration', 0)
             ability['values'] = g.template_values(row.get('SkillTemplateType', ''))
+            ability['templateSpawns'] = g.template_spawns(row.get('SkillTemplateType', ''))
+        # spawned projectiles uploaded for its skill before (ForgeSpawns) are the ability's own entries
+        if 'spawns' not in ability and (ability.get('nameId') or ability.get('source')):
+            uploaded = skill_spawns_of(ability.get('nameId') or ability.get('source'))
+            if uploaded:
+                ability['spawns'] = uploaded
         # edited values (the Values section) that the game's row already has are no longer edits
         edits = {k: v for k, v in (ability.get('paramEdits') or {}).items() if (ability.get('params') or {}).get(k) != v}
         if edits:
@@ -182,7 +280,7 @@ def migrate_project(project):
 
 # Fields only a job decides; everything else in the project may have been edited while the job ran.
 JOB_FIELDS = ('guids', 'publishedAt', 'publishedRig', 'existing')
-JOB_ABILITY_FIELDS = ('nameId', 'written', 'template', 'params', 'duration', 'values', 'origin')
+JOB_ABILITY_FIELDS = ('nameId', 'written', 'template', 'params', 'duration', 'values', 'templateSpawns', 'origin')
 
 
 def merge_job_result(current, result, texts=False):
@@ -501,8 +599,27 @@ def _effect_entry(e):
         else:
             raw['EffectTextIdent'] = 'forge:' + json.dumps(turn, separators=(',', ':'))
             raw['HasText'] = False
+    # a camera shake with its own settings (ForgeEffectExtras.Settings.shake → ForgeCameraShake); as its clip's own
+    # settings it stays the game's clip
+    name = str(raw.get('PrefabName') or '')
+    if name.startswith('Camera_Shake') and not raw.get('OnHitEffect'):
+        preset = effects.shake_settings(name)
+        mine = dict((preset or {}), **(e.get('shake') or {}))
+        mine.pop('noClip', None)
+        clip = dict(preset or {}); clip.pop('noClip', None)
+        if mine and (not preset or preset.get('noClip') or any(mine.get(k) != clip.get(k) for k in ('strength', 'duration', 'freq', 'dir', 'fade'))):
+            raw['EffectTextIdent'] = 'forge:' + json.dumps({'shake': True, 'shakeStrength': float(mine.get('strength', 10)), 'shakeDuration': float(mine.get('duration', 0.45)),
+                                                            'shakeFreq': float(mine.get('freq', 6)), 'shakeDir': mine.get('dir', 'diagonal'), 'shakeFade': bool(mine.get('fade', True))},
+                                                           separators=(',', ':'))
+            raw['HasText'] = False
     if raw.get('PrefabName') == 'Forge_AfterImages':
         raw['EffectTextIdent'] = 'forge:' + json.dumps(e.get('after') or {}, separators=(',', ':'))
+        raw['HasText'] = False
+    if raw.get('PrefabName') == SPRITE_CHANGE:
+        # which slot, the art layer it shows (its texture <stem>__Swap_<uid><suffix>) or nothing, and for how long
+        sp = e.get('sprite') or {}
+        raw['EffectTextIdent'] = 'forge:' + json.dumps({'spriteSlot': sp.get('slot') or '', 'spriteTo': sp.get('to') or HIDDEN_SPRITE,
+                                                         'spriteDur': float(max(0.0, sp.get('dur', 0.5) or 0))}, separators=(',', ':'))
         raw['HasText'] = False
     if e.get('slow') is not None or e.get('target') == 'SlowMotion':
         sl = e.get('slow') or {}
@@ -513,6 +630,20 @@ def _effect_entry(e):
             raw['EffectTextIdent'] = 'forge:' + json.dumps({'easeOut': float(sl['easeOut'])}, separators=(',', ':'))
         elif not str(raw.get('EffectTextIdent') or '').startswith('forge:{"text'):
             raw['EffectTextIdent'] = ''
+    if e.get('onlySelf'):
+        # plays only when the ability was cast on its caster (ForgeRetaliation.cs reads Settings.onlySelf)
+        ident = str(raw.get('EffectTextIdent') or '').strip()
+        if ident.startswith('forge:'):
+            try:
+                data = json.loads(ident[len('forge:'):])
+            except ValueError:
+                data = {}
+        elif ident and str(raw.get('HasText', '0')).strip() in ('1', 'True', 'true'):
+            data = {'word': ident}
+        else:
+            data = {}
+        data['onlySelf'] = True
+        raw['EffectTextIdent'] = 'forge:' + json.dumps(data, separators=(',', ':'))
     out = {}
     for key, kind in EFFECT_FIELDS:
         v = raw.get(key, '')
@@ -567,6 +698,72 @@ def write_skill_effects(name_id, effect_list, log):
     if not os.path.exists(path + '.meta'):
         open(path + '.meta', 'w').write('fileFormatVersion: 2\nguid: %s\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % uuid.uuid4().hex)
     log('Wrote %d effect%s for %s' % (len(effect_list), '' if len(effect_list) == 1 else 's', name_id))
+
+
+def skill_spawns_dir():
+    return os.path.join(g.ASSETS, 'Resources', 'ForgeSpawns')
+
+
+# A Spawned projectiles entry as the game reads it (ForgeSpawns.cs ForgeSpawnRule), with its defaults
+SPAWN_FIELDS = {'uid': '', 'projectile': '', 'mode': 'own', 'of': 'main', 'on': 'hit', 'once': False, 'count': 1.0, 'countParam': '',
+                'interval': 0.0, 'delay': 0.0, 'from': 'event', 'aim': 'random', 'pool': ['enemies'], 'notDirect': False, 'impact': False,
+                'damage': 0.0, 'damageParam': ''}
+
+
+def game_spawns(ability):
+    """The ability's Spawned projectiles the game runs (ForgeSpawns.cs): its own entries, not the ones its template's code
+    fires (`template`, shown in the Forge only). None when it has none."""
+    out = []
+    for r in ability.get('spawns') or []:
+        if r.get('template') or not r.get('projectile'):
+            continue
+        row = {}
+        for k, default in SPAWN_FIELDS.items():
+            v = r.get(k, default)
+            if v is None:
+                v = default
+            row[k] = float(v) if isinstance(default, float) else bool(v) if isinstance(default, bool) else list(v) if isinstance(default, list) else str(v)
+        out.append(row)
+    return out or None
+
+
+def skill_spawns_of(skill_id):
+    """A skill's Spawned projectiles in the game (Resources/ForgeSpawns/<id>.json), or None."""
+    path = os.path.join(skill_spawns_dir(), (skill_id or '') + '.json')
+    if not skill_id or not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path, encoding='utf-8')).get('rules') or None
+    except ValueError:
+        return None
+
+
+def write_skill_spawns(name_id, rules, log):
+    """Resources/ForgeSpawns/<name_id>.json (ForgeSpawns.cs), or removes it when rules is None."""
+    folder = skill_spawns_dir()
+    path = os.path.join(folder, name_id + '.json')
+    if rules is None:
+        if os.path.exists(path):
+            os.remove(path)
+            EFFECTS_CHANGED.add(name_id)
+            if os.path.exists(path + '.meta'):
+                os.remove(path + '.meta')
+            log('Ability %s has no spawned projectiles any more' % name_id)
+        return
+    os.makedirs(folder, exist_ok=True)
+    if not os.path.exists(folder + '.meta'):
+        open(folder + '.meta', 'w').write('fileFormatVersion: 2\nguid: %s\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % uuid.uuid4().hex)
+    text = json.dumps({'rules': rules}, indent=1)
+    try:
+        same = open(path, encoding='utf-8').read() == text
+    except OSError:
+        same = False
+    if not same:
+        open(path, 'w', encoding='utf-8').write(text)
+        EFFECTS_CHANGED.add(name_id)
+    if not os.path.exists(path + '.meta'):
+        open(path + '.meta', 'w').write('fileFormatVersion: 2\nguid: %s\nTextScriptImporter:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' % uuid.uuid4().hex)
+    log('Wrote %d spawned projectile entr%s for %s' % (len(rules), 'y' if len(rules) == 1 else 'ies', name_id))
 
 
 def skill_fx_of(skill_id, asset):
@@ -667,83 +864,132 @@ def build_skills(project, log):
     """Decides each ability's skill row. An untouched existing skill is referenced as is; a changed one becomes this
     combatant's own copy, so other pigs using the skill aren't affected. New abilities start as a stand-in until Claude
     has written them."""
-    rows, texts, ids = [], {}, []
+    rows, texts, made = [], {}, {}
     catalog = {s['id']: s for s in g.skills_catalog()}
     fx_of = lambda skill: skill_fx_of(skill['id'], skill.get('asset') or '')
-    for ability in project['abilities']:
-        typ = ability['type']
-        source = catalog.get(ability.get('source')) if ability.get('source') else None
-        default_color = g.SKILL_COLORS[typ]
-        custom_color = ability.get('color', default_color).upper().lstrip('#')
-        if source and not ability.get('nameId'):
-            # No 'anim' key: the ability keeps whatever clip its skill already names.
-            same_anim = all(f not in ability or _named_param(ability, f) == (source['params'] or {}).get(param) for f, param in NAMED_PARAMS.items())
-            same_anim = same_anim and ('ranged' not in ability or _ranged_param(ability) == (source['params'] or {}).get('anim_ranged'))
-            same_anim = same_anim and ('impactOnHit' not in ability or bool(ability['impactOnHit']) == ('anim_impact_on_hit' in (source['params'] or {})))
-            # its own effects make it this combatant's copy too (the effects belong to the copy's NameId)
-            same_fx = 'effects' not in ability or _same_effects(ability['effects'], fx_of(source))
-            # edited values (damage %, turns...) make it this combatant's copy as well
-            same_fx = same_fx and all((source['params'] or {}).get(k) == v for k, v in (ability.get('paramEdits') or {}).items())
-            same_fx = same_fx and (ability.get('durationEdit') is None or ability['durationEdit'] == source.get('duration'))
-            unchanged = same_fx and (ability.get('name') == source['name'] and ability.get('desc') == source['desc'] and custom_color == source['color']
-                         and ability.get('icon') == source['icon'] and ability.get('atlas') == source['atlas'] and same_anim
-                         and (typ != 'Combo' or (ability.get('comboId') or '') == (source.get('asset') or '').lower()))
-            if unchanged:
-                ids.append((source['id'], typ))
-                continue
-        name_id = ability['nameId'] = skill_name_id(project, ability)
-        existing = read_row('SkillBalancingData', name_id)
-        if existing:
-            row = dict(existing)
-        elif ability.get('row'):
-            row = dict(ability['row'])  # came from an exported combatant, or an earlier copy of this ability
-        elif source:
-            row = dict(read_row('SkillBalancingData', source['id']))
+    by_uid = {a['uid']: a for a in project['abilities']}
+    # merged abilities (web/variants.js) last: their rows name their variants' skills
+    for ability in sorted(project['abilities'], key=lambda a: bool(a.get('variants'))):
+        if ability.get('variants'):
+            made[ability['uid']] = (_variant_row(project, ability, by_uid, made, rows, texts), ability['type'])
+            continue
+        made[ability['uid']] = _skill_row(project, ability, catalog, fx_of, rows, texts, log)
+        if is_variant(ability, by_uid):
+            made[ability['uid']] = (made[ability['uid']][0], 'Variant')
+    return rows, texts, [made[a['uid']] for a in project['abilities']]
+
+
+def is_variant(ability, by_uid):
+    """A variant of a merged ability (web/variants.js): its own skill row, used only through the merged one."""
+    parent = by_uid.get(ability.get('variantOf') or '')
+    return bool(parent and ability['uid'] in (parent.get('variants') or []))
+
+
+# A variant's condition (ForgeVariantSkill.cs): skill parameter "variant:<NameId>" = order * 100 + code.
+VARIANT_RULES = {'else': 0, 'new': 1, 'same': 2}
+VARIANT_PREFIX = 'variant:'
+
+
+def _variant_row(project, ability, by_uid, made, rows, texts):
+    """The merged ability's own row: targets like its first variant (the target is picked before the variant is), and
+    lists every variant with its condition."""
+    typ = ability['type']
+    name_id = ability['nameId'] = skill_name_id(project, ability)
+    kids = [(by_uid[u], made[u][0]) for u in ability.get('variants') or [] if u in by_uid and u in made]
+    params = {}
+    for order, (kid, kid_id) in enumerate(kids, 1):
+        params[VARIANT_PREFIX + kid_id] = float(order * 100 + VARIANT_RULES.get(kid.get('when') or 'else', 0))
+    default_color = g.SKILL_COLORS[typ]
+    custom_color = ability.get('color', default_color).upper().lstrip('#')
+    if custom_color != default_color:
+        params['ui_color_rgb'] = float(int(custom_color, 16))
+    first = next((r for r in rows if kids and r['NameId'] == kids[0][1]), None) or (read_row('SkillBalancingData', kids[0][1]) if kids else None) or {}
+    row = {k: first[k] for k in ('AssetId', 'TargetingBehavior', 'TargetAlreadyAffectedTargets', 'TargetSelfPossible', 'TargetCulling') if k in first}
+    row = {'NameId': name_id, 'AssetId': row.get('AssetId', ''), 'LocaId': name_id, 'SkillParameters': params, 'SkillTemplateType': 'ForgeVariantSkill', 'EffectDuration': 0,
+           'TargetType': typ, 'EffectType': 'None', 'TargetingBehavior': row.get('TargetingBehavior', 'None'),
+           'TargetAlreadyAffectedTargets': row.get('TargetAlreadyAffectedTargets', True), 'TargetSelfPossible': row.get('TargetSelfPossible', False),
+           'IconAssetId': ability.get('icon', ''), 'IconAtlasId': ability.get('atlas', ''), 'EffectIconAtlasId': '', 'EffectIconAssetId': '', 'TargetCulling': row.get('TargetCulling')}
+    rows.append(row)
+    texts[name_id + '_name'] = ability.get('name', '')
+    texts[name_id + '_desc'] = ability.get('desc', '')
+    return name_id
+
+
+def _skill_row(project, ability, catalog, fx_of, rows, texts, log):
+    typ = ability['type']
+    source = catalog.get(ability.get('source')) if ability.get('source') else None
+    default_color = g.SKILL_COLORS[typ]
+    custom_color = ability.get('color', default_color).upper().lstrip('#')
+    if source and not ability.get('nameId'):
+        # No 'anim' key: the ability keeps whatever clip its skill already names.
+        same_anim = all(f not in ability or _named_param(ability, f) == (source['params'] or {}).get(param) for f, param in NAMED_PARAMS.items())
+        same_anim = same_anim and ('ranged' not in ability or _ranged_param(ability) == (source['params'] or {}).get('anim_ranged'))
+        same_anim = same_anim and ('impactOnHit' not in ability or bool(ability['impactOnHit']) == ('anim_impact_on_hit' in (source['params'] or {})))
+        # its own effects make it this combatant's copy too (the effects belong to the copy's NameId)
+        same_fx = 'effects' not in ability or _same_effects(ability['effects'], fx_of(source))
+        # so do spawned projectiles the game runs (they belong to the copy's NameId too)
+        same_fx = same_fx and game_spawns(ability) == skill_spawns_of(source['id'])
+        # edited values (damage %, turns...) make it this combatant's copy as well
+        same_fx = same_fx and all((source['params'] or {}).get(k) == v for k, v in (ability.get('paramEdits') or {}).items())
+        same_fx = same_fx and (ability.get('durationEdit') is None or ability['durationEdit'] == source.get('duration'))
+        unchanged = same_fx and (ability.get('name') == source['name'] and ability.get('desc') == source['desc'] and custom_color == source['color']
+                     and ability.get('icon') == source['icon'] and ability.get('atlas') == source['atlas'] and same_anim
+                     and (typ != 'Combo' or (ability.get('comboId') or '') == (source.get('asset') or '').lower()))
+        if unchanged:
+            return source['id'], typ
+    name_id = ability['nameId'] = skill_name_id(project, ability)
+    existing = read_row('SkillBalancingData', name_id)
+    if existing:
+        row = dict(existing)
+    elif ability.get('row'):
+        row = dict(ability['row'])  # came from an exported combatant, or an earlier copy of this ability
+    elif source:
+        row = dict(read_row('SkillBalancingData', source['id']))
+    else:
+        row = {'AssetId': '', 'SkillParameters': {}, 'SkillTemplateType': '', 'EffectDuration': 0, 'EffectType': 'Curse', 'TargetingBehavior': 'None',
+               'TargetAlreadyAffectedTargets': True, 'TargetSelfPossible': False, 'EffectIconAtlasId': '', 'EffectIconAssetId': '', 'TargetCulling': None}
+        row.update(json.loads(json.dumps(PLACEHOLDER[typ])))
+        if typ != 'Passive':
+            log('Ability "%s" is a stand-in (%s) until Claude has written it' % (ability.get('name'), row['SkillTemplateType']))
         else:
-            row = {'AssetId': '', 'SkillParameters': {}, 'SkillTemplateType': '', 'EffectDuration': 0, 'EffectType': 'Curse', 'TargetingBehavior': 'None',
-                   'TargetAlreadyAffectedTargets': True, 'TargetSelfPossible': False, 'EffectIconAtlasId': '', 'EffectIconAssetId': '', 'TargetCulling': None}
-            row.update(json.loads(json.dumps(PLACEHOLDER[typ])))
-            if typ != 'Passive':
-                log('Ability "%s" is a stand-in (%s) until Claude has written it' % (ability.get('name'), row['SkillTemplateType']))
-            else:
-                log('Ability "%s" is a stand-in with no effect until Claude has written it' % ability.get('name'))
-        params = dict(row.get('SkillParameters') or {})
-        for k, v in (ability.get('paramEdits') or {}).items():
-            if v is None:
-                params.pop(k, None)  # taken off (a basic value set back to 0)
-            else:
-                params[k] = float(v)
-        if ability.get('durationEdit') is not None:
-            row['EffectDuration'] = int(round(float(ability['durationEdit'])))
-        params.pop('ui_color_rgb', None)
-        if custom_color != default_color:
-            params['ui_color_rgb'] = float(int(custom_color, 16))
-        for f, param in NAMED_PARAMS.items():
-            if f in ability:
-                params.pop(param, None)
-                if ability[f] and (f != 'projectile' or (typ == 'Attack' and ability.get('ranged') != 'melee')):
-                    params[param] = _named_param(ability, f)
-        if 'impactOnHit' in ability:
-            # the projectile's hit plays the Impact effects (AttackSkillTemplate / SkillBattleDataBase.SpawnProjectile)
-            params.pop('anim_impact_on_hit', None)
-            if ability['impactOnHit'] and typ == 'Attack':
-                params['anim_impact_on_hit'] = 1.0
-        if 'ranged' in ability:
-            params.pop('anim_ranged', None)
-            if typ == 'Attack' and _ranged_param(ability) is not None:
-                params['anim_ranged'] = _ranged_param(ability)
-        if typ == 'Combo':
-            # the combo id ComboMoveDirector matches recipes on
-            row['AssetId'] = (ability.get('comboId') or slugify(ability.get('name'))).lower()
-        row.update({'NameId': name_id, 'LocaId': name_id, 'SkillParameters': params, 'TargetType': typ, 'IconAssetId': ability.get('icon', ''), 'IconAtlasId': ability.get('atlas', '')})
-        ordered = {k: row[k] for k in ('NameId', 'AssetId', 'LocaId', 'SkillParameters', 'SkillTemplateType', 'EffectDuration', 'TargetType', 'EffectType', 'TargetingBehavior',
-                                       'TargetAlreadyAffectedTargets', 'TargetSelfPossible', 'IconAssetId', 'IconAtlasId', 'EffectIconAtlasId', 'EffectIconAssetId', 'TargetCulling') if k in row}
-        rows.append(ordered)
-        write_skill_effects(name_id, ability['effects'] if 'effects' in ability else None, log)
-        texts[name_id + '_name'] = ability.get('name', '')
-        texts[name_id + '_desc'] = ability.get('desc', '')
-        ids.append((name_id, typ))
-    return rows, texts, ids
+            log('Ability "%s" is a stand-in with no effect until Claude has written it' % ability.get('name'))
+    params = dict(row.get('SkillParameters') or {})
+    for k, v in (ability.get('paramEdits') or {}).items():
+        if v is None:
+            params.pop(k, None)  # taken off (a basic value set back to 0)
+        else:
+            params[k] = float(v)
+    if ability.get('durationEdit') is not None:
+        row['EffectDuration'] = int(round(float(ability['durationEdit'])))
+    params.pop('ui_color_rgb', None)
+    if custom_color != default_color:
+        params['ui_color_rgb'] = float(int(custom_color, 16))
+    for f, param in NAMED_PARAMS.items():
+        if f in ability:
+            params.pop(param, None)
+            if ability[f] and (f != 'projectile' or (typ == 'Attack' and ability.get('ranged') != 'melee')):
+                params[param] = _named_param(ability, f)
+    if 'impactOnHit' in ability:
+        # the projectile's hit plays the Impact effects (AttackSkillTemplate / SkillBattleDataBase.SpawnProjectile)
+        params.pop('anim_impact_on_hit', None)
+        if ability['impactOnHit'] and typ == 'Attack':
+            params['anim_impact_on_hit'] = 1.0
+    if 'ranged' in ability:
+        params.pop('anim_ranged', None)
+        if typ == 'Attack' and _ranged_param(ability) is not None:
+            params['anim_ranged'] = _ranged_param(ability)
+    if typ == 'Combo':
+        # the combo id ComboMoveDirector matches recipes on
+        row['AssetId'] = (ability.get('comboId') or slugify(ability.get('name'))).lower()
+    row.update({'NameId': name_id, 'LocaId': name_id, 'SkillParameters': params, 'TargetType': typ, 'IconAssetId': ability.get('icon', ''), 'IconAtlasId': ability.get('atlas', '')})
+    ordered = {k: row[k] for k in ('NameId', 'AssetId', 'LocaId', 'SkillParameters', 'SkillTemplateType', 'EffectDuration', 'TargetType', 'EffectType', 'TargetingBehavior',
+                                   'TargetAlreadyAffectedTargets', 'TargetSelfPossible', 'IconAssetId', 'IconAtlasId', 'EffectIconAtlasId', 'EffectIconAssetId', 'TargetCulling') if k in row}
+    rows.append(ordered)
+    write_skill_effects(name_id, ability['effects'] if 'effects' in ability else None, log)
+    write_skill_spawns(name_id, game_spawns(ability), log)
+    texts[name_id + '_name'] = ability.get('name', '')
+    texts[name_id + '_desc'] = ability.get('desc', '')
+    return name_id, typ
 
 
 def decision_combos(order, id_of, actives):
@@ -1067,9 +1313,11 @@ def publish(project, log):
     problems = validate(project)
     if problems:
         raise ValueError('; '.join(problems))
+    project = dict(project, slots=fold_slots(project.get('slots')))  # each slot's own transform, into its layers
     base = asset_base(project)
     entries = {}
     names = {}
+    changes = sprite_change_layers(project)
     for key, slot in project.get('slots', {}).items():
         name = names[key] = base + GEAR_TEXTURE[key] if key in GEAR_TEXTURE else '%s__%s' % (base, key)
         # eye beams, bells and fuse spark layers aren't art: beams.py / bells.py / sparks.py upload them on their own
@@ -1080,7 +1328,7 @@ def publish(project, log):
                 entries[name] = (Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
         elif layers:
             suffix = GEAR_SUFFIX.get(key, '')
-            bake_slot(entries, name[:len(name) - len(suffix)], suffix, slot, layers)
+            bake_slot(entries, name[:len(name) - len(suffix)], suffix, slot, layers, changes.get(key))
     if not entries:
         entries[base + '__Unused'] = (Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
     write_atlas(project, entries, log)
@@ -1098,7 +1346,7 @@ def publish(project, log):
     equipment, class_row, inventory = build_items(project, entries)
     stats = project.get('stats') or {}
     keep = project.get('keepSkills') or []
-    actives = [i for i, t in ids if t != 'Passive'] + [k['id'] for k in keep if not k['passive']]
+    actives = [i for i, t in ids if t not in ('Passive', 'Variant')] + [k['id'] for k in keep if not k['passive']]
     passives = [i for i, t in ids if t == 'Passive'] + [k['id'] for k in keep if k['passive']]
     combos = combos_for(ids)
     if project.get('combos'):
@@ -1106,7 +1354,7 @@ def publish(project, log):
         import existing
         mapping = {a['source']: i for a, (i, _) in zip(project['abilities'], ids) if a.get('source')}
         planned = {i for c in project['combos'] for i in c.get('ComboChain', [])}
-        added = [i for a, (i, t) in zip(project['abilities'], ids) if not a.get('source') and t != 'Passive']
+        added = [i for a, (i, t) in zip(project['abilities'], ids) if not a.get('source') and t not in ('Passive', 'Variant')]
         kept = existing.remap_combos(project['combos'], mapping, planned - set(mapping), added, actives)
         if kept is not None:
             combos = kept
@@ -1298,7 +1546,55 @@ def combo_note(ability):
 """
 
 
-def ability_prompt(project, ability):
+def fx_note(name_id, allow_fx):
+    """The prompt's part on visual effects: the Forge's "Claude adds effects" toggle."""
+    path = 'Assets/Resources/ForgeSkillEffects/%s.json' % name_id
+    if not allow_fx:
+        return f"""Visual effects are OFF for this job: do not add, change or remove visual effects. Do not write or edit {path} or any other file in Assets/Resources/ForgeSkillEffects/, keep the row's AssetId as it is (empty for a new row; never point it at another skill's AssetId to borrow its effects), and do not spawn effect prefabs from C#. The designer adds effects in Combatant Forge.
+
+"""
+    return f"""Visual effects are ON for this job: give the ability fitting visual effects. Write them as the ability's own effect list in {path} (read Assets/Scripts/Assembly-CSharp/ForgeSkillEffects.cs, Assets/Scripts/Assembly-CSharp/ForgeEffectExtras.cs and a few neighbouring files in that folder for the format; if {path} exists already it holds the ability's current effects: keep them unless the design asks for something else). Use only effect prefabs that exist under Assets/Resources/Prefabs/5_Skills/ (SkillFX_*, Camera_Shake*), with sensible SpawnTiming (0 Start, 1 Movement, 2 Impact, 3 Affected), TargetCombatant and TargetAnchor; an attack usually wants a hit on its target at Impact (OnHitEffect with an OnHitPrefix such as SkillFX_Hit_Single). Don't create prefabs, don't spawn effects from C#, and keep the row's AssetId as it is: the effect list is what plays.
+
+"""
+
+
+def _fx_snapshot(name_id):
+    path = os.path.join(skill_effects_dir(), name_id + '.json')
+    row = read_row('SkillBalancingData', name_id)
+    return {'file': open(path, encoding='utf-8').read() if os.path.exists(path) else None, 'asset': row.get('AssetId') if row else None}
+
+
+def _fx_after(ability, name_id, allow_fx, before, log):
+    """After a Claude job: with effects off, puts back an effect file or AssetId Claude changed anyway; with them on,
+    takes Claude's effect list into the ability so the Forge shows it and an upload keeps it."""
+    path = os.path.join(skill_effects_dir(), name_id + '.json')
+    now = open(path, encoding='utf-8').read() if os.path.exists(path) else None
+    if not allow_fx:
+        if now != before['file']:
+            if before['file'] is None:
+                os.remove(path)
+                if os.path.exists(path + '.meta'):
+                    os.remove(path + '.meta')
+            else:
+                open(path, 'w', encoding='utf-8').write(before['file'])
+            log('WARNING: Claude changed the effects of %s although effects were off; put them back' % name_id)
+        row = read_row('SkillBalancingData', name_id)
+        if row and before['asset'] is not None and row.get('AssetId') != before['asset']:
+            row['AssetId'] = before['asset']
+            data = os.path.join(g.BALANCING, 'SkillBalancingData.json')
+            text = open(data, encoding='utf-8', newline='').read()
+            open(data, 'w', encoding='utf-8', newline='').write(upsert_row(text, row))
+            log('WARNING: Claude changed the AssetId of %s although effects were off; put it back' % name_id)
+        return
+    if now is not None and now != before['file']:
+        try:
+            ability['effects'] = [_compact(e) for e in skill_fx_of(name_id, '')]
+            log('Claude gave %s %d effect%s' % (name_id, len(ability['effects']), '' if len(ability['effects']) == 1 else 's'))
+        except (ValueError, KeyError) as ex:
+            log('WARNING: Claude\'s effect list for %s could not be read (%s); the ability keeps its effects' % (name_id, ex))
+
+
+def ability_prompt(project, ability, allow_fx=True):
     name_id = ability.get('nameId') or skill_name_id(project, ability)
     return f"""Create a battle ability for this game (decompiled Unity project, you are in its root).
 
@@ -1309,7 +1605,7 @@ Current tooltip text: {ability.get('desc', '')}
 Starts from existing skill: {ability.get('source') or 'none'} (if set, copy that row under the new NameId; never change the original)
 Combatant: {combatant_id(project)} "{project.get('name', '')}" on the {project['rig']} rig, {(project.get('stats') or {}).get('hp', '?')} HP, {(project.get('stats') or {}).get('attack', '?')} attack.
 
-{combo_note(ability)}What the ability must do, in the designer's words:
+{combo_note(ability)}{fx_note(name_id, allow_fx)}What the ability must do, in the designer's words:
 {ability.get('design', '').strip()}
 
 Do this:
@@ -1317,19 +1613,26 @@ Do this:
 2. Set "{name_id}_desc" in Assets/BalancingData/Loca/live_English.json so the numbers use the template's {{value_N}} placeholders and the game's [ff0000]number[-] style. Keep the designer's wording otherwise. Also set "{name_id}_name".
    The tooltip must show the real number the ability uses. Damage is the computed amount, never a percent: "Deals [ff0000]{{value_1}}[-] damage", where the template's GetLocalizedDescription adds {{value_1}} as Convert.ToInt32(damage_in_percent / 100f * invoker.ModifiedAttack). The same goes for healing or any other amount based on a stat. Keep % only for things that really are percentages, such as a chance.
 3. If you wrote or changed C#, keep the file's CRLF line endings and compile-check it.
+   If the template fires projectiles of its own besides the ability's shot (popcorn bursting out where a bomb lands...), declare each kind with one comment line in the template, like PopcornAttack.cs does, so Combatant Forge's preview shows them:
+   // forge:spawn {{"projectile": "<prefab or ForgeProjectile_ name>", "on": "hit", "once": true, "count": 4, "countParam": "<parameter holding the count, if any>", "interval": 0.07, "pool": ["enemies", "allies", "self"], "notDirect": true}}
+   The fields are those of ForgeSpawnRule in Assets/Scripts/Assembly-CSharp/ForgeSpawns.cs. Simple cases need no template code at all: the designer adds them in the Forge's Spawned projectiles section, which ForgeSpawns runs in the game.
 
 Rules: edit the JSON in place with the Edit tool, keeping the rest of the file untouched. Do not encode the balancing container, do not edit prefabs or scenes, and don't commit: Combatant Forge encodes after you finish. Finish with two sentences saying what you built and anything the designer should test."""
 
 
-def run_claude_ability(project, ability, log, register=None):
+def run_claude_ability(project, ability, log, register=None, allow_fx=True):
     binary = claude_binary()
     if not binary:
         raise ValueError('Claude Code was not found on PATH or in the VS Code extensions folder')
     ability['nameId'] = skill_name_id(project, ability)
-    command = [binary, '-p', ability_prompt(project, ability), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
+    if allow_fx and ability.get('effects'):
+        write_skill_effects(ability['nameId'], ability['effects'], log)  # Claude starts from the effects set in the Forge
+    before = _fx_snapshot(ability['nameId'])
+    command = [binary, '-p', ability_prompt(project, ability, allow_fx), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
                '--allowedTools', 'Read,Edit,Write,Grep,Glob,Bash(ls:*),Bash(grep:*),Bash(file:*)']
-    log('Claude is writing "%s" (%s)' % (ability.get('name'), ability['nameId']))
+    log('Claude is writing "%s" (%s), %s' % (ability.get('name'), ability['nameId'], 'with effects' if allow_fx else 'no effects'))
     returncode, final = _stream_claude(command, log, register)
+    _fx_after(ability, ability['nameId'], allow_fx, before, log)
     row = read_row('SkillBalancingData', ability['nameId'])
     if returncode != 0 or not row or (final and final.get('is_error')):
         raise ValueError('Claude did not finish the ability (exit %s). Nothing was marked as written.' % returncode)
@@ -1369,6 +1672,7 @@ def _finish_ability(project, ability, row, log):
     ability['params'] = row.get('SkillParameters')
     ability['duration'] = row.get('EffectDuration', 0)
     ability['values'] = g.template_values(row.get('SkillTemplateType', ''))
+    ability['templateSpawns'] = g.template_spawns(row.get('SkillTemplateType', ''))
     ability.pop('paramEdits', None)  # Claude wrote its numbers anew
     ability.pop('durationEdit', None)
     log('Ability written with template %s. Press Upload to push it into the game.' % row.get('SkillTemplateType'))
@@ -1382,7 +1686,7 @@ def recipe_id(ids):
     return 'combo_' + '_'.join(sorted(i.lower() for i in ids))
 
 
-def recipe_prompt(project, ability, recipe):
+def recipe_prompt(project, ability, recipe, allow_fx=True):
     rid = recipe_id(recipe['ids'])
     members = ', '.join(recipe['ids'])
     return f"""Create or update a COMBO RECIPE for this game (decompiled Unity project, you are in its root).
@@ -1394,7 +1698,7 @@ It runs when exactly these moves signed up in the same side's turn ({'one pig on
 What the combination must do, in the designer's words:
 {recipe.get('design', '').strip()}
 
-Do this:
+{fx_note(rid, allow_fx)}Do this:
 1. Read Assets/Scripts/Assembly-CSharp/ABH/GameDatas/Battle/Skills/ComboRecipe.cs, ComboMove.cs and ComboSpin.cs first: they show how recipes perform (Perform(battle, comboers, runner)), share damage (damage_in_percent of the comboers' average ModifiedAttack) and stun.
 2. In Assets/BalancingData/SkillBalancingData.json, add or update the row {rid}: TargetType Combo, a SkillTemplateType that subclasses ComboRecipe (write a new one in that folder if none fits, matching ComboSpin.cs), its numbers in SkillParameters, LocaId {rid}. Leave every other recipe and every combo move row as it is.
 3. Set "{rid}_name" and "{rid}_desc" in Assets/BalancingData/Loca/live_English.json; the description may use {{param}} placeholders for the row's parameters.
@@ -1403,17 +1707,20 @@ Do this:
 Rules: edit the JSON in place with the Edit tool, keeping the rest of the file untouched. Do not encode the balancing container, do not edit prefabs or scenes, and don't commit: Combatant Forge encodes on the next upload. Finish with two sentences saying what you built and what the designer should test."""
 
 
-def run_claude_recipe(project, ability, recipe, log, register=None):
+def run_claude_recipe(project, ability, recipe, log, register=None, allow_fx=True):
     binary = claude_binary()
     if not binary:
         raise ValueError('Claude Code was not found on PATH or in the VS Code extensions folder')
     if not recipe.get('ids'):
         raise ValueError('The recipe has no combo moves in it')
     rid = recipe_id(recipe['ids'])
-    command = [binary, '-p', recipe_prompt(project, ability, recipe), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
+    before = _fx_snapshot(rid)
+    command = [binary, '-p', recipe_prompt(project, ability, recipe, allow_fx), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
                '--allowedTools', 'Read,Edit,Write,Grep,Glob,Bash(ls:*),Bash(grep:*),Bash(file:*)']
     log('Claude is writing the recipe %s (%s)' % (rid, ' + '.join(recipe['ids'])))
     returncode, final = _stream_claude(command, log, register)
+    _fx_after(recipe, rid, allow_fx, before, log)
+    recipe.pop('effects', None)  # a recipe row's effect file stays as Claude wrote it
     row = read_row('SkillBalancingData', rid)
     if returncode != 0 or not row or (final and final.get('is_error')):
         raise ValueError('Claude did not finish the recipe (exit %s). Nothing was marked as written.' % returncode)

@@ -37,14 +37,14 @@
    "type": "Attack",
    "source": "pig_attack_ninja_red",
    "name": "Spike Formation",
-   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. Each attack has a [ff0000]{value_3}%[-] chance for a critical hit.\r\n",
+   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. Every [ff0000]{value_7}[-] hits in a row on the same target, lands a critical hit.\r\n",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "AttackCurse",
    "params": {
     "damage_in_percent": 100,
     "attack_count": 3,
-    "chance": 35,
+    "crit_every": 2,
     "extra_damage_in_percent": 100
    },
    "values": {
@@ -62,8 +62,12 @@
     },
     "{value_6}": {
      "expr": "(p(\"extra_damage_in_percent\"))"
+    },
+    "{value_7}": {
+     "expr": "((p(\"crit_every\")))"
     }
    },
+   "templateSpawns": [],
    "template": "AttackWithCritChanceSkill",
    "duration": 0,
    "design": ""
@@ -88,6 +92,7 @@
      "percent": true
     }
    },
+   "templateSpawns": [],
    "template": "IgnoreDamage",
    "duration": -1,
    "design": ""
@@ -117,7 +122,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_ninja_black",
-  "fingerprint": "a689ab126f2b2c52ffa2df79109fce2e5c3bac83",
+  "fingerprint": "31633e4d09439eeeeb7d6fec77c13e1fb5d42040",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -186,14 +191,14 @@
      "type": "Attack",
      "source": "pig_attack_ninja_red",
      "name": "Spike Formation",
-     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. Each attack has a [ff0000]{value_3}%[-] chance for a critical hit.\r\n",
+     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. Every [ff0000]{value_7}[-] hits in a row on the same target, lands a critical hit.\r\n",
      "color": "E55B5B",
      "atlas": "Skills_Pigs_01",
      "icon": "AttackCurse",
      "params": {
       "damage_in_percent": 100,
       "attack_count": 3,
-      "chance": 35,
+      "crit_every": 2,
       "extra_damage_in_percent": 100
      },
      "values": {
@@ -211,8 +216,12 @@
       },
       "{value_6}": {
        "expr": "(p(\"extra_damage_in_percent\"))"
+      },
+      "{value_7}": {
+       "expr": "((p(\"crit_every\")))"
       }
      },
+     "templateSpawns": [],
      "template": "AttackWithCritChanceSkill",
      "duration": 0,
      "design": ""
@@ -237,6 +246,7 @@
        "percent": true
       }
      },
+     "templateSpawns": [],
      "template": "IgnoreDamage",
      "duration": -1,
      "design": ""

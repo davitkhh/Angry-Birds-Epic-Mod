@@ -3697,7 +3697,7 @@
     "AssetId": "KingPig",
     "LocaId": "pig_king_dracula",
     "DefaultInventoryNameId": "pig_king_dracula_01",
-    "BaseHealth": 550,
+    "BaseHealth": 1000,
     "BaseAttack": 20,
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
@@ -5966,12 +5966,20 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_minion_elf"
+      "pig_attack_minion_elf",
+      "forge_support_elf_under_the_missletoe"
     ],
     "SkillCombos": [
       {
-        "Percentage": 100.0,
+        "Percentage": 35.0,
         "ComboChain": [
+          "forge_support_elf_under_the_missletoe"
+        ]
+      },
+      {
+        "Percentage": 65.0,
+        "ComboChain": [
+          "pig_attack_minion_elf",
           "pig_attack_minion_elf"
         ]
       }
@@ -15385,14 +15393,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_minion_sportsman_b",
+      "forge_attack_sportsman_b_sidestep",
       "pig_attack_minion_stickpig_02"
     ],
     "SkillCombos": [
       {
         "Percentage": 75.0,
         "ComboChain": [
-          "pig_attack_minion_sportsman_b"
+          "forge_attack_sportsman_b_sidestep"
         ]
       },
       {
@@ -17559,8 +17567,8 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "forge_attack_gonchacho_giggity_grenade",
-      "forge_attack_gonchacho_bitch_slap",
+      "forge_attack_gonchacho_giggity_grenade_2",
+      "forge_attack_gonchacho_bitch_slap_2",
       "forge_support_gonchacho_scrub_a_dub_dub"
     ],
     "SkillCombos": [
@@ -17568,14 +17576,14 @@
         "Percentage": 50.0,
         "ComboChain": [
           "forge_support_gonchacho_scrub_a_dub_dub",
-          "forge_attack_gonchacho_giggity_grenade"
+          "forge_attack_gonchacho_giggity_grenade_2"
         ]
       },
       {
         "Percentage": 50.0,
         "ComboChain": [
           "forge_support_gonchacho_scrub_a_dub_dub",
-          "forge_attack_gonchacho_bitch_slap"
+          "forge_attack_gonchacho_bitch_slap_2"
         ]
       }
     ],
@@ -18083,21 +18091,28 @@
     "NameId": "pig_minion_rogue_leader_shield",
     "AssetId": "MinionPig",
     "LocaId": "forge_pig_minion_rogue_leader_shield",
-    "DefaultInventoryNameId": "pig_minion_rogueboss_01",
-    "BaseHealth": 320,
+    "DefaultInventoryNameId": "pig_forge_pig_minion_rogue_leader_shield__e0_inv1",
+    "BaseHealth": 340,
     "BaseAttack": 14,
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
       "pig_attack_minion_rogue_leader_01",
-      "pig_attack_minion_rogue_leader_02"
+      "pig_attack_minion_rogue_leader_02",
+      "forge_support_rogue_leader_shield_block_2"
     ],
     "SkillCombos": [
       {
-        "Percentage": 100.0,
+        "Percentage": 50.0,
         "ComboChain": [
-          "pig_attack_minion_rogue_leader_01",
-          "pig_attack_minion_rogue_leader_02",
+          "forge_support_rogue_leader_shield_block_2",
+          "pig_attack_minion_rogue_leader_01"
+        ]
+      },
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "forge_support_rogue_leader_shield_block_2",
           "pig_attack_minion_rogue_leader_02"
         ]
       }
@@ -18124,14 +18139,14 @@
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "pig_attack_minion_rogue_01",
+      "forge_attack_rogue_corn_buckstab",
       "pig_attack_minion_rogue_02"
     ],
     "SkillCombos": [
       {
         "Percentage": 50.0,
         "ComboChain": [
-          "pig_attack_minion_rogue_01"
+          "forge_attack_rogue_corn_buckstab"
         ]
       },
       {
@@ -18157,31 +18172,24 @@
     "NameId": "pig_minion_rogue_dynamite_corn",
     "AssetId": "MinionPig",
     "LocaId": "pig_minion_rogue_dynamite",
-    "DefaultInventoryNameId": "pig_minion_rogue_dynamite_01",
+    "DefaultInventoryNameId": "pig_forge_pig_minion_rogue_dynamite_corn__e0_inv1",
     "BaseHealth": 110,
     "BaseAttack": 20,
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
-      "forge_attack_rogue_dynamite_kablowey",
-      "forge_attack_rogue_dynamite_popcorn",
+      "forge_attack_rogue_dynamite_corn_popcorn",
       "forge_attack_rogue_dynamite_sneer"
     ],
     "SkillCombos": [
       {
-        "Percentage": 40.0,
+        "Percentage": 66.67,
         "ComboChain": [
-          "forge_attack_rogue_dynamite_kablowey"
+          "forge_attack_rogue_dynamite_corn_popcorn"
         ]
       },
       {
-        "Percentage": 40.0,
-        "ComboChain": [
-          "forge_attack_rogue_dynamite_popcorn"
-        ]
-      },
-      {
-        "Percentage": 20.0,
+        "Percentage": 33.33,
         "ComboChain": [
           "forge_attack_rogue_dynamite_sneer"
         ]
@@ -18205,7 +18213,7 @@
     "LocaId": "pig_zombie_farmer",
     "DefaultInventoryNameId": "pig_forge_pig_zombie_farmer__e0_inv1",
     "BaseHealth": 180,
-    "BaseAttack": 50,
+    "BaseAttack": 30,
     "PerLevelHealth": 0,
     "PerLevelAttack": 0,
     "SkillNameIds": [
@@ -18268,6 +18276,267 @@
     "SizeScale": 1.1,
     "PigStrength": 7,
     "PassiveSkillNameId": "pig_passive_undead_02,forge_passive_zombie_berserk_berserked",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_minion_rogue_leader_shield_arena",
+    "AssetId": "MinionPig",
+    "LocaId": "forge_pig_minion_rogue_leader_shield",
+    "DefaultInventoryNameId": "pig_forge_pig_minion_rogue_leader_shield__e0_inv1",
+    "BaseHealth": 340,
+    "BaseAttack": 21,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "pig_attack_minion_rogue_leader_02",
+      "forge_support_rogue_leader_shield_block_2"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "forge_support_rogue_leader_shield_block_2"
+        ]
+      },
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "forge_support_rogue_leader_shield_block_2",
+          "pig_attack_minion_rogue_leader_02"
+        ]
+      }
+    ],
+    "SizeType": "Small",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig3_defeated_gold": 1,
+      "loot_pig3_defeated_exp": 1,
+      "loot_pigsmall_defeated_mastery": 1
+    },
+    "SizeScale": 1.1,
+    "PigStrength": 3,
+    "PassiveSkillNameId": "",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_ghost_shipkobold_arena",
+    "AssetId": "GhostPig",
+    "LocaId": "pig_ghost_shipkobold",
+    "DefaultInventoryNameId": "pig_ghost_shipkobold_01",
+    "BaseHealth": 45,
+    "BaseAttack": 35,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "pig_attack_ghost_shipkobold"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "pig_attack_ghost_shipkobold"
+        ]
+      }
+    ],
+    "SizeType": "Small",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig2_defeated_gold": 1,
+      "loot_pig2_defeated_exp": 1,
+      "loot_pigsmall_defeated_mastery": 1
+    },
+    "SizeScale": 0.8,
+    "PigStrength": 2,
+    "PassiveSkillNameId": "pig_passive_undead",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_caster_frostpig_arena",
+    "AssetId": "PigMage",
+    "LocaId": "pig_caster_frostpig",
+    "DefaultInventoryNameId": "pig_caster_frostpig_01",
+    "BaseHealth": 250,
+    "BaseAttack": 23,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "pig_attack_caster_frostpig_01",
+      "pig_attack_caster_frostpig_02"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "pig_attack_caster_frostpig_01"
+        ]
+      },
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "pig_attack_caster_frostpig_02"
+        ]
+      }
+    ],
+    "SizeType": "Large",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig6_defeated_gold": 1,
+      "loot_pig6_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "SizeScale": 1.0,
+    "PigStrength": 6,
+    "PassiveSkillNameId": "",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_forge_flying_pig_arena",
+    "AssetId": "PigDrone",
+    "LocaId": "pig_forge_flying_pig",
+    "DefaultInventoryNameId": "pig_forge_flying_pig_01",
+    "BaseHealth": 40,
+    "BaseAttack": 23,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "forge_attack_flying_pig_holy_side_eye",
+      "pig_attack_minion_stickpig_02"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "forge_attack_flying_pig_holy_side_eye"
+        ]
+      },
+      {
+        "Percentage": 50.0,
+        "ComboChain": [
+          "pig_attack_minion_stickpig_02"
+        ]
+      }
+    ],
+    "SizeType": "Small",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig2_defeated_gold": 1,
+      "loot_pig2_defeated_exp": 1,
+      "loot_pigsmall_defeated_mastery": 1
+    },
+    "SizeScale": 0.9,
+    "PigStrength": 2,
+    "PassiveSkillNameId": "forge_passive_flying_pig_pie_in_the_sky",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_minion_rogue_bandit",
+    "AssetId": "MinionPig",
+    "LocaId": "pig_forge_pig_minion_rogue_bandit__e0_name1",
+    "DefaultInventoryNameId": "pig_forge_pig_minion_rogue_bandit__e0_inv1",
+    "BaseHealth": 110,
+    "BaseAttack": 10,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "forge_attack_rogue_bandit_frontstab_2",
+      "pig_attack_minion_rogue_02"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 70.0,
+        "ComboChain": [
+          "forge_attack_rogue_bandit_frontstab_2"
+        ]
+      },
+      {
+        "Percentage": 30.0,
+        "ComboChain": [
+          "pig_attack_minion_rogue_02"
+        ]
+      }
+    ],
+    "SizeType": "Small",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig3_defeated_gold": 1,
+      "loot_pig3_defeated_exp": 1,
+      "loot_pigsmall_defeated_mastery": 1
+    },
+    "SizeScale": 1.0,
+    "PigStrength": 3,
+    "PassiveSkillNameId": "",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_knight_cactus_arena",
+    "AssetId": "PigKnight",
+    "LocaId": "pig_knight_cactus",
+    "DefaultInventoryNameId": "pig_knight_cactus_01",
+    "BaseHealth": 260,
+    "BaseAttack": 39,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "pig_attack_knight_cactus",
+      "pig_support_knight_cactus"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 60.0,
+        "ComboChain": [
+          "pig_attack_knight_cactus"
+        ]
+      },
+      {
+        "Percentage": 40.0,
+        "ComboChain": [
+          "pig_support_knight_cactus",
+          "pig_attack_knight_cactus"
+        ]
+      }
+    ],
+    "SizeType": "Large",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig6_defeated_gold": 1,
+      "loot_pig6_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "SizeScale": 1.0,
+    "PigStrength": 6,
+    "PassiveSkillNameId": "pig_passive_ironclad",
+    "IgnoreDifficulty": false
+  },
+  {
+    "NameId": "pig_forge_captain_cacho",
+    "AssetId": "PigPirate",
+    "LocaId": "pig_forge_captain_cacho",
+    "DefaultInventoryNameId": "pig_forge_captain_cacho_01",
+    "BaseHealth": 250,
+    "BaseAttack": 35,
+    "PerLevelHealth": 0,
+    "PerLevelAttack": 0,
+    "SkillNameIds": [
+      "forge_attack_captain_cacho_overcharge"
+    ],
+    "SkillCombos": [
+      {
+        "Percentage": 100.0,
+        "ComboChain": [
+          "forge_attack_captain_cacho_overcharge"
+        ]
+      }
+    ],
+    "SizeType": "Large",
+    "Faction": "Pigs",
+    "LootTableDefeatBonus": {
+      "loot_pig7_defeated_gold": 1,
+      "loot_pig7_defeated_exp": 1,
+      "loot_piglarge_defeated_mastery": 1
+    },
+    "SizeScale": 0.9,
+    "PigStrength": 7,
+    "PassiveSkillNameId": "forge_passive_captain_cacho_unnamed",
     "IgnoreDifficulty": false
   }
 ]

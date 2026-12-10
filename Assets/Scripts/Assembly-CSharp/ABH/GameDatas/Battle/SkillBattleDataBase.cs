@@ -106,6 +106,8 @@ namespace ABH.GameDatas.Battle
 		// (ForgeEffectExtras.Timing*). Plays the skill's effects with that timing: "At the projectile" ones at pos.
 		public void ForgeEvent(int timing, Vector3 pos)
 		{
+			// the Spawned projectiles that come out of this projectile's launch / hit / bounce / stop (ForgeSpawns)
+			ForgeSpawns.ProjectileEvent(this, timing, pos);
 			if (m_VisualEffectSetting == null || m_VisualEffectSetting.VisualEffects == null || m_Source == null || m_Source.CombatantView == null)
 			{
 				return;
@@ -125,6 +127,23 @@ namespace ABH.GameDatas.Battle
 				{
 					mgr.InstantiateEffect(m_Source, effect, m_VisualEffectSetting, m_Targets ?? new List<ICombatant>(), false);
 				}
+			}
+		}
+
+		// For ForgeSpawns: the battle this skill runs in, and its Impact effects on one combatant
+		public BattleGameData ForgeBattle
+		{
+			get
+			{
+				return m_Battle;
+			}
+		}
+
+		public void SpawnImpactOn(ICombatant combatant)
+		{
+			if (combatant != null)
+			{
+				SpawnVisualEffects(VisualEffectSpawnTiming.Impact, m_VisualEffectSetting, new List<ICombatant> { combatant });
 			}
 		}
 
@@ -175,6 +194,10 @@ namespace ABH.GameDatas.Battle
 			}
 		}
 
+		// The targets a projectile this skill fired flies into (not the ones a shot at the side's centre lands near).
+		// AttackSkillTemplate clears it at the start of each attack; retaliation that needs contact reads it.
+		public readonly HashSet<ICombatant> m_ProjectileContacts = new HashSet<ICombatant>();
+
 		public void SpawnProjectile(BattleGameData battle, ICombatant source, List<ICombatant> targets, string skillProjectileAssetId, bool useOffhand = false)
 		{
 			if (string.IsNullOrEmpty(skillProjectileAssetId))
@@ -206,6 +229,16 @@ namespace ABH.GameDatas.Battle
 				var centreTransform = source.CombatantFaction != 0 ? mgr.m_BirdCenterPosition : mgr.m_PigCenterPosition;
 				var centre = ends.Count > 1 && centreTransform ? centreTransform.position : ends[0];
 				var arrival = ForgeProjectiles.Spawn(skillProjectileAssetId, mgr.m_BattleArea, transform.position, ends, centre, source.CombatantView.m_AssetController.transform.localScale, source.CombatantView.m_AssetController.gameObject.layer, false, ForgeEvent);
+				if (ends.Count == 1 || ForgeProjectiles.AimsAtEachTarget(skillProjectileAssetId))
+				{
+					foreach (var target in targets)
+					{
+						if (target != null)
+						{
+							m_ProjectileContacts.Add(target);
+						}
+					}
+				}
 				m_ForgeArrival = Time.time + arrival;
 				m_ProjectileArrival = m_ForgeArrival;
 				m_ForgeRunner = ForgeProjectiles.LastRunner;
@@ -236,6 +269,7 @@ namespace ABH.GameDatas.Battle
 					return;
 				}
 				componentInChildren.m_EndTransform = combatant.CombatantView.m_AssetController.BodyCenter;
+				m_ProjectileContacts.Add(combatant);
 				AimProjectile(gameObject, source, componentInChildren.m_EndTransform.position);
 				if (componentInChildren.m_EndTransform.position.y < gameObject.transform.position.y)
 				{
@@ -459,6 +493,25 @@ namespace ABH.GameDatas.Battle
 			return Model.SkillParameters != null && Model.SkillParameters.ContainsKey("charge") && !source.ChargeDone && (source.CurrrentEffects == null || !source.CurrrentEffects.ContainsKey("Charge_" + Model.Balancing.AssetId));
 		}
 
+		// Before EvaluateCharge runs in DoAction (e.g. in AfterTargetSelection effects): true when this use of the
+		// skill will only start or continue its charge, false when it actually goes off now (charge full, or no charge).
+		public bool OnlyChargesThisTurn(ICombatant source)
+		{
+			var charge = 0f;
+			if (Model.SkillParameters == null || !Model.SkillParameters.TryGetValue("charge", out charge) || source.ChargeDone)
+			{
+				return false;
+			}
+			BattleEffectGameData value = null;
+			if (source.CurrrentEffects != null && source.CurrrentEffects.TryGetValue("Charge_" + Model.Balancing.AssetId, out value))
+			{
+				return value.GetTurnsLeft() > 1;
+			}
+			// Starting from zero. Player-controlled sources evaluate the charge twice in one action, so a 1-turn
+			// charge goes off right away for them.
+			return !(BaconDraft.IsPlayerControlled(source) && charge <= 1f);
+		}
+
 		public bool EvaluateCharge(BattleGameData battle, ICombatant source, List<ICombatant> targets, ICombatant initialSelectionTarget)
 		{
 			if (Model.SkillParameters == null || !Model.SkillParameters.ContainsKey("charge"))
@@ -585,6 +638,13 @@ namespace ABH.GameDatas.Battle
 		}
 
 		public virtual SkillBattleDataBase CheckForReplacement(ICombatant invoker)
+		{
+			return this;
+		}
+
+		// The skill that really runs when this one is used on target now (ForgeVariantSkill picks one of its variants
+		// and remembers the target). Called once the turn's target is known, before any charge starts.
+		public virtual SkillBattleDataBase ResolveVariant(ICombatant source, ICombatant target)
 		{
 			return this;
 		}

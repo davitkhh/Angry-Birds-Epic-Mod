@@ -1,0 +1,361 @@
+{
+ "id": "captain_cacho",
+ "name": "Captain Cacho",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "i05zhzgj",
+     "src": "4142b4c44d580c74cbc982365e4eb077:Headgear_CactusKnight",
+     "name": "Headgear_CactusKnight",
+     "item": "Headgear_CactusKnight",
+     "w": 257,
+     "h": 190,
+     "pivot": [
+      -0.06964286,
+      -0.2282566
+     ],
+     "tx": 30.56798107395167,
+     "ty": -30.857616480677848,
+     "rot": 0,
+     "sx": 1.2073185143085758,
+     "sy": 1.2073185143085758,
+     "shear": 0,
+     "pair": "sf1t2ajo"
+    },
+    {
+     "uid": "pn3jhsy8",
+     "kind": "bells",
+     "src": "bells:icon",
+     "name": "Bells",
+     "w": 120,
+     "h": 120,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "follow": "i05zhzgj",
+     "ring": [
+      104.9,
+      -39.3
+     ],
+     "ringArt": "",
+     "materials": [
+      "Silver"
+     ],
+     "on": {
+      "always": true,
+      "types": [
+       "Attack"
+      ],
+      "abilities": [],
+      "proj": [
+       "hit"
+      ]
+     }
+    }
+   ],
+   "hidden": false,
+   "active": "pn3jhsy8"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "y4mud5j2",
+     "src": "4142b4c44d580c74cbc982365e4eb077:Headgear_CactusKnight_Back",
+     "name": "Headgear_CactusKnight_Back",
+     "item": "Headgear_CactusKnight",
+     "w": 145,
+     "h": 49,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 26.857349727229835,
+     "ty": -39.848762127371955,
+     "rot": 0,
+     "sx": 1.2073185143085758,
+     "sy": 1.2073185143085758,
+     "shear": 0,
+     "pair": "sf1t2ajo"
+    }
+   ],
+   "hidden": false,
+   "active": "y4mud5j2"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "5njri6bf",
+     "src": "944fb69e523fc284d8461513e658b534:MainHand_AdvWhiteHunter",
+     "name": "MainHand_AdvWhiteHunter",
+     "item": "MainHand_AdvWhiteHunter",
+     "w": 146,
+     "h": 72,
+     "pivot": [
+      -0.2732143,
+      0.091071434
+     ],
+     "tx": 30.27901237272033,
+     "ty": 37.42629645753766,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "5njri6bf"
+  },
+  "EyePatch": {
+   "layers": [],
+   "hidden": true
+  },
+  "Snout": {
+   "layers": [
+    {
+     "uid": "ai8mer3j",
+     "src": "81ef008026084a94a881cbb99fcdb71e:Snout",
+     "name": "Snout",
+     "item": "Snout",
+     "w": 68,
+     "h": 56,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1.0294117647058822,
+     "sy": 1.0294117647058822,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "ai8mer3j"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "cpui3slg",
+   "type": "Attack",
+   "name": "Overcharge",
+   "desc": "Deals [ff0000]{value_1}[-] damage to all enemies. If done [ff0000]{value_2}[-] times in a row, Captain Cacho overcharges and explodes, dealing [ff0000]{value_3}[-] damage to himself and all allies.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "design": "Deals 120% damage to all enemies. If done 3 times in a row, Captain Chacho overcharges and explodes (deals 120% damage to himself and all allies after he attacks the third time)",
+   "nameId": "forge_attack_captain_cacho_overcharge",
+   "written": true,
+   "template": "OverchargeAttack",
+   "params": {
+    "damage_in_percent": 120,
+    "all": 1,
+    "overcharge_uses": 3,
+    "explode_damage_in_percent": 120,
+    "anim_clip": 349662,
+    "anim_projectile": 10143890,
+    "anim_impact_on_hit": 1,
+    "anim_ranged": 1
+   },
+   "duration": 0,
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"damage_in_percent\")) / 100 * A)"
+    },
+    "{value_2}": {
+     "expr": "((p(\"overcharge_uses\")))"
+    },
+    "{value_3}": {
+     "expr": "((((p(\"damage_in_percent\"))) || (p(\"explode_damage_in_percent\"))) / 100 * A)"
+    }
+   },
+   "templateSpawns": [],
+   "anim": "Action_Attack_3",
+   "ranged": "ranged",
+   "projectile": "ForgeProjectile_shock",
+   "effects": [
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirstream_Large",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0.1,
+     "target": "Origin",
+     "anchor": "MainHand",
+     "prefab": "SkillFX_WeaponEffect_Strike_VeryLarge",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "UseTargetBoneRotation": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_ShatteredEarth_Strong",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "",
+     "onHit": true,
+     "onHitPrefix": "SkillFX_Hit_Single",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Impact_Top",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "scaleMin": 0.8,
+     "scaleMax": 1.2
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_Hit_Heavy",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0.3,
+     "target": "Origin",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_Dust_Large",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Massive",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "TargetArea",
+     "anchor": "Center",
+     "prefab": "SkillFX_Spell_Explosion_Huge",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {}
+    }
+   ],
+   "impactOnHit": true
+  },
+  {
+   "uid": "plngb7yt",
+   "type": "Passive",
+   "name": "Powder Keg",
+   "desc": "[0000ff]Passive:[-] Gains a [ff0000]{value_1}%[-] damage boost every turn. Once Captain Cacho attacks with a [ff0000]{value_2}%[-] boost he explodes and dies.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "design": "Gains a 10% damage boost every turn. Once Captain Chacho attacks with a 100% boost he explodes and dies",
+   "nameId": "forge_passive_captain_cacho_unnamed",
+   "written": true,
+   "template": "IncreaseDamagePerTurnThenExplode",
+   "params": {
+    "increase_in_percent": 10,
+    "max_increase_in_percent": 100
+   },
+   "duration": -1,
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"increase_in_percent\")))"
+    },
+    "{value_2}": {
+     "expr": "((p(\"max_increase_in_percent\")))"
+    }
+   },
+   "templateSpawns": []
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Blow",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 250,
+  "attack": 35,
+  "sizeType": "Large",
+  "sizeScale": 0.9,
+  "strength": 7,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig7_defeated_gold": 1,
+   "loot_pig7_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "guids": {
+  "src:Forge_captain_cacho_Pirate": "1d1d2dd1c039401b89a639685636cc3b",
+  "src:Forge_captain_cacho_Pirate_Back": "54f115e0262c41a6b6bf9c310a978308",
+  "src:Forge_captain_cacho_Pirate_MainHand": "2477b9a99acc4e01a1d7c821f3c52002",
+  "src:Forge_captain_cacho_Pirate__EyePatch": "16b8a375af0e4ae78ec6642ffe22d933",
+  "src:Forge_captain_cacho_Pirate__Snout": "795148a6e6a04f278fccb041d43d9abc",
+  "tex:HR": "d858c2701f1a4111bd790e8b27afc1f2",
+  "tex:LR": "afe602ee0f4043d19a10d8678ec06675",
+  "mat:HR": "e9855ea22cb24c12b7863ccb377a5675",
+  "mat:LR": "693f32acca02426e8dfb57b126241c73",
+  "atlas:HR": "b77318089cd648b9b2ceef6f390daff4",
+  "atlas:LR": "d2da0ba4d9244b1cba681a231e5842e8"
+ },
+ "publishedAt": "2026-12-09 23:23",
+ "publishedRig": "PigPirate"
+}

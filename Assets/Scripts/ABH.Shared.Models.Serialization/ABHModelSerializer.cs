@@ -31062,6 +31062,9 @@ public sealed class ABHModelSerializer : TypeModel
         case PerkType.Hype:
           ProtoWriter.WriteInt32(28, _param1);
           break;
+        case PerkType.StrikeOut:
+          ProtoWriter.WriteInt32(29, _param1);
+          break;
         default:
           ProtoWriter.ThrowEnumException(_param1, (object) enumValue);
           break;
@@ -31190,6 +31193,9 @@ public sealed class ABHModelSerializer : TypeModel
               break;
             case 28:
               perkType = PerkType.Hype;
+              break;
+            case 29:
+              perkType = PerkType.StrikeOut;
               break;
             default:
               _param1.ThrowEnumException(typeof (PerkType), num2);
@@ -42080,6 +42086,9 @@ public sealed class ABHModelSerializer : TypeModel
       case PerkType.Hype:
         ProtoWriter.WriteInt32(28, _param1);
         break;
+      case PerkType.StrikeOut:
+        ProtoWriter.WriteInt32(29, _param1);
+        break;
       default:
         ProtoWriter.ThrowEnumException(_param1, (object) _param0);
         break;
@@ -42178,6 +42187,9 @@ public sealed class ABHModelSerializer : TypeModel
         break;
       case 28:
         perkType = PerkType.Hype;
+        break;
+      case 29:
+        perkType = PerkType.StrikeOut;
         break;
       default:
         _param1.ThrowEnumException(typeof (PerkType), num);

@@ -509,6 +509,37 @@ public class BattleMgr : BattleMgrBase
 		m_CurrentSummonAction = () => SummonCombatantsAfter(previousSummon, values, faction, init, bossController);
 	}
 
+	// Bacon Draft: a passive's timed summon (SummonCombatant effect) joins the summoner's side as draft pigs, the way
+	// summon skills do (BaconDraftDirector.Summon). It is queued like any summon and runs when its side's turn starts.
+	public void QueueBaconDraftSummon(ICombatant source, List<float> values)
+	{
+		BattleParticipantTableBalancingData table;
+		if (source == null || values == null || values.Count < 4 || !DIContainerBalancing.Service.TryGetBalancingData<BattleParticipantTableBalancingData>("environmental_summon_table_" + values[3], out table))
+		{
+			return;
+		}
+		var amount = Mathf.Max(1, (int)values[0]);
+		Func<IEnumerator> summon = () => BaconDraftSummon(source, table, amount);
+		var previousSummon = m_CurrentSummonAction;
+		m_QueuedSummonCount++;
+		m_CurrentSummonAction = previousSummon == null ? summon : () => ChainSummons(previousSummon, summon);
+	}
+
+	private IEnumerator BaconDraftSummon(ICombatant source, BattleParticipantTableBalancingData table, int amount)
+	{
+		if (!source.IsAlive || source.IsKnockedOut || source.CombatantView == null)
+		{
+			yield break;
+		}
+		yield return StartCoroutine(BaconDraftDirector.For(this).Summon(source, table, amount));
+	}
+
+	private IEnumerator ChainSummons(Func<IEnumerator> first, Func<IEnumerator> second)
+	{
+		yield return StartCoroutine(first());
+		yield return StartCoroutine(second());
+	}
+
 	private IEnumerator SummonCombatantsAfter(Func<IEnumerator> previousSummon, List<float> values, Faction faction, int init, BossAssetController bossController)
 	{
 		yield return StartCoroutine(previousSummon());
@@ -1220,6 +1251,13 @@ public class BattleMgr : BattleMgrBase
 			yield return new WaitForSeconds(waitTimeBirds);
 			m_Model.RaiseBirdsTurnStarted(base.Model.m_CurrentTurn);
 			yield return StartCoroutine(CheckForStageProgressOrBattleEnd());
+			// Bacon Draft: timed summons of the player's pigs (an Ironclad's Bird Catcher) arrive as their turn starts.
+			if (BaconDraft.IsActive(m_Model) && m_CurrentSummonAction != null)
+			{
+				yield return StartCoroutine(m_CurrentSummonAction());
+				m_CurrentSummonAction = null;
+				m_QueuedSummonCount = 0;
+			}
 			if (m_HasRevived)
 			{
 				notActedBirds = base.Model.m_CombatantsByInitiative.Where(c => c.CombatantFaction == Faction.Birds && !c.ActedThisTurn).ToList();

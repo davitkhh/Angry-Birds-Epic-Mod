@@ -50,6 +50,12 @@ public static class ForgeSkillAnimation
 		{
 			return null;
 		}
+		return ProjectileByHash((int)value);
+	}
+
+	// The projectile a hash names (anim_projectile, ...), or null when the game has none by that name.
+	public static string ProjectileByHash(int value)
+	{
 		var provider = DIContainerInfrastructure.ProjectileAssetProvider;
 		if (provider == null || provider.AssetInfos == null)
 		{
@@ -57,12 +63,12 @@ public static class ForgeSkillAnimation
 		}
 		foreach (var info in provider.AssetInfos)
 		{
-			if (info != null && !string.IsNullOrEmpty(info.NameId) && Hash(info.NameId) == (int)value)
+			if (info != null && !string.IsNullOrEmpty(info.NameId) && Hash(info.NameId) == value)
 			{
 				return info.NameId;
 			}
 		}
 		// or one uploaded from the Forge's Projectiles section
-		return ForgeProjectiles.FindByHash((int)value);
+		return ForgeProjectiles.FindByHash(value);
 	}
 }

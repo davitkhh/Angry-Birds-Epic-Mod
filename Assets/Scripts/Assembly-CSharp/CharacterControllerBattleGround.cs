@@ -365,6 +365,12 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(0f, EffectTriggerType.OnTarget, m_Model, m_Model.AttackTarget);
 			// The player picks a manual bird's skill later; a charge starts once that skill runs (AttackSkillTemplate).
 			var playerPicksSkill = BaconDraft.IsPlayerControlled(m_Model) && !m_BattleMgr.AutoBattle;
+			// A merged Forge move (ForgeVariantSkill) becomes the variant this target gets, before its charge starts
+			// (a player's pick is resolved in DoTurnAfterInput, on the target the player chose).
+			if (m_SkillToDo != null && !playerPicksSkill && m_Model.AttackTarget != null)
+			{
+				m_SkillToDo = m_SkillToDo.ResolveVariant(m_Model, m_Model.AttackTarget);
+			}
 			if (m_SkillToDo != null && !playerPicksSkill && m_SkillToDo.IsChargeStarting(m_Model))
 			{
 				var beforeCharge = m_SkillToDo.BeforeChargeStart(m_Model);
@@ -379,7 +385,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			}
 		}
 		// Bacon Draft: the opponent's hero ally uses its rage as soon as the opponent's chili is full.
-		if (BaconDraft.IsHero(m_BattleMgr.Model, m_Model) && m_Model.CombatantFaction == Faction.Pigs && m_Model.GetSkill(2) != null && m_BattleMgr.Model.IsRageFull(Faction.Pigs) && !m_Model.IsStunned)
+		if (BaconDraft.IsHero(m_BattleMgr.Model, m_Model) && m_Model.CombatantFaction == Faction.Pigs && m_Model.GetSkill(2) != null && m_BattleMgr.Model.IsRageFull(Faction.Pigs) && !m_Model.IsStunned && !IsRageBlockedByEffect(m_Model) && !ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.IsRageBlocked(m_BattleMgr.Model, m_Model))
 		{
 			m_SkillToDo = m_Model.GetSkill(2);
 			if (!DIContainerLogic.GetBattleService().GetNextTarget(m_BattleMgr.Model, m_Model, m_SkillToDo.Model, m_Model.CombatantFaction))
@@ -394,6 +400,12 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			{
 				(m_Model as BirdCombatant).UseRage = false;
 			}
+		}
+		// A rage-blocked Bacon Draft hero picks an ordinary move instead.
+		if (BaconDraft.IsActive(m_BattleMgr.Model) && m_SkillToDo != null && m_Model.GetSkill(2) == m_SkillToDo && IsRageBlockedByEffect(m_Model))
+		{
+			m_SkillToDo = null;
+			m_Model.AttackTarget = null;
 		}
 		if (((m_Model is BirdCombatant && m_BattleMgr.AutoBattle) || (m_Model is PigCombatant && m_BattleMgr.Model.IsPvP)) && m_Model.GetSkill(2) == m_SkillToDo)
 		{
@@ -559,6 +571,12 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		return skill != null && !skill.m_IsRageSkill && !(skill is AttackSkillTemplate) && BaconDraft.IsPlayerControlled(m_Model) && !m_BattleMgr.AutoBattle && !m_Model.IsKnockedOut && m_Model.IsAlive && skill.Model.SkillParameters != null && skill.Model.SkillParameters.ContainsKey("charge");
 	}
 
+	// A rage block (Freezing Cold and the like: a RageBlocked effect) stops the combatant's rage.
+	private static bool IsRageBlockedByEffect(ICombatant combatant)
+	{
+		return combatant.CurrrentEffects != null && combatant.CurrrentEffects.Values.Any(e => e.m_Effects != null && e.m_Effects.Any(f => f.EffectType == BattleEffectType.RageBlocked));
+	}
+
 	private void SafeEvaluateTarget()
 	{
 		if (m_SkillToDo == null)
@@ -689,6 +707,8 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 					}
 				}
 			}
+			// A merged Forge move picked by the player (or rolled here) becomes the variant this target gets.
+			m_SkillToDo = m_SkillToDo.ResolveVariant(m_Model, m_Model.AttackTarget);
 			if (m_AssetController)
 			{
 				m_AssetController.m_BoneAnimation.UnregisterUserTriggerDelegate(m_SkillToDo.BoneAnimationUserTrigger);
@@ -758,7 +778,14 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 			BattleStars.OnSkillFinished(m_BattleMgr.Model, m_Model);
 			Ammo.OnSkillFinished(m_Model, m_SkillToDo);
 			HypeBonus.OnSkillFinished(m_BattleMgr.Model, m_Model, m_SkillToDo);
+			StrikeOut.OnSkillFinished(m_BattleMgr.Model, m_Model, m_SkillToDo);
 			ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.OnMoveFinished(m_Model, m_SkillToDo);
+			// Powder keg passive: an attack with the full bonus blows the attacker up
+			var kegWait = ABH.GameDatas.Battle.Skills.IncreaseDamagePerTurnThenExplode.OnSkillFinished(m_BattleMgr.Model, m_Model);
+			if (kegWait > 0f)
+			{
+				yield return new WaitForSeconds(kegWait);
+			}
 			if (m_SkillToDo.m_IsRageSkill)
 			{
 				foreach (var enemy in m_BattleMgr.Model.m_CombatantsByInitiative.Where(c => c.CombatantFaction != m_Model.CombatantFaction))
@@ -1017,6 +1044,11 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		if (!Ammo.CanAfford(m_Model, sender.CombatantFaction == m_Model.CombatantFaction ? m_Model.GetSkill(1) : m_Model.GetSkill(0)))
 		{
 			DebugLog.Log("Not enough ammo for that skill");
+			return;
+		}
+		if (IsChargeLockedOut(sender.CombatantFaction == m_Model.CombatantFaction ? m_Model.GetSkill(1) : m_Model.GetSkill(0), sender))
+		{
+			DebugLog.Log("The charge only continues on the combatant it was started on");
 			return;
 		}
 		if (ABH.GameDatas.Battle.Skills.AttackAndForceMoveOrder.IsMoveBlocked(m_BattleMgr.Model, m_Model, sender.CombatantFaction == m_Model.CombatantFaction))
@@ -1340,6 +1372,10 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 		{
 			return false;
 		}
+		if (IsChargeLockedOut(skill, model))
+		{
+			return false;
+		}
 		if (!DIContainerLogic.GetBattleService().isTargetAllowedForSkill(model, skill) || !Ammo.CanAfford(m_Model, skill))
 		{
 			return false;
@@ -1360,7 +1396,7 @@ public class CharacterControllerBattleGround : CharacterControllerBattleGroundBa
 	// Whether attack can be used on target (the checks a drag release makes for the skill itself)
 	public bool IsAttackUsableOn(ABH.GameDatas.Battle.SkillBattleDataBase attack, ICombatant target)
 	{
-		return attack != null && target != null && DIContainerLogic.GetBattleService().isTargetAllowedForSkill(target, attack) && Ammo.CanAfford(m_Model, attack);
+		return attack != null && target != null && DIContainerLogic.GetBattleService().isTargetAllowedForSkill(target, attack) && Ammo.CanAfford(m_Model, attack) && !IsChargeLockedOut(attack, target);
 	}
 
 	// The move a drag onto target stands for. A player's draft pig with several attacks counts as able to hit an enemy

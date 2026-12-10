@@ -87,12 +87,110 @@ public static class HealthPreviewCalculator
 			return ctx;
 		}
 		skill.PreviewHealthChanges(ctx);
+		AddGangUpFollowUps(ctx);
 		AddKnockoutRage(ctx);
 		foreach (var key in ctx.Forecasts.Where(p => p.Value.IsEmpty || p.Key.CombatantView == null).Select(p => p.Key).ToList())
 		{
 			ctx.Forecasts.Remove(key);
 		}
 		return ctx;
+	}
+
+	// Gang Up / Sea Dog (AttackSameEnemy on the attacker, sourced by the partner): after a normal attack on an enemy,
+	// Values[0]% of the time the partner counter-attacks the same target with its first skill at Values[1]% damage
+	// (InitCounterAttack sets its DamageModifier). The partner's own preview is scaled by that and its chance. Skipped
+	// when the main attack surely knocks the target out (the counter then has no target), and for the illusionist
+	// copy variant (Values[2] == 1). BeforeAttack copies only fire while the attacker's side has rage available.
+	private static void AddGangUpFollowUps(HealthPreviewContext ctx)
+	{
+		var attacker = ctx.Source;
+		var target = ctx.Target;
+		if (ctx.IsRage || !(ctx.Skill is AttackSkillTemplate) || target.CombatantFaction == attacker.CombatantFaction || !target.IsAlive)
+		{
+			return;
+		}
+		HealthForecast main;
+		if (!ctx.Forecasts.TryGetValue(target, out main) || main.IsEmpty || main.IsLethal)
+		{
+			return;
+		}
+		foreach (var data in OrderedEffects(attacker))
+		{
+			foreach (var effect in data.m_Effects)
+			{
+				if (effect.EffectType != BattleEffectType.AttackSameEnemy || effect.Values == null || effect.Values.Count < 2 || (effect.Values.Count > 2 && effect.Values[2] == 1f))
+				{
+					continue;
+				}
+				if (effect.EffectTrigger == EffectTriggerType.BeforeAttack)
+				{
+					if (!ctx.Battle.GetRageAvailable(attacker.CombatantFaction))
+					{
+						continue;
+					}
+				}
+				else if (effect.EffectTrigger != EffectTriggerType.AfterAttack)
+				{
+					continue;
+				}
+				var partner = data.m_Source;
+				var chance = Mathf.Clamp01(effect.Values[0] / 100f);
+				if (partner == null || partner == attacker || !partner.IsAlive || partner.IsStunned || !partner.IsParticipating || chance <= 0f)
+				{
+					continue;
+				}
+				var partnerSkill = partner.GetSkill(0);
+				if (partnerSkill == null || !Ammo.CanAfford(partner, partnerSkill))
+				{
+					continue;
+				}
+				var sub = new HealthPreviewContext
+				{
+					Battle = ctx.Battle,
+					Source = partner,
+					Target = target,
+					Skill = partnerSkill,
+					IsRage = false
+				};
+				partnerSkill.PreviewHealthChanges(sub);
+				MergeScaled(ctx, sub, effect.Values[1] / 100f, chance);
+			}
+		}
+	}
+
+	// Copies a sub-preview into ctx: every amount times scale (heals and damage alike), every chance times chance.
+	private static void MergeScaled(HealthPreviewContext ctx, HealthPreviewContext sub, float scale, float chance)
+	{
+		foreach (var pair in sub.Forecasts)
+		{
+			var forecast = ctx.For(pair.Key);
+			forecast.MaxHealthDelta += pair.Value.MaxHealthDelta * chance;
+			foreach (var change in pair.Value.Changes)
+			{
+				var amount = Mathf.RoundToInt(change.Amount * scale);
+				if (amount <= 0)
+				{
+					continue;
+				}
+				forecast.Changes.Add(new HealthChange
+				{
+					IsHeal = change.IsHeal,
+					Amount = amount,
+					BonusAmount = Mathf.Min(amount, Mathf.RoundToInt(change.BonusAmount * scale)),
+					BonusTint = change.BonusTint,
+					BonusTintAlpha = change.BonusTintAlpha,
+					ReducedTint = change.ReducedTint,
+					ReducedTintAlpha = change.ReducedTintAlpha,
+					BaseColor = change.BaseColor,
+					Tick = change.Tick,
+					Chance = Mathf.Clamp01(change.Chance * chance)
+				});
+			}
+		}
+		foreach (var rage in sub.Rage.Changes)
+		{
+			ctx.Rage.Add(rage.Amount, rage.Chance * chance);
+		}
 	}
 
 	// Rage income of a combatant's side goes through its OnReceiveRage effects (BattleService IncreaseRage / ReduceRage).
@@ -203,6 +301,9 @@ public static class HealthPreviewCalculator
 		var value = effect.Values[index] + (index == 0 ? BattleService.GetRallyBonus(data, effect, target) : 0f);
 		return BlessingAmplifier.Scale(effect, index, value, BlessingAmplifier.GetMultiplier(data, effect));
 	}
+
+	// True while AttackSkillTemplate previews its own hit on a target (BattleService.DirectHitTarget)
+	public static bool PreviewDirectHit;
 
 	public static HealthChange AddHit(HealthPreviewContext ctx, ICombatant target, float attackValue, int hits, bool applyPerks, float chance, int tick)
 	{
@@ -323,11 +424,47 @@ public static class HealthPreviewCalculator
 				ctx.For(redirect.Key).Add(false, Mathf.RoundToInt(redirect.Value) * hits, tick, chance, Color.white);
 			}
 		}
+		if (tick == 0 && amount > 0)
+		{
+			AddAttackerDots(ctx, target, hits, chance);
+		}
 		if (applyPerks && tick == 0)
 		{
 			AddDrainHeals(ctx, Mathf.RoundToInt(final), hits, chance, procs.Select(p => new KeyValuePair<float, int>(p.Chance, Mathf.RoundToInt(final * (p.Factor - 1f)))).ToList());
 		}
 		return change;
+	}
+
+	// DotAttacker (Itching Pierce): each hit on the blessed target deals the attacker Values[2] at once and curses it
+	// with Values[0]% of the blessing caster's attack per turn for Values[1] turns (BattleService DotAttacker ->
+	// DotAttackerSkill.ApplyDot).
+	private static void AddAttackerDots(HealthPreviewContext ctx, ICombatant target, int hits, float chance)
+	{
+		var source = ctx.Source;
+		if (source == null || source.CombatantFaction == target.CombatantFaction || Service.RetaliationImmuneAttackers.Contains(source))
+		{
+			return;
+		}
+		foreach (var data in OrderedEffects(target))
+		{
+			if (data.m_Source == null)
+			{
+				continue;
+			}
+			foreach (var effect in data.m_Effects)
+			{
+				if (effect.EffectTrigger != EffectTriggerType.OnReceiveDamage || effect.EffectType != BattleEffectType.DotAttacker || effect.Values == null || effect.Values.Count < 2)
+				{
+					continue;
+				}
+				if (effect.Values.Count > 2 && effect.Values[2] > 0f)
+				{
+					ctx.For(source).Add(false, Mathf.RoundToInt(effect.Values[2]) * hits, 0, chance, Color.white);
+				}
+				var perTick = data.m_Source.ModifiedAttack * effect.Values[0] / 100f * hits;
+				ctx.AddDamageOverTime(source, perTick, (int)effect.Values[1], chance, data.m_EffectIdent);
+			}
+		}
 	}
 
 	// HocusPokus / HocusPokusChiliDrain (Foolish Wand, Calming Waves): after each hit that does damage, a chance
@@ -508,7 +645,7 @@ public static class HealthPreviewCalculator
 					}
 					break;
 				case BattleEffectType.ModifyDamageByDefeatedPig:
-					param = Math.Max(param + v0 / 100f * ctx.Battle.m_CombatantsPerFaction[Faction.Pigs].Count(c => !c.IsParticipating && c.summoningType != SummoningType.Summoned), 0f);
+					param = Math.Max(param + v0 / 100f * ABH.GameDatas.Battle.Skills.ModifyDamageByDefeatedPigs.CountDefeatedAllies(ctx.Battle, data.m_Target), 0f);
 					break;
 				case BattleEffectType.ModifyDamageByRage:
 					if (effect.Values.Count >= 3 && param > 0f)
@@ -682,6 +819,32 @@ public static class HealthPreviewCalculator
 					{
 						var damage = attackSoFar * param;
 						param = damage <= target.TemporaryHealth ? 0f : Mathf.Max(0f, 1f - target.TemporaryHealth / damage);
+					}
+					break;
+				case BattleEffectType.IgnoreDamageIfLower:
+					if (data.m_Source != null && data.m_Battle != null)
+					{
+						// Ironclad: a hit under the threshold is halved; IroncladThorns hurts the attacker too
+						var ironClad = data.m_Battle.m_ironCladValue;
+						if (ironClad == 0f)
+						{
+							var constants = DIContainerBalancing.GameConstantsBalancingDataProvider;
+							ironClad = Service.GetReferenceDamageIronclad(data.m_Source.CharacterModel.Level, data.m_Battle.m_ControllerLevel, constants.ReferenceAttackValueBase, constants.ReferenceAttackValuePerLevelInPercent);
+						}
+						var incoming = Mathf.RoundToInt(attackSoFar * param);
+						if (incoming < Math.Floor(ironClad * v0 / 100f))
+						{
+							param *= 0.5f;
+							if (incoming > 0 && source.CombatantFaction != target.CombatantFaction && !Service.RetaliationImmuneAttackers.Contains(source))
+							{
+								// IroncladThorns: Values[1]% of the hit plus Values[2] (a share of the owner's max health)
+								var recoil = (effect.Values.Count > 1 ? incoming * effect.Values[1] / 100f : 0f) + (effect.Values.Count > 2 && PreviewDirectHit ? effect.Values[2] : 0f);
+								if (recoil > 0f)
+								{
+									redirects.Add(new KeyValuePair<ICombatant, float>(source, recoil));
+								}
+							}
+						}
 					}
 					break;
 				case BattleEffectType.ReduceRageDamage:

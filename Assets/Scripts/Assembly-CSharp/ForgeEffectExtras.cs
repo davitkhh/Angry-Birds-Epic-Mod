@@ -8,12 +8,16 @@ using UnityEngine;
 // - SkillFX_Generic_Text with its own text, colour, outline, size, rotation and arc (the text bent along a circle),
 //   instead of a localised word (BattleMgrBase.InstantiateEffectOnCharacter calls ApplyText);
 // - "Forge_AfterImages": fading copies of the combatant's rig for a while (AfterImageTrail), no prefab.
+// - "Forge_SpriteChange": one of the combatant's slots shows another of its art layers, or nothing, for a while
+//   (ForgeSpriteChange), no prefab.
 // Slow motion needs nothing here: it is the game's own VisualEffectTargetCombatant.SlowMotion.
 public static class ForgeEffectExtras
 {
 	public const string Prefix = "forge:";
 
 	public const string AfterImagesPrefab = "Forge_AfterImages";
+
+	public const string SpriteChangePrefab = "Forge_SpriteChange";
 
 	// Forge spawn timings beyond VisualEffectSpawnTiming's: when a slow motion starts, and a projectile's events
 	public const int TimingSlowMotion = 10;
@@ -24,6 +28,8 @@ public static class ForgeEffectExtras
 	// when a slow motion is over (back to normal speed), and when the skill's attack or support clip ends
 	public const int TimingSlowMotionEnd = 15;
 	public const int TimingAnimationEnd = 16;
+	// when a passive's or blessing's effect hurts an attacker (ForgeRetaliation): Origin = its caster, Target = the attacker
+	public const int TimingRetaliate = 17;
 
 	// Forge target: where the projectile event happened (BattleMgrBase.SpawnEffectAt)
 	public const int TargetProjectile = 20;
@@ -47,6 +53,8 @@ public static class ForgeEffectExtras
 		public float driftX;
 		public float driftY;
 		public float grow = 1f;
+		// what the copies grow around: "feet" (the rig's origin, so they grow upwards) or "middle" (its BodyCenter)
+		public string growFrom = "feet";
 		// rotation: an extra turn (degrees), and what it turns with: "anchor" (the bone it sits on, the game's way),
 		// "upright" (never turns) or "bone" (follows the named bone of the combatant)
 		public float turn;
@@ -71,6 +79,20 @@ public static class ForgeEffectExtras
 		public string word = "";
 		public float attachX;
 		public float attachY;
+		// a camera shake with its own settings instead of its clip (ForgeCameraShake; BattleMgrBase GlobalCamera)
+		public bool shake;
+		public float shakeStrength = 10f;
+		public float shakeDuration = 0.45f;
+		public float shakeFreq = 6f;
+		public string shakeDir = "diagonal";
+		public bool shakeFade = true;
+		// a sprite change: the slot (bone) it changes, the art layer uid it shows (texture <stem>__Swap_<uid><suffix>)
+		// or "__hidden", and for how long (seconds; 0 = for the rest of the battle)
+		public string spriteSlot = "";
+		public string spriteTo = "";
+		public float spriteDur = 0.5f;
+		// plays only when the ability was cast on its caster (ForgeRetaliation)
+		public bool onlySelf;
 
 		[NonSerialized]
 		public bool isText;
@@ -190,6 +212,11 @@ public static class ForgeEffectExtras
 		return effect != null && effect.PrefabName == AfterImagesPrefab;
 	}
 
+	public static bool IsSpriteChange(VisualEffect effect)
+	{
+		return effect != null && effect.PrefabName == SpriteChangePrefab;
+	}
+
 	private static Color Hex(string hex, Color fallback)
 	{
 		Color c;
@@ -279,6 +306,7 @@ public static class ForgeEffectExtras
 		trail.Spread = Mathf.Max(0f, s.spread) * unit;
 		trail.Drift = new Vector2(s.driftX * forward, s.driftY) * unit;
 		trail.Grow = s.grow <= 0f ? 1f : s.grow;
+		trail.Pivot = s.growFrom == "middle" ? character.m_AssetController.BodyCenter : null;
 		host.StartCoroutine(EndAfter(trail, s.duration));
 	}
 

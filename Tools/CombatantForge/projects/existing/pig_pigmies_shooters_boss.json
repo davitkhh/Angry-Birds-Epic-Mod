@@ -1,0 +1,380 @@
+{
+ "kind": "existing",
+ "id": "pig_pigmies_shooters_boss",
+ "name": "Tribal Pack",
+ "rig": "Pigmies",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "73c353f8c2c3101419f6ef980ae64cee:Headgear_PigmyShooters",
+     "name": "Headgear_PigmyShooters",
+     "item": "Headgear_PigmyShooters",
+     "w": 140,
+     "h": 139,
+     "pivot": [
+      -0.058928575,
+      -0.07385831
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "73c353f8c2c3101419f6ef980ae64cee:MainHand_PigmyShooters",
+     "name": "MainHand_PigmyShooters",
+     "item": "MainHand_PigmyShooters",
+     "w": 94,
+     "h": 56,
+     "pivot": [
+      -0.4,
+      0.32
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_73256",
+   "origin": "pig_attack_pigmies_shooters_boss",
+   "type": "Attack",
+   "source": "pig_attack_pigmies_shooters_boss",
+   "name": "Numbing Poison",
+   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage to all enemies. Blocks the target's rage ability. Lasts [00a800]{value_5}[-] turns. ",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 30,
+    "attack_count": 3,
+    "chance": 100,
+    "all": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_5}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(p(\"chance\"))"
+    }
+   },
+   "template": "AttackAndApplyRageBlockSkill",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a1_f11eb",
+   "origin": "pig_support_pigmies_shooters_boss",
+   "type": "Attack",
+   "source": "pig_support_pigmies_shooters_boss",
+   "name": "Triple Attack",
+   "desc": "[0000ff]Charge:[-] [ff0000]{value_5}[-] turns. Deal [ff0000]{value_1}[-] damage to one bird, stun a bird for [ff0000]{value_2}[-] turn, remove all helpful effects from a bird. ",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "purge_chance": 100,
+    "stun_chance": 100,
+    "stun_duration": 1,
+    "damage_in_percent": 250,
+    "charge": 3,
+    "all": 1
+   },
+   "values": {
+    "{value_6}": {
+     "expr": "(p(\"stun_chance\"))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"stun_duration\"))"
+    },
+    "{value_3}": {
+     "expr": "(p(\"purge_chance\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_1}": {
+     "expr": "(((p(\"damage_in_percent\")) / 100) * A)"
+    }
+   },
+   "template": "SurpriseAttackSkill",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a2_b4a1a",
+   "origin": "pig_passive_wildling_boss",
+   "type": "Passive",
+   "source": "pig_passive_wildling_boss",
+   "name": "Wildling",
+   "desc": "[0000ff]Passive:[-] Gains bonus attack power while the Rage Chili fills up.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "percent_per_delta": 2,
+    "lower_or_higher": 1,
+    "min_max_value": 0
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"percent_per_delta\")))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"min_max_value\"))"
+    }
+   },
+   "template": "ModifyDamageByRageMeter",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 2,
+  "isRanged": true,
+  "projectile": "Projectile_Pigmies_Shoot",
+  "hitEffect": "_Ranged_Projectile",
+  "directProjectile": true
+ },
+ "stats": {
+  "hp": 1000,
+  "attack": 40,
+  "sizeType": "Medium",
+  "sizeScale": 1.33,
+  "strength": 15,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig_boss_01_defeated_gold": 1,
+   "loot_pig_boss_01_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_pigmies_shooters_boss",
+  "fingerprint": "1d7caf90afa5aa83b591cbd627bafe38488881b7",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_attack_pigmies_shooters_boss",
+     "pig_support_pigmies_shooters_boss"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Tribal Pack",
+   "rig": "Pigmies",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "73c353f8c2c3101419f6ef980ae64cee:Headgear_PigmyShooters",
+       "name": "Headgear_PigmyShooters",
+       "item": "Headgear_PigmyShooters",
+       "w": 140,
+       "h": 139,
+       "pivot": [
+        -0.058928575,
+        -0.07385831
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "73c353f8c2c3101419f6ef980ae64cee:MainHand_PigmyShooters",
+       "name": "MainHand_PigmyShooters",
+       "item": "MainHand_PigmyShooters",
+       "w": 94,
+       "h": 56,
+       "pivot": [
+        -0.4,
+        0.32
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 2,
+    "isRanged": true,
+    "projectile": "Projectile_Pigmies_Shoot",
+    "hitEffect": "_Ranged_Projectile",
+    "directProjectile": true
+   },
+   "stats": {
+    "hp": 1000,
+    "attack": 40,
+    "sizeType": "Medium",
+    "sizeScale": 1.33,
+    "strength": 15,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig_boss_01_defeated_gold": 1,
+     "loot_pig_boss_01_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_73256",
+     "origin": "pig_attack_pigmies_shooters_boss",
+     "type": "Attack",
+     "source": "pig_attack_pigmies_shooters_boss",
+     "name": "Numbing Poison",
+     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage to all enemies. Blocks the target's rage ability. Lasts [00a800]{value_5}[-] turns. ",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 30,
+      "attack_count": 3,
+      "chance": 100,
+      "all": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_5}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(p(\"chance\"))"
+      }
+     },
+     "template": "AttackAndApplyRageBlockSkill",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a1_f11eb",
+     "origin": "pig_support_pigmies_shooters_boss",
+     "type": "Attack",
+     "source": "pig_support_pigmies_shooters_boss",
+     "name": "Triple Attack",
+     "desc": "[0000ff]Charge:[-] [ff0000]{value_5}[-] turns. Deal [ff0000]{value_1}[-] damage to one bird, stun a bird for [ff0000]{value_2}[-] turn, remove all helpful effects from a bird. ",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "purge_chance": 100,
+      "stun_chance": 100,
+      "stun_duration": 1,
+      "damage_in_percent": 250,
+      "charge": 3,
+      "all": 1
+     },
+     "values": {
+      "{value_6}": {
+       "expr": "(p(\"stun_chance\"))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"stun_duration\"))"
+      },
+      "{value_3}": {
+       "expr": "(p(\"purge_chance\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_1}": {
+       "expr": "(((p(\"damage_in_percent\")) / 100) * A)"
+      }
+     },
+     "template": "SurpriseAttackSkill",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a2_b4a1a",
+     "origin": "pig_passive_wildling_boss",
+     "type": "Passive",
+     "source": "pig_passive_wildling_boss",
+     "name": "Wildling",
+     "desc": "[0000ff]Passive:[-] Gains bonus attack power while the Rage Chili fills up.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "percent_per_delta": 2,
+      "lower_or_higher": 1,
+      "min_max_value": 0
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((p(\"percent_per_delta\")))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"min_max_value\"))"
+      }
+     },
+     "template": "ModifyDamageByRageMeter",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

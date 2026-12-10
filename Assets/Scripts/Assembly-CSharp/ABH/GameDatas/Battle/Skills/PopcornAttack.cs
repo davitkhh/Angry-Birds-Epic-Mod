@@ -16,6 +16,8 @@ namespace ABH.GameDatas.Battle.Skills
 	// take several. An enemy the bomb landed right on is never picked.
 	// The bomb is the skill's Forge projectile (anim_projectile, ForgeProjectile_corn_bomb), which switches to the
 	// near-popping corn 70% into its flight (the Forge's mid-flight switch).
+	// Combatant Forge previews the popcorn from this line (gamedata.template_spawns); keep it in step with FirePopcorn.
+	// forge:spawn {"projectile": "ForgeProjectile_popcorn", "on": "hit", "once": true, "count": 4, "countParam": "popcorn_count", "interval": 0.07, "from": "event", "aim": "random", "pool": ["enemies", "allies", "self"], "notDirect": true}
 	public class PopcornAttack : AttackSkillTemplate
 	{
 		public const string PopcornProjectile = "ForgeProjectile_popcorn";
@@ -116,7 +118,9 @@ namespace ABH.GameDatas.Battle.Skills
 			}
 			var hasArt = ForgeProjectiles.Has(PopcornProjectile);
 			var rig = source.CombatantView.m_AssetController;
-			var shots = new List<KeyValuePair<float, ICombatant>>();
+			// what happens when, from now: each popcorn pops off (a sound), then lands (a sound and its hit)
+			var events = new List<KeyValuePair<float, Action>>();
+			var last = 0f;
 			for (var i = 0; i < count; i++)
 			{
 				var victim = pool[UnityEngine.Random.Range(0, pool.Count)];
@@ -127,24 +131,31 @@ namespace ABH.GameDatas.Battle.Skills
 					var end = victim.CombatantView.m_AssetController.BodyCenter.position;
 					arrival = ForgeProjectiles.Spawn(PopcornProjectile, mgr.m_BattleArea, from.Value, new List<Vector3> { end }, end, rig.transform.localScale, rig.gameObject.layer, false, null, delay);
 				}
-				shots.Add(new KeyValuePair<float, ICombatant>(Mathf.Clamp(arrival, delay, delay + 3f), victim));
+				arrival = Mathf.Clamp(arrival, delay, delay + 3f);
+				last = Mathf.Max(last, arrival);
+				events.Add(new KeyValuePair<float, Action>(delay, PopcornSound.Play));
+				events.Add(new KeyValuePair<float, Action>(arrival, delegate
+				{
+					PopcornSound.Play();
+					HitWithPopcorn(battle, source, victim);
+				}));
 			}
-			shots.Sort((a, b) => a.Key.CompareTo(b.Key));
-			mgr.StartCoroutine(LandPopcorn(battle, source, shots));
-			return shots[shots.Count - 1].Key + 0.1f;
+			events.Sort((a, b) => a.Key.CompareTo(b.Key));
+			mgr.StartCoroutine(RunPopcorn(events));
+			return last + 0.1f;
 		}
 
-		private IEnumerator LandPopcorn(BattleGameData battle, ICombatant source, List<KeyValuePair<float, ICombatant>> shots)
+		private IEnumerator RunPopcorn(List<KeyValuePair<float, Action>> events)
 		{
 			var start = Time.time;
-			foreach (var shot in shots)
+			foreach (var e in events)
 			{
-				var wait = start + shot.Key - Time.time;
+				var wait = start + e.Key - Time.time;
 				if (wait > 0f)
 				{
 					yield return new WaitForSeconds(wait);
 				}
-				HitWithPopcorn(battle, source, shot.Value);
+				e.Value();
 			}
 		}
 
@@ -161,7 +172,17 @@ namespace ABH.GameDatas.Battle.Skills
 			var before = source.CurrentSkillAttackValue;
 			source.CurrentSkillAttackValue = damage;
 			damage *= service.ApplyEffectsOnTriggerType(1f, EffectTriggerType.OnDealDamage, source, victim);
-			var received = service.ApplyEffectsOnTriggerType(1f, EffectTriggerType.OnReceiveDamage, victim, source);
+			// the shot flew into the victim: a shock shield answers it, thorns don't (RetaliationContact)
+			var contactScope = RetaliationContact.Begin(HitContact.Projectile, source, victim);
+			float received;
+			try
+			{
+				received = service.ApplyEffectsOnTriggerType(1f, EffectTriggerType.OnReceiveDamage, victim, source);
+			}
+			finally
+			{
+				RetaliationContact.End(contactScope);
+			}
 			if (received > 0f)
 			{
 				victim.ReceiveDamage(damage * received * source.DamageModifier, source);

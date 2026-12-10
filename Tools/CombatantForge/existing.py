@@ -327,7 +327,7 @@ def _stats(row):
 
 def _ability(s, uid):
     return {'uid': uid, 'origin': s['id'], 'type': s['type'], 'source': s['id'], 'name': s['name'], 'desc': s['desc'], 'color': s['color'], 'atlas': s['atlas'],
-            'icon': s['icon'], 'params': s['params'], 'values': s['values'], 'template': s['template'], 'duration': s['duration'], 'design': '',
+            'icon': s['icon'], 'params': s['params'], 'values': s['values'], 'templateSpawns': s['spawns'], 'template': s['template'], 'duration': s['duration'], 'design': '',
             **({'comboId': (s.get('asset') or '').lower()} if s['type'] == 'Combo' else {})}
 
 
@@ -676,6 +676,7 @@ def delete_variant(name_id, log):
         texts += [s + x for s in skills for x in ('_name', '_desc')]
         for s in skills:
             p.write_skill_effects(s, None, log)
+            p.write_skill_spawns(s, None, log)
 
         writes = []
         for file_name, ids in (('SkillBalancingData', skills), ('EquipmentBalancingData', [i for i in items if i in G.equipment]),
@@ -761,16 +762,23 @@ def duplicate(name_id, taken_ids):
 
 # ------------------------------------------------------------------------------ what changed
 
-def _norm_slot(slot):
+def _norm_slot(slot, changes=None):
+    """changes: the slot's art layer uids that only sprite changes show (publish.sprite_change_layers): baked apart."""
     if not slot:
         return None
     layers = [{k: v for k, v in l.items() if k not in ('uid', 'pair')} for l in slot.get('layers', [])]
     hidden = bool(slot.get('hidden'))
     if not layers and not hidden:
         return None
+    out = {'layers': layers, 'hidden': hidden}
     if slot.get('random'):
-        return {'layers': layers, 'hidden': hidden, 'random': True}
-    return {'layers': layers, 'hidden': hidden}
+        out['random'] = True
+    if p.slot_xf_matrix(slot) is not None:
+        out['xf'] = slot['xf']
+    swaps = [i for i, l in enumerate(slot.get('layers', [])) if l.get('uid') in (changes or ())]
+    if swaps:
+        out['swaps'] = swaps
+    return out
 
 
 def _group_slots(rig_slots, group):
@@ -957,9 +965,14 @@ def update(project, log):
     skill_rows, texts, ids = p.build_skills(project, log)
     by_uid = {a['uid']: ids[i][0] for i, a in enumerate(project['abilities'])}
     origins = {a['uid']: a['origin'] for a in original['abilities'] if a.get('origin')}
-    mapping = {o: by_uid[u] for u, o in origins.items() if u in by_uid}
+    # a game skill merged into a Forge ability (web/variants.js) is replaced by the merged one: the turn plan's
+    # entries for it go to the merged ability, which isn't a new move
+    merged_into = {a['uid']: a['variantOf'] for a, (_, t) in zip(project['abilities'], ids) if t == 'Variant'}
+    plan_uid = lambda u: merged_into.get(u, u)
+    mapping = {o: by_uid[plan_uid(u)] for u, o in origins.items() if u in by_uid}
     removed = {o for u, o in origins.items() if u not in by_uid}
-    added = [(by_uid[a['uid']], a['type']) for a in project['abilities'] if a['uid'] not in origins]
+    took_over = {plan_uid(u) for u in origins if u in merged_into}
+    added = [(by_uid[a['uid']], a['type']) for a in project['abilities'] if a['uid'] not in origins and a['uid'] not in merged_into and a['uid'] not in took_over]
     type_of = {i: t for i, t in ids}
     for sid, s in G.catalog.items():
         type_of.setdefault(sid, s['type'])
@@ -1005,8 +1018,9 @@ def update(project, log):
         current = G.items(row)
         for group in ('class', 'main', 'off'):
             keys = _group_slots(kinds(st['rig']), group)
-            art_now = [_norm_slot(st['slots'].get(k)) for k in keys] + ([st['variant']] if group == 'class' else [])
-            art_before = [_norm_slot(before['slots'].get(k)) for k in keys] + ([before['variant']] if group == 'class' else [])
+            ch_now, ch_before = p.sprite_change_layers(st), p.sprite_change_layers(before)
+            art_now = [_norm_slot(st['slots'].get(k), ch_now.get(k)) for k in keys] + ([st['variant']] if group == 'class' else [])
+            art_before = [_norm_slot(before['slots'].get(k), ch_before.get(k)) for k in keys] + ([before['variant']] if group == 'class' else [])
             item = current.get(group)
             owned = bool(item) and owned_tag in item['NameId']
             weapon_changed = group == 'main' and any(st['weapon'].get(f) != before['weapon'].get(f) for f in WEAPON_FIELDS)
@@ -1119,7 +1133,7 @@ def update(project, log):
         st = states[x]
         actives, passives = G.skill_ids(row)
         if x == name_id:
-            new_actives = [i for i, t in ids if t != 'Passive'] + [k['id'] for k in keep if not k['passive']]
+            new_actives = [i for i, t in ids if t not in ('Passive', 'Variant')] + [k['id'] for k in keep if not k['passive']]
             new_passives = [i for i, t in ids if t == 'Passive'] + [k['id'] for k in keep if k['passive']]
         else:
             def swap(lst, passive):
@@ -1210,6 +1224,7 @@ def update(project, log):
         writes.append(('Loca', loca_path, loca_text))
     for i in stale:
         p.write_skill_effects(i, None, log)
+        p.write_skill_spawns(i, None, log)
     if stale:
         log('Removing ability copies nothing uses any more: ' + ', '.join(stale))
     if effects_changed:
@@ -1236,7 +1251,7 @@ def _bake_group(st, group, keys, kinds, asset, entries, beam_sink=None):
     """Adds the group's textures, named the way CharacterAssetController looks them up. beam_sink(name, key, slot) gets
     each slot that may hold eye beams, bells or fuse spark layers (never baked; beams.py, bells.py, sparks.py)."""
     for key in keys:
-        slot = st['slots'].get(key)
+        slot = p.fold_slot(st['slots'].get(key))  # the slot's own transform, into its layers
         if group == 'class':
             name = asset if key == 'Headgear' else asset + '_Back' if key == 'Headgear_Back' else '%s__%s' % (asset, key)
         elif key in ('MainHand', 'OffHand'):
@@ -1251,4 +1266,4 @@ def _bake_group(st, group, keys, kinds, asset, entries, beam_sink=None):
                 entries[name] = (p.Image.new('RGBA', (2, 2), (0, 0, 0, 0)), (0.0, 0.0))
         elif layers:
             suffix = p.GEAR_SUFFIX.get(key, '')
-            p.bake_slot(entries, name[:len(name) - len(suffix)], suffix, slot, layers)
+            p.bake_slot(entries, name[:len(name) - len(suffix)], suffix, slot, layers, p.sprite_change_layers(st).get(key))

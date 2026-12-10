@@ -35,6 +35,15 @@ public class BoneFrontCover
 	private bool[] m_Front = new bool[0];
 	private Vector3[] m_World = new Vector3[0];
 
+	// The world position of a vertex from SkinnedMeshRenderer.BakeMesh(mesh, true). Unity bakes the scale's size but not
+	// its sign, so a mirrored rig (a pig on the player's side, flipped by its character's -1 x) comes out reversed unless
+	// the sign is put back. Measured in the editor (2026-12-01, BakeMeshProbe): right for flipped and unflipped rigs.
+	public static Vector3 BakedToWorld(Transform renderer, Vector3 baked)
+	{
+		var lossy = renderer.lossyScale;
+		return renderer.position + renderer.rotation * new Vector3(lossy.x < 0f ? -baked.x : baked.x, lossy.y < 0f ? -baked.y : baked.y, baked.z);
+	}
+
 	// renderQueue < 0: the shader's own
 	public BoneFrontCover(string shaderName, int renderQueue = -1)
 	{
@@ -97,11 +106,9 @@ public class BoneFrontCover
 		{
 			m_World = new Vector3[baked.Length];
 		}
-		var origin = skinned.transform.position;
-		var rotation = skinned.transform.rotation;
 		for (var v = 0; v < baked.Length; v++)
 		{
-			var p = origin + rotation * baked[v];
+			var p = BakedToWorld(skinned.transform, baked[v]);
 			m_World[v] = new Vector3(p.x, p.y, z);
 		}
 		if (!Build(layer))

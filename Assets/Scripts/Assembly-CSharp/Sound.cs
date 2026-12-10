@@ -104,8 +104,14 @@ public class Sound : ISound
 		{
 			Source = DIContainerInfrastructure.SecondaryMusicSource;
 		}
-		// the channel's volume setting: a filter on the source when it has its own GameObject, else scaled here
-		var channelScale = AudioChannelGain.Attach(Source, ChannelId) ? 1f : AudioVolume.Get(ChannelId);
+		// The channel's volume setting. Clips playing on the source itself get the AudioChannelGain filter when the source
+		// has its own GameObject, else they are scaled here. One-shots never ADD the filter: they are scaled here, so
+		// character rigs (TriggerSoundByBoneAnimation plays only one-shots) never carry one - the drone's idle hum got
+		// past it and stayed audible at sound volume 0. A source that already has the filter (from a looping sound)
+		// keeps relying on it, so its one-shots are not scaled twice.
+		var channelScale = OneShot && (Source == null || Source.GetComponent<AudioChannelGain>() == null)
+			? AudioVolume.Get(ChannelId)
+			: AudioChannelGain.Attach(Source, ChannelId) ? 1f : AudioVolume.Get(ChannelId);
 		if (OneShot)
 		{
 			if (Muted) 

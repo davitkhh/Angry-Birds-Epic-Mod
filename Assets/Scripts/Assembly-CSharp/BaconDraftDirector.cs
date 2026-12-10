@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ABH.GameDatas;
 using ABH.GameDatas.Battle;
+using ABH.GameDatas.Battle.Skills;
 using ABH.GameDatas.Interfaces;
 using ABH.Shared.BalancingData;
 using ABH.Shared.Generic;
@@ -631,6 +632,20 @@ public class BaconDraftDirector : MonoBehaviour
 
 	// ---------------------------------------------------------------- replacements
 
+	private readonly Dictionary<Faction, HashSet<ICombatant>> m_DefeatedCardPigs = new Dictionary<Faction, HashSet<ICombatant>>();
+
+	// A side's drafted pigs defeated so far (not summons). Incompetent Minions counts them (ModifyDamageByDefeatedPigs).
+	public HashSet<ICombatant> DefeatedCardPigs(Faction faction)
+	{
+		HashSet<ICombatant> set;
+		if (!m_DefeatedCardPigs.TryGetValue(faction, out set))
+		{
+			set = new HashSet<ICombatant>();
+			m_DefeatedCardPigs[faction] = set;
+		}
+		return set;
+	}
+
 	private void OnPigDefeated(BaconDraftPigCombatant pig)
 	{
 		// A summon's spot isn't the formation's: nothing replaces it.
@@ -653,6 +668,7 @@ public class BaconDraftDirector : MonoBehaviour
 			slot.BodyOffset = view.m_AssetController != null && view.m_AssetController.BodyCenter != null ? view.m_AssetController.BodyCenter.position - view.transform.position : new Vector3(0f, 60f, 0f);
 		}
 		m_Fallen[pig.CombatantFaction].Add(slot);
+		DefeatedCardPigs(pig.CombatantFaction).Add(pig);
 		StartCoroutine(RemoveWhenGone(pig));
 	}
 
@@ -1021,8 +1037,8 @@ public class BaconDraftDirector : MonoBehaviour
 			return;
 		}
 		// Charging combatants first (their charge only moves on when they act), then the hardest hitters; stunned
-		// ones would waste a move.
-		var actors = waiting.OrderBy(c => c.IsStunned ? 1 : 0).ThenByDescending(c => c.IsCharging ? 1 : 0).ThenByDescending(c => c.ModifiedAttack * (0.85f + (float)m_Random.NextDouble() * 0.3f)).Take(BaconDraft.MovesPerTurn).ToList();
+		// ones would waste a move, and so would melee-only ones facing only Pie in the Sky foes.
+		var actors = waiting.OrderBy(c => c.IsStunned ? 1 : 0).ThenBy(c => HasNoUsefulMove(battle, c) ? 1 : 0).ThenByDescending(c => c.IsCharging ? 1 : 0).ThenByDescending(c => c.ModifiedAttack * (0.85f + (float)m_Random.NextDouble() * 0.3f)).Take(BaconDraft.MovesPerTurn).ToList();
 		foreach (var combatant in waiting)
 		{
 			if (!actors.Contains(combatant))
@@ -1031,6 +1047,22 @@ public class BaconDraftDirector : MonoBehaviour
 				battle.m_CombatantsNotActed.Remove(combatant);
 			}
 		}
+	}
+
+	// Every attack would be a melee swing at a melee-immune foe (ImmunityToMelee) and there is no support skill.
+	private static bool HasNoUsefulMove(BattleGameData battle, ICombatant combatant)
+	{
+		if (combatant.IsCharging)
+		{
+			return false;
+		}
+		var moves = combatant.GetSkills().Where(s => s != null && !s.m_IsRageSkill).ToList();
+		if (moves.Any(s => s.Model.Balancing.TargetType == SkillTargetTypes.Support || s.Model.Balancing.TargetType == SkillTargetTypes.Combo))
+		{
+			return false;
+		}
+		var attacks = moves.Where(s => s.Model.Balancing.TargetType == SkillTargetTypes.Attack).ToList();
+		return attacks.Count > 0 && attacks.All(s => ImmunityToMelee.IsWastedOnAll(battle, combatant, s));
 	}
 
 	// A player's combatant took its move (the move is given; it may still be playing out). With the last move

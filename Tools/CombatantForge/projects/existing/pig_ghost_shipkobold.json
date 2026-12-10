@@ -87,13 +87,13 @@
    "type": "Attack",
    "source": "pig_attack_ghost_shipkobold",
    "name": "Scare",
-   "desc": "Deals [ff0000]{value_1}[-] damage. [ff0000]{value_3}%[-] chance to stun target for [ff0000]{value_2}[-] turn.",
+   "desc": "Deals [ff0000]{value_1}[-] damage. Every [ff0000]{value_6}[-] attacks in a row on the same target, stuns it for [ff0000]{value_2}[-] turn.",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
    "icon": "AttackCurse",
    "params": {
     "damage_in_percent": 100,
-    "chance": 5,
+    "stun_every": 2,
     "duration": 1
    },
    "values": {
@@ -169,7 +169,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_ghost_shipkobold",
-  "fingerprint": "a63f7914bdbd843e71886f1fbd9cafc295736b57",
+  "fingerprint": "944408b11d23a82445fe311f82bc017e2038277f",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -288,13 +288,13 @@
      "type": "Attack",
      "source": "pig_attack_ghost_shipkobold",
      "name": "Scare",
-     "desc": "Deals [ff0000]{value_1}[-] damage. [ff0000]{value_3}%[-] chance to stun target for [ff0000]{value_2}[-] turn.",
+     "desc": "Deals [ff0000]{value_1}[-] damage. Every [ff0000]{value_6}[-] attacks in a row on the same target, stuns it for [ff0000]{value_2}[-] turn.",
      "color": "E55B5B",
      "atlas": "Skills_Pigs_01",
      "icon": "AttackCurse",
      "params": {
       "damage_in_percent": 100,
-      "chance": 5,
+      "stun_every": 2,
       "duration": 1
      },
      "values": {

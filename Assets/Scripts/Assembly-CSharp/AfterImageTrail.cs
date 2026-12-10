@@ -23,6 +23,9 @@ public class AfterImageTrail : MonoBehaviour
 
 	public float Grow = 1f;
 
+	// What the copies grow around (null: the rig's origin, its feet, so they grow upwards; else e.g. its BodyCenter)
+	public Transform Pivot;
+
 	// Copies sit this far behind the rig (larger z draws further back with the orthographic sort).
 	public float DepthBehind = 1f;
 
@@ -53,11 +56,8 @@ public class AfterImageTrail : MonoBehaviour
 
 	public static AfterImageTrail Begin(Transform rig, Transform parent)
 	{
-		var trail = rig.gameObject.GetComponent<AfterImageTrail>();
-		if (trail == null)
-		{
-			trail = rig.gameObject.AddComponent<AfterImageTrail>();
-		}
+		// a new trail every time, so several (each with its own settings and end) can run on one rig at once
+		var trail = rig.gameObject.AddComponent<AfterImageTrail>();
 		trail.m_Rig = rig;
 		trail.m_Parent = parent;
 		trail.m_Spawning = true;
@@ -119,9 +119,11 @@ public class AfterImageTrail : MonoBehaviour
 		var ghost = new Ghost { Root = new GameObject("AfterImage"), Materials = new List<Material>(), Meshes = new List<Mesh>() };
 		ghost.Root.layer = m_Rig.gameObject.layer;
 		ghost.Root.transform.SetParent(m_Parent, false);
-		// the copy's own origin at the rig (scaling happens around it), shifted by the spread
+		// the copy's own origin at the rig or its pivot (scaling happens around it), shifted by the spread; the parts
+		// keep their world positions when parented below
 		var offset = Spread > 0f ? (Vector3)(UnityEngine.Random.insideUnitCircle * Spread) : Vector3.zero;
-		ghost.Root.transform.position = new Vector3(m_Rig.position.x, m_Rig.position.y, ghost.Root.transform.position.z) + offset;
+		var origin = Pivot != null ? Pivot.position : m_Rig.position;
+		ghost.Root.transform.position = new Vector3(origin.x, origin.y, ghost.Root.transform.position.z) + offset;
 		ghost.Start = ghost.Root.transform.position;
 		foreach (var renderer in m_Rig.GetComponentsInChildren<Renderer>())
 		{
@@ -130,12 +132,16 @@ public class AfterImageTrail : MonoBehaviour
 				continue;  // (shadows aren't copied)
 			}
 			Mesh mesh;
+			var baked = false;
 			var skinned = renderer as SkinnedMeshRenderer;
 			if (skinned != null)
 			{
-				// Baked without the renderer's scale; the copy's transform puts it back (pigs face left with -1 x).
+				// Baked with the renderer's scale; Unity leaves out its sign, which the copy's scale puts back (a pig on the
+				// player's side is flipped by its character's -1 x; without the sign its copies faced the other way).
+				// See BoneFrontCover.BakedToWorld.
 				mesh = new Mesh();
-				skinned.BakeMesh(mesh);
+				skinned.BakeMesh(mesh, true);
+				baked = true;
 				DropShadow(skinned, mesh);
 			}
 			else
@@ -151,7 +157,8 @@ public class AfterImageTrail : MonoBehaviour
 			copy.layer = renderer.gameObject.layer;
 			copy.transform.position = renderer.transform.position + new Vector3(0f, 0f, DepthBehind);
 			copy.transform.rotation = renderer.transform.rotation;
-			copy.transform.localScale = renderer.transform.lossyScale;
+			var lossy = renderer.transform.lossyScale;
+			copy.transform.localScale = baked ? new Vector3(lossy.x < 0f ? -1f : 1f, lossy.y < 0f ? -1f : 1f, 1f) : lossy;
 			copy.transform.SetParent(ghost.Root.transform, true);
 			copy.AddComponent<MeshFilter>().sharedMesh = mesh;
 			var copyRenderer = copy.AddComponent<MeshRenderer>();

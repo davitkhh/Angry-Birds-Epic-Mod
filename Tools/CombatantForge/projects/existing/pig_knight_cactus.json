@@ -25,6 +25,44 @@
      "sy": 1,
      "shear": 0,
      "pair": "g_class"
+    },
+    {
+     "uid": "nxhelm01",
+     "src": "upload:Pigs/Headgear/Headgear_CactusKnightExtending.png",
+     "name": "Headgear_CactusKnightExtending",
+     "item": "Headgear_CactusKnightExtending",
+     "w": 295,
+     "h": 210,
+     "pivot": [
+      -0.0742312,
+      -0.2255655
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "hidden": false
+    },
+    {
+     "uid": "nxhelm02",
+     "src": "upload:Pigs/Headgear/Headgear_CactusKnightExtended.png",
+     "name": "Headgear_CactusKnightExtended",
+     "item": "Headgear_CactusKnightExtended",
+     "w": 338,
+     "h": 232,
+     "pivot": [
+      -0.0781012,
+      -0.221417
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "hidden": false
     }
    ],
    "hidden": false,
@@ -58,6 +96,25 @@
   "MainHand": {
    "layers": [
     {
+     "uid": "7p5o6jlp",
+     "src": "upload:Pigs/MainHand/MainHand_CactusKnightPlucked.png",
+     "name": "MainHand_CactusKnightPlucked",
+     "item": "MainHand_CactusKnightPlucked",
+     "w": 203,
+     "h": 109,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 72.63848103151787,
+     "ty": -1.088369325853506,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "hidden": false
+    },
+    {
      "uid": "g1f9cdfc",
      "src": "4142b4c44d580c74cbc982365e4eb077:MainHand_CactusKnight",
      "name": "MainHand_CactusKnight",
@@ -73,7 +130,8 @@
      "rot": 0,
      "sx": 1,
      "sy": 1,
-     "shear": 0
+     "shear": 0,
+     "hidden": false
     }
    ],
    "hidden": false,
@@ -98,6 +156,44 @@
      "sx": 1,
      "sy": 1,
      "shear": 0
+    },
+    {
+     "uid": "nxshld01",
+     "src": "upload:Pigs/OffHand/OffHand_CactusKnightExtending.png",
+     "name": "OffHand_CactusKnightExtending",
+     "item": "OffHand_CactusKnightExtending",
+     "w": 146,
+     "h": 138,
+     "pivot": [
+      0.0385274,
+      -0.0026203
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "hidden": false
+    },
+    {
+     "uid": "nxshld02",
+     "src": "upload:Pigs/OffHand/OffHand_CactusKnightExtended.png",
+     "name": "OffHand_CactusKnightExtended",
+     "item": "OffHand_CactusKnightExtended",
+     "w": 165,
+     "h": 159,
+     "pivot": [
+      0.0189394,
+      0.0008704
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "hidden": false
     }
    ],
    "hidden": false,
@@ -106,74 +202,247 @@
  },
  "abilities": [
   {
-   "uid": "a0_3a948",
-   "origin": "pig_attack_knight_cactus",
+   "uid": "wnn6kwj6",
    "type": "Attack",
-   "source": "pig_attack_knight_cactus",
    "name": "Spiky Blow",
-   "desc": "Deals [ff0000]{value_1}[-] damage. Target also takes [ff0000]{value_7}[-] damage per turn for the next [ff0000]{value_2}[-] turns.\t",
+   "desc": "Deals [ff0000]{value_1}[-] damage and [ff0000]{value_7}[-] damage to all other enemies",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
-   "icon": "AttackCurse",
+   "icon": "Attack",
+   "design": "Deals 80% damage and 35% damage to all other enemies",
+   "effects": [
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "SkillFX_Generic_BodyAirstream_Large",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Movement",
+     "delay": 0.1,
+     "target": "Origin",
+     "anchor": "MainHand",
+     "prefab": "SkillFX_WeaponEffect_Strike_VeryLarge",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "UseTargetBoneRotation": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_ShatteredEarth_Strong",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "",
+     "onHit": true,
+     "onHitPrefix": "SkillFX_Hit_Single",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Center",
+     "prefab": "SkillFX_Hit_Impact_Top",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Target",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_Hit_Heavy",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Bottom",
+     "prefab": "SkillFX_GroundImpact_Dust_Large",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {
+      "DoNotParentOnBone": "1"
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Bottom",
+     "prefab": "Camera_Shake_Massive",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {}
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "sprite": {
+      "dur": 1,
+      "slot": "MainHand",
+      "to": "7p5o6jlp"
+     }
+    }
+   ],
+   "nameId": "forge_attack_cactus_spiky_blow",
+   "written": true,
+   "template": "AttackWithCollateralDamage",
    "params": {
-    "damage_in_percent": 35,
-    "dot_chance": 100,
-    "dot_damage_in_percent": 100
+    "damage_in_percent": 80,
+    "collateral_damage_in_percent": 35,
+    "additional_enemies_affected": 99
    },
+   "duration": 0,
    "values": {
     "{value_1}": {
      "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
     },
-    "{value_5}": {
+    "{value_2}": {
      "expr": "(p(\"charge\"))"
-    },
-    "{value_7}": {
-     "expr": "((p(\"dot_damage_in_percent\")) / 100 * A)"
     },
     "{value_4}": {
      "expr": "(p(\"attack_count\"))"
     },
-    "{value_2}": {
-     "expr": "D"
-    },
-    "{value_3}": {
-     "expr": "(p(\"dot_chance\"))"
-    },
-    "{value_6}": {
-     "expr": "p(\"dot_damage_in_percent\") / 100 * A"
+    "{value_7}": {
+     "expr": "(A * ((p(\"collateral_damage_in_percent\")) / 100))"
     }
    },
-   "template": "AttackAndApplyDotSkill",
-   "duration": 3,
-   "design": ""
+   "templateSpawns": [],
+   "spawns": [
+    {
+     "uid": "needle01",
+     "projectile": "ForgeProjectile_cactus_needle",
+     "from": "event",
+     "mode": "carry"
+    }
+   ]
   },
   {
    "uid": "a1_6aede",
    "origin": "pig_support_knight_cactus",
    "type": "Support",
    "source": "pig_support_knight_cactus",
-   "name": "Reflect",
-   "desc": "Enemies attacking the target receive [ff0000]{value_1}[-] damage per attack. Lasts [00a800]{value_2}[-] turns.",
+   "name": "Piercing Itch",
+   "desc": "Enemies attacking the target take [ff0000]{value_4}[-] damage per attack, plus [ff0000]{value_1}[-] damage per turn for [ff0000]{value_3}[-] turns. Lasts [00a800]{value_2}[-] turns.",
    "color": "8CCB50",
    "atlas": "Skills_Pigs_01",
    "icon": "Blessing",
    "params": {
-    "enemy_damage_retaliated_percent": 65
+    "enemy_damage_retaliated_percent": 65,
+    "dot_damage_in_percent": 20,
+    "dot_duration": 3
    },
    "values": {
     "{value_1}": {
-     "expr": "((((p(\"enemy_damage_retaliated_percent\")) / 100) * A))"
+     "expr": "((p(\"dot_damage_in_percent\")) / 100 * A)"
     },
     "{value_2}": {
      "expr": "(D)"
     },
     "{value_3}": {
-     "expr": "((p(\"enemy_damage_retaliated_percent\")))"
+     "expr": "p(\"dot_duration\") || D"
+    },
+    "{value_4}": {
+     "expr": "p(\"enemy_damage_retaliated_percent\") / 100 * A"
     }
    },
-   "template": "ThornSkill",
+   "template": "DotAttackerSkill",
    "duration": 3,
-   "design": ""
+   "design": "Enemies attacking the target take damage and 20% dot for every attack for 3 turns. Lasts 3 turns",
+   "nameId": "forge_support_cactus_itching_pierce",
+   "written": true,
+   "templateSpawns": [],
+   "effects": [
+    {
+     "timing": "Retaliate",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "sprite": {
+      "slot": "OffHand",
+      "to": "nxshld01",
+      "dur": 0.05
+     },
+     "onlySelf": true
+    },
+    {
+     "timing": "Retaliate",
+     "delay": 0.05,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "sprite": {
+      "slot": "OffHand",
+      "to": "nxshld02",
+      "dur": 0.5
+     },
+     "onlySelf": true
+    },
+    {
+     "timing": "Retaliate",
+     "delay": 0.55,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "sprite": {
+      "slot": "OffHand",
+      "to": "nxshld01",
+      "dur": 0.07
+     },
+     "onlySelf": true
+    }
+   ]
   },
   {
    "uid": "a2_5f17f",
@@ -181,23 +450,83 @@
    "type": "Passive",
    "source": "pig_passive_ironclad",
    "name": "Ironclad",
-   "desc": "[0000ff]Passive:[-] Damage less than [ff0000]{value_1}[-] deals only half the damage.",
+   "desc": "[0000ff]Passive:[-] Damage less than [ff0000]{value_1}[-] deals only half the damage. Attackers whose direct attack deals less than [ff0000]{value_1}[-] take [ff0000]{value_3}[-] damage.",
    "color": "BEE8FE",
    "atlas": "Skills_Pigs_01",
    "icon": "PassiveEffect",
    "params": {
     "refdamage_percent": 22,
-    "lower_or_higher": -1
+    "lower_or_higher": -1,
+    "recoil_health_percent": 22
    },
    "values": {
+    "{value_2}": {
+     "expr": "(p(\"recoil_percent\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"recoil_health_percent\") / 100 * H"
+    },
     "{value_1}": {
      "expr": "p(\"refdamage_percent\")",
      "percent": true
     }
    },
-   "template": "IgnoreDamage",
+   "template": "IroncladThorns",
    "duration": -1,
-   "design": ""
+   "design": "Attackers whose direct attack deals less than the ironclad's threshold take 22% of the knight's hp as damage (splash, collateral, chains, ricochets and damage over time don't trigger it)",
+   "nameId": "forge_passive_cactus_ironclad",
+   "written": true,
+   "templateSpawns": [],
+   "effects": [
+    {
+     "timing": "Retaliate",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "sprite": {
+      "slot": "Headgear",
+      "to": "nxhelm01",
+      "dur": 0.05
+     }
+    },
+    {
+     "timing": "Retaliate",
+     "delay": 0.05,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "sprite": {
+      "slot": "Headgear",
+      "to": "nxhelm02",
+      "dur": 0.5
+     }
+    },
+    {
+     "timing": "Retaliate",
+     "delay": 0.55,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_SpriteChange",
+     "onHit": false,
+     "onHitPrefix": "",
+     "doNotMirror": false,
+     "raw": {},
+     "sprite": {
+      "slot": "Headgear",
+      "to": "nxhelm01",
+      "dur": 0.07
+     }
+    }
+   ]
   }
  ],
  "weapon": {

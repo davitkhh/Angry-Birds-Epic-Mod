@@ -1,0 +1,455 @@
+{
+ "kind": "existing",
+ "id": "pig_moustache_pirate_captain_redbeard",
+ "name": "Captain Red Beard",
+ "rig": "MoustachePig",
+ "variant": "pirate",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "81ef008026084a94a881cbb99fcdb71e:Headgear_CaptainRedBeard",
+     "name": "Headgear_CaptainRedBeard",
+     "item": "Headgear_CaptainRedBeard",
+     "w": 302,
+     "h": 252,
+     "pivot": [
+      0.10714285,
+      -0.1316114
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "g6917eb7",
+     "src": "81ef008026084a94a881cbb99fcdb71e:Headgear_CaptainRedBeard_Back",
+     "name": "Headgear_CaptainRedBeard_Back",
+     "item": "Headgear_CaptainRedBeard",
+     "w": 214,
+     "h": 106,
+     "pivot": [
+      0.26838195,
+      0.4090799
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "pair": "g_class"
+    }
+   ],
+   "hidden": false,
+   "active": "g6917eb7"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "81ef008026084a94a881cbb99fcdb71e:MainHand_CaptainRedBeard",
+     "name": "MainHand_CaptainRedBeard",
+     "item": "MainHand_CaptainRedBeard",
+     "w": 286,
+     "h": 90,
+     "pivot": [
+      -0.3,
+      -0.05107143
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_813c0",
+   "origin": "pig_support_moustache_pirate_captain",
+   "type": "Support",
+   "source": "pig_support_moustache_pirate_captain",
+   "name": "Call Aid",
+   "desc": "[0000ff]Charge:[-] [ff0000]{value_3}[-] or [ff0000]{value_2}[-] turns. Summons pirate allies.",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Reinforcements",
+   "params": {
+    "summon_pirate": 1,
+    "charge": 2,
+    "charge_min": 1,
+    "use_amount": 1,
+    "table_by_queued_charge": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "(F)"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_3}": {
+     "expr": "(p(\"charge_min\"))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "SummonCombatant",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_6c491",
+   "origin": "pig_attack_moustache_pirate_captain_01",
+   "type": "Attack",
+   "source": "pig_attack_moustache_pirate_captain_01",
+   "name": "Stinkeye",
+   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage and makes all pirate attack on the target [ff0000]{value_3}%[-] as effective for [ff0000]{value_2}[-] turns. If every bird is affected by Stinkeye the effect gets prolonged for [ff0000]{value_5}[-] turns and pirate attacks become [ff0000]{value_6}%[-] as effective.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 100,
+    "attack_count": 2,
+    "bonus_in_percent": 40,
+    "empowered_bonus_in_percent": 80,
+    "empowered_duration": 3
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(100 + (p(\"bonus_in_percent\")))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_5}": {
+     "expr": "(p(\"empowered_duration\"))"
+    },
+    "{value_6}": {
+     "expr": "(100 + (p(\"empowered_bonus_in_percent\")))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "Stinkeye",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a2_11cf0",
+   "origin": "pig_passive_dirtytricks",
+   "type": "Passive",
+   "source": "pig_passive_dirtytricks",
+   "name": "Dirty Tricks",
+   "desc": "[0000ff]Passive:[-] Immune to harmful effects.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {},
+   "values": {},
+   "templateSpawns": [],
+   "template": "ImmunityToCurses",
+   "duration": -1,
+   "design": ""
+  },
+  {
+   "uid": "a3_67846",
+   "origin": "pig_passive_incompetentminions",
+   "type": "Passive",
+   "source": "pig_passive_incompetentminions",
+   "name": "Incompetent Minions",
+   "desc": "[0000ff]Passive:[-] Damage increased by [00a800]{value_3}%[-] for each knocked out ally.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "percent_per_pig": 25
+   },
+   "values": {
+    "{value_3}": {
+     "expr": "(p(\"percent_per_pig\"))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "ModifyDamageByDefeatedPigs",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 250,
+  "attack": 15,
+  "sizeType": "Large",
+  "sizeScale": 1,
+  "strength": 6,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig6_defeated_gold": 1,
+   "loot_pig6_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_moustache_pirate_captain_redbeard",
+  "fingerprint": "67da9ff642a13a77ccfcc21d2b1e09a5685f66c1",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_support_moustache_pirate_captain"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Captain Red Beard",
+   "rig": "MoustachePig",
+   "variant": "pirate",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "81ef008026084a94a881cbb99fcdb71e:Headgear_CaptainRedBeard",
+       "name": "Headgear_CaptainRedBeard",
+       "item": "Headgear_CaptainRedBeard",
+       "w": 302,
+       "h": 252,
+       "pivot": [
+        0.10714285,
+        -0.1316114
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "Headgear_Back": {
+     "layers": [
+      {
+       "uid": "g6917eb7",
+       "src": "81ef008026084a94a881cbb99fcdb71e:Headgear_CaptainRedBeard_Back",
+       "name": "Headgear_CaptainRedBeard_Back",
+       "item": "Headgear_CaptainRedBeard",
+       "w": 214,
+       "h": 106,
+       "pivot": [
+        0.26838195,
+        0.4090799
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0,
+       "pair": "g_class"
+      }
+     ],
+     "hidden": false,
+     "active": "g6917eb7"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "81ef008026084a94a881cbb99fcdb71e:MainHand_CaptainRedBeard",
+       "name": "MainHand_CaptainRedBeard",
+       "item": "MainHand_CaptainRedBeard",
+       "w": 286,
+       "h": 90,
+       "pivot": [
+        -0.3,
+        -0.05107143
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 250,
+    "attack": 15,
+    "sizeType": "Large",
+    "sizeScale": 1,
+    "strength": 6,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig6_defeated_gold": 1,
+     "loot_pig6_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_813c0",
+     "origin": "pig_support_moustache_pirate_captain",
+     "type": "Support",
+     "source": "pig_support_moustache_pirate_captain",
+     "name": "Call Aid",
+     "desc": "[0000ff]Charge:[-] [ff0000]{value_3}[-] or [ff0000]{value_2}[-] turns. Summons pirate allies.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Reinforcements",
+     "params": {
+      "summon_pirate": 1,
+      "charge": 2,
+      "charge_min": 1,
+      "use_amount": 1,
+      "table_by_queued_charge": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(F)"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_3}": {
+       "expr": "(p(\"charge_min\"))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "SummonCombatant",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_6c491",
+     "origin": "pig_attack_moustache_pirate_captain_01",
+     "type": "Attack",
+     "source": "pig_attack_moustache_pirate_captain_01",
+     "name": "Stinkeye",
+     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage and makes all pirate attack on the target [ff0000]{value_3}%[-] as effective for [ff0000]{value_2}[-] turns. If every bird is affected by Stinkeye the effect gets prolonged for [ff0000]{value_5}[-] turns and pirate attacks become [ff0000]{value_6}%[-] as effective.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 100,
+      "attack_count": 2,
+      "bonus_in_percent": 40,
+      "empowered_bonus_in_percent": 80,
+      "empowered_duration": 3
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(100 + (p(\"bonus_in_percent\")))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"empowered_duration\"))"
+      },
+      "{value_6}": {
+       "expr": "(100 + (p(\"empowered_bonus_in_percent\")))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "Stinkeye",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a2_11cf0",
+     "origin": "pig_passive_dirtytricks",
+     "type": "Passive",
+     "source": "pig_passive_dirtytricks",
+     "name": "Dirty Tricks",
+     "desc": "[0000ff]Passive:[-] Immune to harmful effects.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {},
+     "values": {},
+     "templateSpawns": [],
+     "template": "ImmunityToCurses",
+     "duration": -1,
+     "design": ""
+    },
+    {
+     "uid": "a3_67846",
+     "origin": "pig_passive_incompetentminions",
+     "type": "Passive",
+     "source": "pig_passive_incompetentminions",
+     "name": "Incompetent Minions",
+     "desc": "[0000ff]Passive:[-] Damage increased by [00a800]{value_3}%[-] for each knocked out ally.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "percent_per_pig": 25
+     },
+     "values": {
+      "{value_3}": {
+       "expr": "(p(\"percent_per_pig\"))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "ModifyDamageByDefeatedPigs",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

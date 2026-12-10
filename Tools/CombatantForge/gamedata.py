@@ -23,7 +23,7 @@ CHARACTERS = os.path.join(ASSETS, 'Resources', 'Prefabs', '4_Characters')
 UPLOADS = os.path.join(ASSETS, 'content', '4_Characters', '_Forge')
 BALANCING = os.path.join(ASSETS, 'BalancingData')
 META_TEMPLATE = os.path.join(ASSETS, 'content', '4_Characters', '2_Pigs', '1_MinionPig', 'BodyParts', 'Headgear_RogueRoyal.png.meta')
-CACHE_VERSION = 12
+CACHE_VERSION = 13
 
 RIG_DIRS = (('1_Birds', 'bird'), ('2_Pigs', 'pig'), ('8_Base', 'pig'))
 BIRD_RIGS_ELSEWHERE = {'MightyEagle'}
@@ -854,7 +854,8 @@ def rig_icon(rig_id, variant='', slots=None, path=None):
     path = path or os.path.join(CACHE, 'icons', '%s_%s.%d.png' % (rig_id, variant or 'base', CACHE_VERSION))
     if os.path.exists(path) and os.path.getmtime(path) >= rig_mtime(rig_id):
         return open(path, 'rb').read()
-    slots = slots or {}
+    import publish
+    slots = publish.fold_slots(slots)  # each slot's own transform, into its layers
     rig = json.loads(rig_json(rig_id))
     clip = next((c for c in rig['clips'] if c['name'] == 'Idle' and c['tex']), None) or next(c for c in rig['clips'] if c['tex'])
     tracks = {int(k): v for k, v in clip['tracks'].items()}
@@ -1286,6 +1287,11 @@ VALUE_OVERRIDES = {'IgnoreDamage': {'{value_1}': {'expr': 'p("refdamage_percent"
                    'ReduceRageAttackSkill': {'{value_2}': {'expr': 'p("charge")'}},
                    'AttackAndApplyDotSkill': {'{value_6}': {'expr': 'p("dot_damage_in_percent") / 100 * A'}},
                    'IgnoreDamageSummonCombatant': {'{value_1}': {'expr': 'p("refdamage_percent")', 'percent': True}},
+                   # m_DotDuration = TryGetValue("dot_duration", ...) ? duration : m_BuffDuration
+                   'DotAttackerSkill': {'{value_3}': {'expr': 'p("dot_duration") || D'},
+                                        '{value_4}': {'expr': 'p("enemy_damage_retaliated_percent") / 100 * A'}},
+                   # Cactus Knight Ironclad: attackers under the threshold take a share of the owner's max health.
+                   'IroncladThorns': {'{value_3}': {'expr': 'p("recoil_health_percent") / 100 * H'}},
                    # The counter replays the combatant's first ability at counter_damage %.
                    'ShelterAndCounterAlly': {'{value_1}': {'expr': 'p("counter_damage") / 100 * q("damage_in_percent", 100) / 100 * A'},
                                              '{value_4}': {'expr': 'Math.max(1, q("attack_count", 1))'}}}
@@ -1428,6 +1434,31 @@ def template_values(template):
     return result
 
 
+SPAWN_LINE = re.compile(r'//\s*forge:spawn\s+(\{.*\})\s*$', re.M)
+
+
+def template_spawns(template):
+    """Projectiles a template fires by itself, beyond the ability's own shot (PopcornAttack's popcorn), declared in its
+    C# as `// forge:spawn {json}` lines, base classes first. The Forge's ability preview flies them (app.js Spawned
+    projectiles); the game does what the template's code does. A line that isn't JSON is skipped. Preview only."""
+    chain, name = [], template
+    while name and _template_source(name) and name not in chain:
+        chain.append(name)
+        m = re.search(r'class\s+%s\s*:\s*(\w+)' % re.escape(name), _template_source(name))
+        name = m.group(1) if m else None
+    out = []
+    for name in reversed(chain):
+        for m in SPAWN_LINE.finditer(_template_source(name)):
+            try:
+                rule = json.loads(m.group(1))
+            except ValueError:
+                continue
+            if isinstance(rule, dict) and (rule.get('projectile') or rule.get('projectileParam')):
+                rule.setdefault('uid', 't%d' % len(out))
+                out.append(rule)
+    return out
+
+
 def skills_catalog():
     rows = json.load(open(os.path.join(BALANCING, 'SkillBalancingData.json'), encoding='utf-8'))
     texts = loca_texts()
@@ -1443,6 +1474,7 @@ def skills_catalog():
         out.append({'id': r['NameId'], 'name': texts.get(loca + '_name', r['NameId']), 'desc': texts.get(loca + '_desc', ''), 'type': r['TargetType'],
                     'template': r.get('SkillTemplateType', ''), 'params': params, 'atlas': r.get('IconAtlasId', ''), 'icon': r.get('IconAssetId', ''),
                     'color': color, 'duration': r.get('EffectDuration', 0), 'values': template_values(r.get('SkillTemplateType', '')),
+                    'spawns': template_spawns(r.get('SkillTemplateType', '')),
                     'asset': r.get('AssetId', ''), 'recipe': r['NameId'].startswith('combo_')})
     return out
 

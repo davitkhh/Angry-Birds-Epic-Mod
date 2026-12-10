@@ -129,6 +129,65 @@ def down(img):
     return img.resize((img.width // SS, img.height // SS), Image.BOX)
 
 
+# Hand-drawn ink: the outline's weight varies like a pen line instead of a uniform ring. Thin where the light hits
+# (top-left), heavy on the shadow side (bottom-right), swelling slowly along the stroke, with a slight wobble at its
+# outer edge; on the heavy side it also bites a little into the fill like an inked line drawn over the colour.
+# Width outside the shape = w * (INK_MIN + (INK_MAX - INK_MIN) * t), t = 0..1 from the field below.
+INK_MIN = 0.4
+INK_MAX = 1.45      # bell cells pad OUTLINE_W + 0.6 = 1.65 rig px: the heaviest line must still fit
+INK_OVER = 0.4      # how far (x w) the heaviest line reaches over the fill
+INK_LEVELS = 7
+INK_LIGHT = (0.55, 0.83)   # direction AWAY from the light (toward the shadow), image y down
+
+
+def _noise(size, cell, rnd, blur):
+    """Smooth value noise 0..255 with features about `cell` rig px apart."""
+    w, h = size
+    gw = max(2, int(math.ceil(w / (cell * K))) + 2)
+    gh = max(2, int(math.ceil(h / (cell * K))) + 2)
+    g = Image.new('L', (gw, gh))
+    g.putdata([int(255 * rnd.random()) for _ in range(gw * gh)])
+    n = g.resize((gw * int(cell * K), gh * int(cell * K)), Image.BICUBIC).crop((0, 0, w, h))
+    return n.filter(ImageFilter.GaussianBlur(blur * K))
+
+
+def ink(shape, w, seed, keep_out=None):
+    """Alpha mask (hi-res) of a hand-drawn outline around `shape`, base weight `w` rig px. `keep_out` = pixels the
+    line may not cover (e.g. most of a hanger loop's hole)."""
+    import random
+    rnd = random.Random('ink/%s' % seed)
+    size = shape.size
+    hard = shape.point(lambda v: 255 if v > 127 else 0)
+    bx = hard.getbbox() or (0, 0, size[0], size[1])
+    cx, cy = (bx[0] + bx[2]) / 2.0, (bx[1] + bx[3]) / 2.0
+    rad = max(1.0, math.hypot(bx[2] - bx[0], bx[3] - bx[1]) / 2.0)
+    lx, ly = INK_LIGHT
+    # weight field: light direction + a slow swell along the stroke + a quicker hand wobble
+    grad = Image.new('L', size)
+    grad.putdata([max(0, min(255, int(255 * (0.5 + 0.62 * (((x - cx) * lx + (y - cy) * ly) / rad)))))
+                  for y in range(size[1]) for x in range(size[0])])
+    swell = _noise(size, 4.0 * max(w, 0.6), rnd, 0.5)
+    wobble = _noise(size, 0.9, rnd, 0.12)
+    field = Image.blend(Image.blend(grad, swell, 0.45), wobble, 0.3)
+    rings = []
+    for i in range(INK_LEVELS):
+        t = i / (INK_LEVELS - 1.0)
+        ro = max(1, int(round(w * (INK_MIN + (INK_MAX - INK_MIN) * t) * K)))
+        grown = hard.filter(ImageFilter.MaxFilter(2 * ro + 1))
+        ri = int(round(w * INK_OVER * max(0.0, t - 0.35) / 0.65 * K))
+        inner = hard.filter(ImageFilter.MinFilter(2 * ri + 1)) if ri > 0 else hard
+        rings.append(ImageChops.subtract(grown, inner))
+    line = rings[0]
+    for i in range(1, INK_LEVELS):
+        thr = int(255 * (i - 0.5) / (INK_LEVELS - 1.0))
+        m = field.point(lambda v, thr=thr: 255 if v > thr else 0).filter(ImageFilter.GaussianBlur(0.25 * K))
+        line = Image.composite(rings[i], line, m)
+    line = line.filter(ImageFilter.GaussianBlur(0.12 * K))
+    if keep_out is not None:
+        line = ImageChops.subtract(line, keep_out)
+    return line
+
+
 def finish(img, shape, body, rough, patina, seed):
     """A metal's surface on a drawn bell (before its outline): rough metal loses the hard cel bands and the sharp glint
     to soft broad gradients and gets cast pitting; patina tints the shaded recesses."""
@@ -208,10 +267,9 @@ def bell(scale, metal=None):
     ImageDraw.Draw(hole).ellipse([P((lc[0] - ri, lc[1] - ri), o), P((lc[0] + ri, lc[1] + ri), o)], fill=255)
     shape = ImageChops.lighter(body, loop)
     shape = ImageChops.subtract(shape, hole)
-    out_m = ImageChops.subtract(dilate(shape, OUTLINE_W), shape)
-    # the loop's hole keeps an inner outline too
-    hole_ring = ImageChops.subtract(hole, ImageChops.subtract(hole, dilate(ImageChops.subtract(shape, hole), OUTLINE_W * 0.7)))
-    out_m = ImageChops.lighter(out_m, ImageChops.multiply(hole_ring, hole))
+    # the loop's hole keeps a thin inner outline, never filled shut
+    out_m = ink(shape, OUTLINE_W, 'bell/%s/%s' % (metal['name'] if metal else '', scale),
+                keep_out=ImageChops.subtract(hole, dilate(shape, OUTLINE_W * 0.7)))
     img = hires(w, h)
     fill(img, shape, BODY)
 
@@ -277,7 +335,7 @@ def clapper(scale):
     d = ImageDraw.Draw(shape)
     d.rectangle([P((-0.5, 0), o), P((0.5, rod), o)], fill=255)
     d.ellipse([P((-r, rod - r), o), P((r, rod + r), o)], fill=255)
-    out_m = ImageChops.subtract(dilate(shape, OUTLINE_W * 0.8), shape)
+    out_m = ink(shape, OUTLINE_W * 0.8, 'clapper/%s' % scale)
     img = hires(w, h)
     fill(img, shape, IRON)
     sh = mask(w, h)
@@ -301,7 +359,7 @@ def ring(scythe):
     d = ImageDraw.Draw(shape)
     d.ellipse([P((c[0] - ro, c[1] - ro), o), P((c[0] + ro, c[1] + ro), o)], fill=255)
     d.ellipse([P((c[0] - ri, c[1] - ri), o), P((c[0] + ri, c[1] + ri), o)], fill=0)
-    out_m = ImageChops.subtract(dilate(shape, RING_OUTLINE), shape)
+    out_m = ink(shape, RING_OUTLINE, 'ring/%s' % w)
     img = hires(w, h)
     fill(img, shape, IRON)
     # lit upper-left arc, shaded lower-right arc
@@ -329,7 +387,7 @@ def ring_plain():
     d = ImageDraw.Draw(shape)
     d.ellipse([P((c[0] - ro, c[1] - ro), o), P((c[0] + ro, c[1] + ro), o)], fill=255)
     d.ellipse([P((c[0] - ri, c[1] - ri), o), P((c[0] + ri, c[1] + ri), o)], fill=0)
-    out_m = ImageChops.subtract(dilate(shape, RING_OUTLINE), shape)
+    out_m = ink(shape, RING_OUTLINE, 'ring/%s' % w)
     img = hires(w, h)
     fill(img, shape, IRON)
     for colour, a0, a1 in ((IRON_LIT, 150, 260), (IRON_SHADE, -40, 80)):
@@ -348,7 +406,7 @@ def ding():
     d = ImageDraw.Draw(shape)
     cx, cy, r = -3.0, 5.5, 6.6
     d.arc([P((cx - r, cy - r), o), P((cx + r, cy + r), o)], -48, 48, fill=255, width=int(1.3 * K))
-    out_m = ImageChops.subtract(dilate(shape, 0.65), shape)
+    out_m = ink(shape, 0.65, 'ding')
     img = hires(w, h)
     fill(img, shape, GLINT)
     fill(img, out_m, OUTLINE)

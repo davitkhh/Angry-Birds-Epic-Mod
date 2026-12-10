@@ -1,0 +1,345 @@
+{
+ "kind": "existing",
+ "id": "pig_pirate_veteran",
+ "name": "Pirate Veteran",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "24737ef5c450b084e84264d632831bbc:Headgear_Pirate",
+     "name": "Headgear_Pirate",
+     "item": "Headgear_Pirate",
+     "w": 254,
+     "h": 101,
+     "pivot": [
+      -0.2517857,
+      0.2155587
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "03d66405acdb9b940b9c794b5691985a:MainHand_AirPirate",
+     "name": "MainHand_AirPirate",
+     "item": "MainHand_AirPirate",
+     "w": 128,
+     "h": 112,
+     "pivot": [
+      -0.33749998,
+      -0.33367345
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_01799",
+   "origin": "pig_attack_pirate_veteran",
+   "type": "Attack",
+   "source": "pig_attack_pirate_veteran",
+   "name": "Seasoned Strike",
+   "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 100,
+    "attack_count": 3
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_2}": {
+     "expr": "(p(\"charge\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"attack_count\"))"
+    },
+    "{value_3}": {
+     "expr": "p(\"charge\")"
+    }
+   },
+   "templateSpawns": [],
+   "template": "SimpleAttackSkill",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_59234",
+   "origin": "pig_support_pirate_adventurer",
+   "type": "Support",
+   "source": "pig_support_pirate_adventurer",
+   "name": "Counter",
+   "desc": "Target counters enemy attacks with its own attack, dealing [ff0000]{value_7}%[-] damage. Lasts [ff0000]{value_2}[-] turns.",
+   "color": "8CCB50",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Blessing",
+   "params": {
+    "counter": 100,
+    "damage_in_percent": 200
+   },
+   "values": {
+    "{value_6}": {
+     "expr": "(p(\"damage_in_percent\"))"
+    },
+    "{value_7}": {
+     "expr": "(p(\"damage_in_percent\"))"
+    },
+    "{value_2}": {
+     "expr": "D"
+    },
+    "{value_3}": {
+     "expr": "(p(\"counter\"))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "CounterEnemiesBlessing",
+   "duration": 3,
+   "design": ""
+  },
+  {
+   "uid": "a2_11cf0",
+   "origin": "pig_passive_dirtytricks",
+   "type": "Passive",
+   "source": "pig_passive_dirtytricks",
+   "name": "Dirty Tricks",
+   "desc": "[0000ff]Passive:[-] Immune to harmful effects.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": null,
+   "values": {},
+   "templateSpawns": [],
+   "template": "ImmunityToCurses",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 2,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Smash",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 170,
+  "attack": 11,
+  "sizeType": "Large",
+  "sizeScale": 1.25,
+  "strength": 6,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig6_defeated_gold": 1,
+   "loot_pig6_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_pirate_veteran",
+  "fingerprint": "93423713ff553ec0145398d5b71fc6a7244eab48",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 60,
+    "ComboChain": [
+     "pig_attack_pirate_veteran"
+    ]
+   },
+   {
+    "Percentage": 40,
+    "ComboChain": [
+     "pig_support_pirate_adventurer"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Pirate Veteran",
+   "rig": "PigPirate",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "24737ef5c450b084e84264d632831bbc:Headgear_Pirate",
+       "name": "Headgear_Pirate",
+       "item": "Headgear_Pirate",
+       "w": 254,
+       "h": 101,
+       "pivot": [
+        -0.2517857,
+        0.2155587
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "03d66405acdb9b940b9c794b5691985a:MainHand_AirPirate",
+       "name": "MainHand_AirPirate",
+       "item": "MainHand_AirPirate",
+       "w": 128,
+       "h": 112,
+       "pivot": [
+        -0.33749998,
+        -0.33367345
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 2,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Smash",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 170,
+    "attack": 11,
+    "sizeType": "Large",
+    "sizeScale": 1.25,
+    "strength": 6,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig6_defeated_gold": 1,
+     "loot_pig6_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_01799",
+     "origin": "pig_attack_pirate_veteran",
+     "type": "Attack",
+     "source": "pig_attack_pirate_veteran",
+     "name": "Seasoned Strike",
+     "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 100,
+      "attack_count": 3
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"charge\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"attack_count\"))"
+      },
+      "{value_3}": {
+       "expr": "p(\"charge\")"
+      }
+     },
+     "templateSpawns": [],
+     "template": "SimpleAttackSkill",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_59234",
+     "origin": "pig_support_pirate_adventurer",
+     "type": "Support",
+     "source": "pig_support_pirate_adventurer",
+     "name": "Counter",
+     "desc": "Target counters enemy attacks with its own attack, dealing [ff0000]{value_7}%[-] damage. Lasts [ff0000]{value_2}[-] turns.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "counter": 100,
+      "damage_in_percent": 200
+     },
+     "values": {
+      "{value_6}": {
+       "expr": "(p(\"damage_in_percent\"))"
+      },
+      "{value_7}": {
+       "expr": "(p(\"damage_in_percent\"))"
+      },
+      "{value_2}": {
+       "expr": "D"
+      },
+      "{value_3}": {
+       "expr": "(p(\"counter\"))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "CounterEnemiesBlessing",
+     "duration": 3,
+     "design": ""
+    },
+    {
+     "uid": "a2_11cf0",
+     "origin": "pig_passive_dirtytricks",
+     "type": "Passive",
+     "source": "pig_passive_dirtytricks",
+     "name": "Dirty Tricks",
+     "desc": "[0000ff]Passive:[-] Immune to harmful effects.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {},
+     "values": {},
+     "templateSpawns": [],
+     "template": "ImmunityToCurses",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ABH.GameDatas.Battle;
 using ABH.GameDatas.Interfaces;
 using ABH.Shared.Generic;
@@ -18,6 +19,11 @@ public static class HealthPreviewDirector
 	private static SkillBattleDataBase s_Skill;
 
 	private static bool s_IsRage;
+
+	// ShowHeal: a plain heal (no skill), e.g. the Infinite Hot Dog
+	private static bool s_IsHeal;
+
+	private static float s_HealAmount;
 
 	private static RageMeterPreview s_Rage;
 
@@ -94,14 +100,54 @@ public static class HealthPreviewDirector
 			Debug.LogWarning("[HealthPreview] " + (skill != null ? skill.GetType().Name : "?") + ": " + e);
 			return;
 		}
+		// the rage chili (RageMeterPreview)
+		Display(battle, ctx, RageMeterPreview.Show(battle, source, ctx.Rage, isRage));
+	}
+
+	// A heal of amount (before the target's healing modifiers) that comes from no skill: the Infinite Hot Dog
+	// (HotDogMeters) dragged over a bird.
+	public static void ShowHeal(BattleGameData battle, ICombatant target, float amount)
+	{
+		if (IsActing(battle, null))
+		{
+			Clear();
+			return;
+		}
+		if (s_Shown.Count > 0 && s_IsHeal && target == s_Target && Mathf.Abs(amount - s_HealAmount) < 0.01f)
+		{
+			return;
+		}
+		Clear();
+		s_IsHeal = true;
+		s_Target = target;
+		s_HealAmount = amount;
+		var ctx = new HealthPreviewContext
+		{
+			Battle = battle,
+			Source = target,
+			Target = target
+		};
+		if (battle != null && target != null)
+		{
+			ctx.AddHeal(target, amount);
+		}
+		foreach (var key in ctx.Forecasts.Where(p => p.Value.IsEmpty || p.Key.CombatantView == null).Select(p => p.Key).ToList())
+		{
+			ctx.Forecasts.Remove(key);
+		}
+		Display(battle, ctx, null);
+	}
+
+	private static void Display(BattleGameData battle, HealthPreviewContext ctx, RageMeterPreview rage)
+	{
+		var target = ctx.Target;
 		s_Battle = battle;
 		s_BirdRage = battle != null ? battle.GetFactionRage(Faction.Birds) : 0f;
 		if (target != null)
 		{
 			s_Health[target] = target.CurrentHealth;
 		}
-		// the rage chili (RageMeterPreview)
-		s_Rage = RageMeterPreview.Show(battle, source, ctx.Rage, isRage);
+		s_Rage = rage;
 		foreach (var pair in ctx.Forecasts)
 		{
 			if (pair.Key != null)
@@ -281,6 +327,8 @@ public static class HealthPreviewDirector
 		s_Target = null;
 		s_Skill = null;
 		s_IsRage = false;
+		s_IsHeal = false;
+		s_HealAmount = 0f;
 		s_Rage = null;
 	}
 }

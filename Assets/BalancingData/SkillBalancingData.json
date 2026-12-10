@@ -2963,6 +2963,27 @@
     "TargetCulling": null
   },
   {
+    "NameId": "pig_attack_minion_rogue_bandit_01",
+    "AssetId": "Backstab",
+    "LocaId": "pig_attack_minion_rogue",
+    "SkillParameters": {
+      "damage_in_percent": 40.0,
+      "attack_count": 2.0
+    },
+    "SkillTemplateType": "SimpleAttackSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
     "NameId": "pig_attack_minion_rogue_01",
     "AssetId": "Backstab",
     "LocaId": "pig_attack_minion_rogue",
@@ -4669,7 +4690,7 @@
     "SkillParameters": {
       "damage_in_percent": 100.0,
       "attack_count": 3.0,
-      "purge_chance": 20.0
+      "purge_every": 2.0
     },
     "SkillTemplateType": "AttackWithPurgeSkill",
     "EffectDuration": 0,
@@ -5202,6 +5223,28 @@
       "enemy_damage_retaliated_percent": 65.0
     },
     "SkillTemplateType": "ThornSkill",
+    "EffectDuration": 3,
+    "TargetType": "Support",
+    "EffectType": "Blessing",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": true,
+    "IconAssetId": "Blessing",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "Blessing",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_support_cactus_itching_pierce",
+    "AssetId": "",
+    "LocaId": "forge_support_cactus_itching_pierce",
+    "SkillParameters": {
+      "enemy_damage_retaliated_percent": 65.0,
+      "dot_damage_in_percent": 20.0,
+      "dot_duration": 3.0
+    },
+    "SkillTemplateType": "DotAttackerSkill",
     "EffectDuration": 3,
     "TargetType": "Support",
     "EffectType": "Blessing",
@@ -8136,6 +8179,28 @@
     "TargetCulling": null
   },
   {
+    "NameId": "forge_passive_cactus_ironclad",
+    "AssetId": "",
+    "LocaId": "forge_passive_cactus_ironclad",
+    "SkillParameters": {
+      "refdamage_percent": 22.0,
+      "lower_or_higher": -1.0,
+      "recoil_health_percent": 22.0
+    },
+    "SkillTemplateType": "IroncladThorns",
+    "EffectDuration": -1,
+    "TargetType": "Passive",
+    "EffectType": "Passive",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": true,
+    "IconAssetId": "PassiveEffect",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
     "NameId": "pig_passive_ironclad_catcher",
     "AssetId": "Ironclad",
     "LocaId": "pig_passive_ironclad_catcher",
@@ -8302,6 +8367,27 @@
     "TargetAlreadyAffectedTargets": false,
     "TargetSelfPossible": true,
     "IconAssetId": "PassiveEffect",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_passive_captain_cacho_unnamed",
+    "AssetId": "Passive",
+    "LocaId": "forge_passive_captain_cacho_unnamed",
+    "SkillParameters": {
+      "increase_in_percent": 10.0,
+      "max_increase_in_percent": 100.0
+    },
+    "SkillTemplateType": "IncreaseDamagePerTurnThenExplode",
+    "EffectDuration": -1,
+    "TargetType": "Passive",
+    "EffectType": "Passive",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": false,
+    "TargetSelfPossible": true,
+    "IconAssetId": "Attack",
     "IconAtlasId": "Skills_Pigs_01",
     "EffectIconAtlasId": "",
     "EffectIconAssetId": "",
@@ -18674,6 +18760,33 @@
     "TargetCulling": null
   },
   {
+    "NameId": "forge_attack_captain_cacho_overcharge",
+    "AssetId": "Smash",
+    "LocaId": "forge_attack_captain_cacho_overcharge",
+    "SkillParameters": {
+      "damage_in_percent": 120.0,
+      "all": 1.0,
+      "overcharge_uses": 3.0,
+      "explode_damage_in_percent": 120.0,
+      "anim_clip": 349662.0,
+      "anim_projectile": 10143890.0,
+      "anim_impact_on_hit": 1.0,
+      "anim_ranged": 1.0
+    },
+    "SkillTemplateType": "OverchargeAttack",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "Skills_Pigs_01",
+    "EffectIconAssetId": "Attack",
+    "TargetCulling": null
+  },
+  {
     "NameId": "forge_support_mic_hype_up",
     "AssetId": "TitForTat",
     "LocaId": "forge_support_mic_hype_up",
@@ -18838,28 +18951,6 @@
     "SkillParameters": {
       "amount_of_targets": 1.0,
       "hit_interval": 2.0
-    },
-    "SkillTemplateType": "ProtectAllyEveryNthHitSkill",
-    "EffectDuration": 2,
-    "TargetType": "Support",
-    "EffectType": "Blessing",
-    "TargetingBehavior": "None",
-    "TargetAlreadyAffectedTargets": true,
-    "TargetSelfPossible": true,
-    "IconAssetId": "Blessing",
-    "IconAtlasId": "Skills_Pigs_01",
-    "EffectIconAtlasId": "Skills_Pigs_01",
-    "EffectIconAssetId": "Blessing",
-    "TargetCulling": null
-  },
-  {
-    "NameId": "forge_support_rogue_leader_shield_block",
-    "AssetId": "Devotion",
-    "LocaId": "forge_support_rogue_leader_shield_block",
-    "SkillParameters": {
-      "amount_of_targets": 2.0,
-      "hit_interval": 2.0,
-      "counter_damage": 100.0
     },
     "SkillTemplateType": "ProtectAllyEveryNthHitSkill",
     "EffectDuration": 2,
@@ -19185,7 +19276,7 @@
     "SkillParameters": {
       "damage_in_percent": 40.0,
       "chance": 100.0,
-      "health_in_percent": 70.0,
+      "health_in_percent": 50.0,
       "anim_clip": 350065.0,
       "anim_projectile": 15290457.0,
       "anim_ranged": 1.0
@@ -19201,6 +19292,209 @@
     "IconAtlasId": "Skills_Pigs_01",
     "EffectIconAtlasId": "Skills_Pigs_01",
     "EffectIconAssetId": "AttackCurse",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_rogue_dynamite_corn_popcorn",
+    "AssetId": "pig_attack_minion_rogue_dynamite",
+    "LocaId": "forge_attack_rogue_dynamite_corn_popcorn",
+    "SkillParameters": {
+      "damage_in_percent": 90.0,
+      "all": 1.0,
+      "direct_hit_damage_in_percent": 110.0,
+      "popcorn_count": 4.0,
+      "popcorn_damage_in_percent": 15.0,
+      "anim_projectile": 1722383.0,
+      "anim_impact_on_hit": 1.0,
+      "anim_ranged": 1.0,
+      "charge": 2.0
+    },
+    "SkillTemplateType": "PopcornAttack",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_rogue_corn_buckstab",
+    "AssetId": "Backstab",
+    "LocaId": "forge_attack_rogue_corn_buckstab",
+    "SkillParameters": {
+      "damage_in_percent": 100.0,
+      "attack_count": 2.0
+    },
+    "SkillTemplateType": "SimpleAttackSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_gonchacho_giggity_grenade_2",
+    "AssetId": "BombExplosionHuge",
+    "LocaId": "forge_attack_gonchacho_giggity_grenade_2",
+    "SkillParameters": {
+      "damage_in_percent": 90.0,
+      "all": 1.0,
+      "anim_clip": 350065.0,
+      "anim_impact_on_hit": 1.0,
+      "anim_ranged": 1.0
+    },
+    "SkillTemplateType": "ThrowMainHandCritPurgeAttack",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_gonchacho_bitch_slap_2",
+    "AssetId": "Poke",
+    "LocaId": "forge_attack_gonchacho_bitch_slap_2",
+    "SkillParameters": {
+      "damage_in_percent": 150.0,
+      "crit_effectiveness_in_percent": 100.0
+    },
+    "SkillTemplateType": "CritEmpoweredAttack",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_cactus_spiky_blow",
+    "AssetId": "",
+    "LocaId": "forge_attack_cactus_spiky_blow",
+    "SkillParameters": {
+      "damage_in_percent": 80.0,
+      "collateral_damage_in_percent": 35.0,
+      "additional_enemies_affected": 99.0
+    },
+    "SkillTemplateType": "AttackWithCollateralDamage",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_rogue_bandit_frontstab",
+    "AssetId": "Backstab",
+    "LocaId": "forge_attack_rogue_bandit_frontstab",
+    "SkillParameters": {
+      "damage_in_percent": 170.0,
+      "attack_count": 2.0,
+      "charge": 2.0
+    },
+    "SkillTemplateType": "SimpleAttackSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_rogue_bandit_backstab",
+    "AssetId": "Backstab",
+    "LocaId": "forge_attack_rogue_bandit_backstab",
+    "SkillParameters": {
+      "damage_in_percent": 35.0,
+      "attack_count": 2.0
+    },
+    "SkillTemplateType": "SimpleAttackSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_rogue_bandit_frontstab_2",
+    "AssetId": "Backstab",
+    "LocaId": "forge_attack_rogue_bandit_frontstab_2",
+    "SkillParameters": {
+      "variant:forge_attack_rogue_bandit_frontstab": 101.0,
+      "variant:forge_attack_rogue_bandit_backstab": 202.0
+    },
+    "SkillTemplateType": "ForgeVariantSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "None",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "Attack",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
+    "TargetCulling": null
+  },
+  {
+    "NameId": "forge_attack_sportsman_b_sidestep",
+    "AssetId": "KingBlow",
+    "LocaId": "forge_attack_sportsman_b_sidestep",
+    "SkillParameters": {
+      "damage_in_percent": 100.0,
+      "chance": 35.0,
+      "extra_damage_in_percent": 50.0,
+      "anim_clip": 350065.0
+    },
+    "SkillTemplateType": "AttackWithCritChanceSkill",
+    "EffectDuration": 0,
+    "TargetType": "Attack",
+    "EffectType": "Curse",
+    "TargetingBehavior": "None",
+    "TargetAlreadyAffectedTargets": true,
+    "TargetSelfPossible": false,
+    "IconAssetId": "AttackCurse",
+    "IconAtlasId": "Skills_Pigs_01",
+    "EffectIconAtlasId": "",
+    "EffectIconAssetId": "",
     "TargetCulling": null
   }
 ]

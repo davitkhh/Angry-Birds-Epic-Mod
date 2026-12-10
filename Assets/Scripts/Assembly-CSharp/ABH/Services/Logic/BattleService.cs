@@ -3345,6 +3345,14 @@ namespace ABH.Services.Logic
 				{
 					return param;
 				}
+				// Bacon Draft: the summons join the summoner's side (either one) as draft pigs.
+				var draftBattle = effectGameData.m_Source.CombatantView != null ? effectGameData.m_Source.CombatantView.m_BattleMgr as BattleMgr : null;
+				if (BaconDraft.IsActive(effectGameData.m_Battle) && draftBattle != null)
+				{
+					draftBattle.QueueBaconDraftSummon(effectGameData.m_Source, effect.Values);
+					effectGameData.EvaluateEffect();
+					return param;
+				}
 				var bossAssetController = effectGameData.m_Source.CombatantView.m_AssetController as BossAssetController;
 				if (bossAssetController != null)
 				{
@@ -3924,6 +3932,11 @@ namespace ABH.Services.Logic
 					{
 						return param;
 					}
+					// A charging attacker only counts as a hit on the turn its charge is full and it attacks.
+					if (attacker.CombatantView.m_SkillToDo != null && attacker.CombatantView.m_SkillToDo.OnlyChargesThisTurn(attacker))
+					{
+						return param;
+					}
 					if (effect.Values[3] > 0f)
 					{
 						effect.Values[3] -= 1f;
@@ -3934,11 +3947,11 @@ namespace ABH.Services.Logic
 				attacker.CombatantView.targetSheltered = effectGameData.m_Source;
 				effectGameData.EvaluateEffect();
 				// Optional 5th value (ProtectAllyEveryNthHitSkill counter_damage): the protected ally counters the
-				// attacker for that % of its damage whenever the shelterer takes the hit (not against charging attackers,
-				// as in ShelterAndCounter).
+				// attacker for that % of its damage whenever the shelterer takes the hit, fully charged attacks included
+				// (charging turns never get here: the interval check above skips them).
 				// Optional 6th value (counter_all): every living ally this shelterer protects with the same skill
 				// counters, not only the ally that was hit.
-				if (effect.Values.Count >= 5 && effect.Values[4] > 0f && !attacker.CurrrentEffects.Values.Any(e => e.m_Effects.Any(x => x.EffectType == BattleEffectType.Charge && x.Duration >= 1)))
+				if (effect.Values.Count >= 5 && effect.Values[4] > 0f)
 				{
 					if (effect.Values.Count >= 6 && effect.Values[5] > 0f && effectGameData.m_Battle != null)
 					{
@@ -4181,6 +4194,33 @@ namespace ABH.Services.Logic
 				var thornDamage = DIContainerLogic.GetBattleService().ApplyIroncladAndDodgeToRetaliationDamage(effectedParam3 * num61, attacker);
 				attacker.ReceiveDamage(thornDamage, effectGameData.m_Target);
 				DIContainerLogic.GetBattleService().DealDamageFromCurrentTurn(attacker, effectGameData.m_Battle, effectGameData.m_Source);
+				ForgeRetaliation.Hurt(effectGameData, attacker);
+				return param;
+			});
+
+			// DotAttacker (Itching Pierce): every hit on the blessed target deals the attacker Values[2] at once (like Thorn)
+			// and curses it with its own damage over time
+			BattleEffectsByTriggerAndByType[EffectTriggerType.OnReceiveDamage].Add(BattleEffectType.DotAttacker, delegate(float param, BattleEffectGameData effectGameData, BattleEffect effect, ICombatant attacker)
+			{
+				if (attacker == null || attacker == effectGameData.m_Target || attacker.CombatantFaction == effectGameData.m_Target.CombatantFaction)
+				{
+					return param;
+				}
+				effectGameData.EvaluateEffect();
+				if (effect.Values.Count > 2 && effect.Values[2] > 0f)
+				{
+					var pierceMod = DIContainerLogic.GetBattleService().ApplyEffectsOfTypeOnTriggerType(1f, new List<BattleEffectType>
+					{
+						BattleEffectType.ReduceDamageReceived,
+						BattleEffectType.ReduceDamagePerBlessing,
+						BattleEffectType.IncreaseDamageReceived
+					}, EffectTriggerType.OnReceiveDamage, attacker, effectGameData.m_Target);
+					var pierceDamage = DIContainerLogic.GetBattleService().ApplyIroncladAndDodgeToRetaliationDamage(pierceMod * effect.Values[2], attacker);
+					attacker.ReceiveDamage(pierceDamage, effectGameData.m_Target);
+					DIContainerLogic.GetBattleService().DealDamageFromCurrentTurn(attacker, effectGameData.m_Battle, effectGameData.m_Source);
+				}
+				DotAttackerSkill.ApplyDot(effectGameData, effect, attacker);
+				ForgeRetaliation.Hurt(effectGameData, attacker);
 				return param;
 			});
 
@@ -4981,7 +5021,17 @@ namespace ABH.Services.Logic
 					{
 						var num36 = num35 / 100f;
 						var combatant2 = list3[UnityEngine.Random.Range(0, list3.Count)];
-						var num37 = DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(num36, EffectTriggerType.OnReceiveDamage, combatant2, target2);
+						// a chain that flies the projectile on into it is projectile contact (RetaliationContact)
+						var chainScope = RetaliationContact.Begin(Ricochet.WillFly(target, combatant2) ? HitContact.Projectile : HitContact.None, target2, combatant2);
+						float num37;
+						try
+						{
+							num37 = DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(num36, EffectTriggerType.OnReceiveDamage, combatant2, target2);
+						}
+						finally
+						{
+							RetaliationContact.End(chainScope);
+						}
 						var num38 = target2.CurrentSkillAttackValue * num36;
 						// With a projectile the hit lands when the ricochet arrives (Ricochet)
 						Ricochet.Hit(target, combatant2, delegate
@@ -5085,7 +5135,7 @@ namespace ABH.Services.Logic
 			{
 				var num24 = param;
 				var num25 = effect.Values[0] / 100f;
-				var num26 = effectGameData.m_Battle.m_CombatantsPerFaction[Faction.Pigs].Count(c => !c.IsParticipating && c.summoningType != SummoningType.Summoned);
+				var num26 = ModifyDamageByDefeatedPigs.CountDefeatedAllies(effectGameData.m_Battle, effectGameData.m_Target);
 				effectGameData.EvaluateEffect();
 				num24 += num25 * (float)num26;
 				return Math.Max(num24, 0f);
@@ -5223,9 +5273,31 @@ namespace ABH.Services.Logic
 					effectGameData.m_Battle.m_ironCladValue = GetReferenceDamageIronclad(effectGameData.m_Source.CharacterModel.Level, effectGameData.m_Battle.m_ControllerLevel, gameConstants.ReferenceAttackValueBase, gameConstants.ReferenceAttackValuePerLevelInPercent);
 				}
 				var ironCladValue = effectGameData.m_Battle.m_ironCladValue;
-				if ((double)Mathf.RoundToInt(param * attacker.CurrentSkillAttackValue) < Math.Floor(ironCladValue * effect.Values[0] / 100f))
+				var incoming = Mathf.RoundToInt(param * attacker.CurrentSkillAttackValue);
+				if ((double)incoming < Math.Floor(ironCladValue * effect.Values[0] / 100f))
 				{
 					effectGameData.EvaluateEffect();
+					// this hit's reaction plays Hit_Ironclad (if the rig has it)
+					var ironcladView = effectGameData.m_Target != null ? effectGameData.m_Target.CombatantView : null;
+					if (ironcladView != null && ironcladView.m_AssetController != null)
+					{
+						ironcladView.m_AssetController.MarkIroncladHit();
+					}
+					// IroncladThorns (Cactus Knight): the attacker takes Values[1]% of the hit it dealt plus Values[2]
+					// (a share of the owner's max health, direct attacks only)
+					var recoil = 0f;
+					if (effect.Values.Count > 1 && effect.Values[1] > 0f && incoming > 0)
+					{
+						recoil += incoming * effect.Values[1] / 100f;
+					}
+					if (effect.Values.Count > 2 && effect.Values[2] > 0f && incoming > 0 && DirectHitTarget == effectGameData.m_Target)
+					{
+						recoil += effect.Values[2];
+					}
+					if (recoil > 0f)
+					{
+						IroncladRecoil(effectGameData, attacker, recoil);
+					}
 					return param * 0.5f;
 				}
 				return param;
@@ -5239,6 +5311,7 @@ namespace ABH.Services.Logic
 				{
 					effectGameData.EvaluateEffect();
 					HypeBonus.MarkUsed(effectGameData);
+					ABH.GameDatas.Battle.Skills.IncreaseDamagePerTurnThenExplode.MarkUsed(effectGameData, effect);
 					num7 += effect.Values[0] / 100f;
 				}
 				return num7;
@@ -5427,6 +5500,29 @@ namespace ABH.Services.Logic
 			return num + num * balancing.StatsBoost / 100f;
 		}
 
+		// IroncladThorns: an attacker whose hit fell under the ironclad threshold takes part of it back, dealt like Thorn
+		// (its own damage-received effects, then its dodge/ironclad). Skipped for retaliation-immune attackers and allies.
+		// Returns whether the attacker was hurt.
+		private bool IroncladRecoil(BattleEffectGameData effectGameData, ICombatant attacker, float damage)
+		{
+			var defender = effectGameData.m_Target;
+			if (attacker == null || attacker == defender || !attacker.IsAlive || attacker.CombatantFaction == defender.CombatantFaction || RetaliationImmuneAttackers.Contains(attacker))
+			{
+				return false;
+			}
+			var received = ApplyEffectsOfTypeOnTriggerType(1f, new List<BattleEffectType>
+			{
+				BattleEffectType.ReduceDamageReceived,
+				BattleEffectType.ReduceDamagePerBlessing,
+				BattleEffectType.IncreaseDamageReceived
+			}, EffectTriggerType.OnReceiveDamage, attacker, defender);
+			var recoil = ApplyIroncladAndDodgeToRetaliationDamage(damage * received, attacker);
+			attacker.ReceiveDamage(recoil, defender);
+			DealDamageFromCurrentTurn(attacker, effectGameData.m_Battle, effectGameData.m_Source);
+			ForgeRetaliation.Hurt(effectGameData, attacker);
+			return true;
+		}
+
 		// Retaliation damage (Thorn/Reflect) is dealt directly via ReceiveDamage instead of going through
 		// the normal OnReceiveDamage pipeline, so it only ever honored ReduceDamageReceived/IncreaseDamageReceived
 		// on the retaliation's target. This replicates Dodge (IgnoreDamageIfHigher) and Ironclad (IgnoreDamageIfLower)
@@ -5586,6 +5682,7 @@ namespace ABH.Services.Logic
 		{
 			BattleEffectType.Reflect,
 			BattleEffectType.Thorn,
+			BattleEffectType.DotAttacker,
 			BattleEffectType.StunAttacker,
 			BattleEffectType.RageblockAttacker,
 			BattleEffectType.DebuffAttacker,
@@ -5595,6 +5692,10 @@ namespace ABH.Services.Logic
 		// Attackers whose current skill can't be retaliated against (e.g. ThrowMainHandAttack). Their targets' retaliation
 		// effects are skipped without being consumed; damage reductions (dodge, ironclad...) still apply.
 		public readonly HashSet<ICombatant> RetaliationImmuneAttackers = new HashSet<ICombatant>();
+
+		// Set by AttackSkillTemplate while it works out its own hit on a target (not splash, collateral, chains,
+		// ricochets, damage over time or retaliation)
+		public static ICombatant DirectHitTarget;
 
 		// Set when a damage roll crits (CriticalStrike perk or Crit effect). A skill that reacts to crits clears it before
 		// each hit and reads it after the damage (e.g. ThrowMainHandCritPurgeAttack).
@@ -5630,6 +5731,11 @@ namespace ABH.Services.Logic
 					var battleEffect = battleEffectGameData.m_Effects[j];
 					Func<float, BattleEffectGameData, BattleEffect, ICombatant, float> value = null;
 					if (skipRetaliation && RetaliationEffectTypes.Contains(battleEffect.EffectType))
+					{
+						continue;
+					}
+					// Thorns only reach melee attackers, the shock shield melee attackers and direct projectile hits
+					if (triggerType == EffectTriggerType.OnReceiveDamage && RetaliationEffectTypes.Contains(battleEffect.EffectType) && !RetaliationContact.Reaches(battleEffectGameData, effectOwner, target))
 					{
 						continue;
 					}
@@ -5844,7 +5950,17 @@ namespace ABH.Services.Logic
 					var num = ApplyEffectsOfTypeOnTriggerType(paramModifierPair.Value, new List<BattleEffectType> { BattleEffectType.ModifyChainAttack }, EffectTriggerType.OnApplyPerk, invoker, target);
 					var num2 = num / 100f;
 					var combatant = list[UnityEngine.Random.Range(0, list.Count)];
-					var num3 = DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(num2, EffectTriggerType.OnReceiveDamage, combatant, invoker);
+					// a chain that flies the projectile on into it is projectile contact (RetaliationContact)
+					var chainScope = RetaliationContact.Begin(Ricochet.WillFly(target, combatant) ? HitContact.Projectile : HitContact.None, invoker, combatant);
+					float num3;
+					try
+					{
+						num3 = DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(num2, EffectTriggerType.OnReceiveDamage, combatant, invoker);
+					}
+					finally
+					{
+						RetaliationContact.End(chainScope);
+					}
 					var num4 = invoker.CurrentSkillAttackValue * num2;
 					// With a projectile the hit lands when the ricochet arrives (Ricochet)
 					Ricochet.Hit(target, combatant, delegate
@@ -6184,7 +6300,8 @@ namespace ABH.Services.Logic
 		// (AttackAndForceMoveOrder) then picks attack or support.
 		public SkillBattleDataBase GetNextSkill(BattleGameData battle, ICombatant combatant)
 		{
-			return AttackAndForceMoveOrder.ForceSkill(battle, combatant, Ammo.GetAffordableSkill(combatant, GetNextSkillIgnoringAmmo(battle, combatant)));
+			// Pie in the Sky (ImmunityToMelee): no melee swing when every foe is immune to it.
+			return AttackAndForceMoveOrder.ForceSkill(battle, combatant, Ammo.GetAffordableSkill(combatant, ImmunityToMelee.AvoidWastedMove(battle, combatant, GetNextSkillIgnoringAmmo(battle, combatant))));
 		}
 
 		private SkillBattleDataBase GetNextSkillIgnoringAmmo(BattleGameData battle, ICombatant combatant)
@@ -6497,6 +6614,11 @@ namespace ABH.Services.Logic
 				combatant.AttackTarget = GetNextTargetForAttackSkill(battle, combatant, skill, ownFaction == Faction.Birds ? Faction.Pigs : Faction.Birds);
 				break;
 			}
+			// Pie in the Sky (ImmunityToMelee): a pick the melee attack can't hurt goes to a foe it can, if any.
+			if (skill.Balancing.TargetType == SkillTargetTypes.Attack && ImmunityToMelee.IsWastedOn(battle, combatant, skill, combatant.AttackTarget))
+			{
+				combatant.AttackTarget = ImmunityToMelee.Retarget(battle, combatant, skill) ?? combatant.AttackTarget;
+			}
 			return combatant.AttackTarget != null;
 		}
 
@@ -6623,8 +6745,10 @@ namespace ABH.Services.Logic
 			return list[UnityEngine.Random.Range(0, list.Count)];
 		}
 
-		private List<ICombatant> RemoveForAttackSkill(ICombatant combatant, List<ICombatant> targetList, SkillGameData skill)
+		private List<ICombatant> RemoveForAttackSkill(BattleGameData battle, ICombatant combatant, List<ICombatant> targetList, SkillGameData skill)
 		{
+			// Melee attacks skip Pie in the Sky foes (ImmunityToMelee) while another candidate is left.
+			targetList = ImmunityToMelee.DropWasted(battle, combatant, skill, targetList);
 			if (combatant is PigCombatant)
 			{
 				return targetList;
@@ -6682,7 +6806,7 @@ namespace ABH.Services.Logic
 
 		private ICombatant GetWeakestCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			return RemoveForAttackSkill(combatant, GetWeakestCharacterForSkillTarget(battle, combatant, skill, faction), skill).FirstOrDefault();
+			return RemoveForAttackSkill(battle, combatant, GetWeakestCharacterForSkillTarget(battle, combatant, skill, faction), skill).FirstOrDefault();
 		}
 
 		private ICombatant GetWeakestNoOwnBuffCharacterForSupportSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6708,7 +6832,7 @@ namespace ABH.Services.Logic
 					list.Add(item);
 				}
 			}
-			return RemoveForAttackSkill(combatant, list, skill).FirstOrDefault();
+			return RemoveForAttackSkill(battle, combatant, list, skill).FirstOrDefault();
 		}
 
 		private bool IsTargetTauting(BattleGameData battle, ICombatant target)
@@ -6756,7 +6880,7 @@ namespace ABH.Services.Logic
 			{
 				list = GetWeakestCharacterForSkillTarget(battle, combatant, skill, faction);
 			}
-			return RemoveForAttackSkill(combatant, list, skill).FirstOrDefault();
+			return RemoveForAttackSkill(battle, combatant, list, skill).FirstOrDefault();
 		}
 
 		private ICombatant GetTauntingNoOwnBuffCharacterForSupportSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6782,7 +6906,7 @@ namespace ABH.Services.Logic
 					list.Add(item);
 				}
 			}
-			return RemoveForAttackSkill(combatant, list, skill).FirstOrDefault();
+			return RemoveForAttackSkill(battle, combatant, list, skill).FirstOrDefault();
 		}
 
 		private ICombatant GetChargingCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6797,7 +6921,7 @@ namespace ABH.Services.Logic
 				}
 			}
 			ICombatant combatant2 = null;
-			combatant2 = list.Count != 0 ? RemoveForAttackSkill(combatant, list, skill).FirstOrDefault() : RemoveForAttackSkill(combatant, GetWeakestCharacterForSkillTarget(battle, combatant, skill, faction), skill).FirstOrDefault();
+			combatant2 = list.Count != 0 ? RemoveForAttackSkill(battle, combatant, list, skill).FirstOrDefault() : RemoveForAttackSkill(battle, combatant, GetWeakestCharacterForSkillTarget(battle, combatant, skill, faction), skill).FirstOrDefault();
 			if (combatant2 == null)
 			{
 				combatant2 = GetWeakestCharacterForAttackSkillTarget(battle, combatant, skill, faction);
@@ -6838,7 +6962,7 @@ namespace ABH.Services.Logic
 
 		private ICombatant GetStrongestCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			return RemoveForAttackSkill(combatant, GetStrongestCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
+			return RemoveForAttackSkill(battle, combatant, GetStrongestCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
 		}
 
 		private ICombatant GetStrongestNoOwnDebuffCharacterForSupportSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6874,7 +6998,7 @@ namespace ABH.Services.Logic
 			{
 				list = GetStrongestCharacterForSkillTarget(battle, combatant, skill, faction);
 			}
-			return RemoveForAttackSkill(combatant, list, skill).LastOrDefault();
+			return RemoveForAttackSkill(battle, combatant, list, skill).LastOrDefault();
 		}
 
 		private List<ICombatant> GetStrongestCharacterForSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6901,7 +7025,7 @@ namespace ABH.Services.Logic
 
 		private ICombatant GetRandomCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			var list = RemoveForAttackSkill(combatant, GetRandomCharacterForSkillTarget(battle, combatant, skill, faction), skill);
+			var list = RemoveForAttackSkill(battle, combatant, GetRandomCharacterForSkillTarget(battle, combatant, skill, faction), skill);
 			ICombatant result;
 			if (list.Count == 0)
 			{
@@ -6923,7 +7047,7 @@ namespace ABH.Services.Logic
 		// Strictly the most curses (unlike Cursed, which also weighs missing health); ties are picked at random.
 		private ICombatant GetMostCursesCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			var list = RemoveForAttackSkill(combatant, GetRandomCharacterForSkillTarget(battle, combatant, skill, faction), skill);
+			var list = RemoveForAttackSkill(battle, combatant, GetRandomCharacterForSkillTarget(battle, combatant, skill, faction), skill);
 			if (list.Count == 0)
 			{
 				return null;
@@ -6940,7 +7064,7 @@ namespace ABH.Services.Logic
 
 		private ICombatant GetMostCursedCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			return RemoveForAttackSkill(combatant, GetMostCursedCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
+			return RemoveForAttackSkill(battle, combatant, GetMostCursedCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
 		}
 
 		private ICombatant GetMostCursedAndWeakestCharacterForSupportSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6950,7 +7074,7 @@ namespace ABH.Services.Logic
 
 		private ICombatant GetMostCursedAndWeakestCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			return RemoveForAttackSkill(combatant, GetMostCursedAndWeakestCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
+			return RemoveForAttackSkill(battle, combatant, GetMostCursedAndWeakestCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
 		}
 
 		private List<ICombatant> GetMostCursedCharacterForSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
@@ -6972,7 +7096,7 @@ namespace ABH.Services.Logic
 
 		private ICombatant GetMostBlessedCharacterForAttackSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)
 		{
-			return RemoveForAttackSkill(combatant, GetMostBlessedCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
+			return RemoveForAttackSkill(battle, combatant, GetMostBlessedCharacterForSkillTarget(battle, combatant, skill, faction), skill).LastOrDefault();
 		}
 
 		private List<ICombatant> GetMostBlessedCharacterForSkillTarget(BattleGameData battle, ICombatant combatant, SkillGameData skill, Faction faction)

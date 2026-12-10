@@ -30,26 +30,25 @@ public static class BaconDraft
 	// The card pool: 36 story pigs as 18 pairs of look-alikes. Each deal is a pair from this list.
 	public static readonly string[][] PigPairs =
 	{
-		new[] { "pig_brute_brawler", "pig_brute_lassie" },
-		new[] { "pig_brute_pirate", "pig_brute_battering" },
-		new[] { "pig_caster_pyropig", "pig_caster_frostpig" },
-		new[] { "pig_caster_lightningpig", "pig_caster_naturepig" },
-		new[] { "pig_ghost_shipkobold", "pig_ghost_poltergeist" },
-		new[] { "pig_minion_bird_catcher", "pig_ghost_willowhisp" },
-		new[] { "pig_minion_rogue_leader_shield", "pig_knight_cactus" },
-		new[] { "pig_moustache_big_boss", "pig_knight_guard_captain" },
-		new[] { "pig_minion_rogue_shield", "pig_minion_rogue_dynamite" },
-		new[] { "pig_minion_guard", "pig_minion_guard_fork" },
-		new[] { "pig_minion_farmer_scythe", "pig_minion_turban_shield" },
-		new[] { "pig_ninja_black", "pig_ninja_bowman" },
-		new[] { "pig_moustache_foreman", "pig_moustache_chieftain" },
-		new[] { "pig_ninja_red", "pig_minion_snowpig" },
-		new[] { "pig_pigmies_forest", "pig_pigmies_ice" },
-		new[] { "pig_pirate_airpirate", "pig_pirate_pirate" },
-		new[] { "pig_shaman_shaman", "pig_forge_flying_pig" },
-		new[] { "pig_minion_sportsman_a", "pig_ghost_ghost" },
-		new[] { "pig_zombie_farmer_arena", "pig_rogue_dynamite_corn" },
-		new[] { "pig_zombie_berserk_arena", "pig_knight_shogun" }
+		new[] { "pig_brute_pirate", "pig_brute_lassie" },
+		new[] { "pig_brute_brawler", "pig_brute_battering" },
+		new[] { "pig_minion_slatepig", "pig_caster_frostpig" },
+		new[] { "pig_caster_lightningpig", "pig_knight_guard_yellow" },
+		//new[] { "pig_minion_elf", "pig_ghost_shipkobold" },
+		new[] { "pig_minion_rogue_leader_shield_arena", "pig_moustache_big_boss"},
+		new[] { "pig_pigmies_shooters", "pig_ninja_bowman" },
+		//new[] { "pig_minion_rogue_shield", "pig_minion_rogue_bandit" },
+		//new[] { "pig_minion_guard", "pig_minion_guard_fork" },
+		//new[] { "pig_minion_rogue_bandit", "pig_minion_turban" },
+		//new[] { "pig_ninja_black", "pig_knight_guard_captain" },
+		//new[] { "pig_moustache_foreman", "pig_moustache_chieftain" },
+		new[] { "pig_ninja_red", "pig_pigmies_ice" },
+		//new[] { "pig_pigmies_forest", "pig_pigmies_ice" },
+		//new[] { "pig_pirate_airpirate", "pig_pirate_pirate" },
+		new[] { "pig_minion_sportsman_a", "pig_forge_flying_pig_arena" },
+		//new[] { "pig_minion_sportsman_a", "pig_ghost_ghost" },
+		new[] { "pig_zombie_farmer_arena", "pig_minion_rogue_dynamite_corn" },
+		new[] { "pig_zombie_berserk_arena", "pig_knight_cactus_arena" }
 	};
 
 	// Card names for pigs whose own names are the same as another card's (both guards are "Pig Guard").

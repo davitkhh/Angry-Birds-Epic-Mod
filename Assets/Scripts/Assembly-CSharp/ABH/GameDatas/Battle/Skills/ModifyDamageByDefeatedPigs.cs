@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using ABH.GameDatas.Interfaces;
 using ABH.Shared.Generic;
 using ABH.Shared.Models.Generic;
@@ -49,6 +50,29 @@ namespace ABH.GameDatas.Battle.Skills
 				}
 			}, base.Model.Balancing.EffectDuration, battle, base.Model.Balancing.AssetId, base.Model.Balancing.EffectType, GetLocalizedName(), base.Model.SkillNameId);
 			battleEffectGameData.AddEffect();
+		}
+
+		// Allies of the passive's owner that are down (summons don't count). Outside Bacon Draft that is the pig side, as
+		// before. In Bacon Draft it is the owner's own side, and its defeated card pigs keep counting after they leave
+		// the field (BaconDraftDirector.DefeatedCardPigs).
+		public static int CountDefeatedAllies(BattleGameData battle, ICombatant owner)
+		{
+			if (battle == null)
+			{
+				return 0;
+			}
+			var faction = battle.IsBaconDraft && owner != null ? owner.CombatantFaction : Faction.Pigs;
+			List<ICombatant> list;
+			if (!battle.m_CombatantsPerFaction.TryGetValue(faction, out list))
+			{
+				list = new List<ICombatant>();
+			}
+			if (!battle.IsBaconDraft || BaconDraftDirector.Active == null)
+			{
+				return list.Count(c => !c.IsParticipating && c.summoningType != SummoningType.Summoned);
+			}
+			var defeated = BaconDraftDirector.Active.DefeatedCardPigs(faction);
+			return defeated.Count + list.Count(c => !c.IsParticipating && c.summoningType != SummoningType.Summoned && !defeated.Contains(c));
 		}
 
 		public override string GetLocalizedDescription(ICombatant invoker)

@@ -30,11 +30,15 @@ PHYSICS = {
     'count': 1, 'interval': 0.08, 'spread': 0.0,
     # flight (fired ones)
     # before the impact
-    'flightTime': 0.25, 'easing': 'even', 'arc': 0.0, 'hops': 0, 'hopHeight': 30.0, 'align': False, 'spin': 0.0,
+    # timing 'time': every shot takes flightTime; 'speed': it flies at velocity (units/s), so farther targets take longer
+    'flightTime': 0.25, 'timing': 'time', 'velocity': 1500.0, 'easing': 'even', 'arc': 0.0, 'arcScale': False, 'arcDistance': 600.0, 'hops': 0, 'hopHeight': 30.0, 'align': False, 'spin': 0.0,
     'fadeFrom': 0.0, 'fadeTo': 0.0,
     # after the impact
     'bounces': 0, 'bounceArc': 60.0, 'bounceDistance': 140.0, 'bounceDecay': 0.6,
     'afterSpeed': 1.0, 'afterDirection': 'onward', 'afterAlign': False, 'afterSpin': 0.0, 'linger': 0.0,
+    # on a ricochet: bounces after every target it hits (False), or only after the last one (True: a shot that
+    # ricochets flies on to the next target instead)
+    'bounceLastOnly': False,
     # squash and stretch of a fired component: stretched along its path with its speed (in flight / bouncing after the
     # impact), squashed where it touches down (in-flight bounces, the impact, bounces after) and springing back
     'stretch': 0.0, 'afterStretch': 0.0, 'hopSquash': 0.0, 'hitSquash': 0.0, 'bounceSquash': 0.0, 'squashTime': 0.3,
@@ -48,6 +52,11 @@ PHYSICS = {
     'style': 'pieces', 'textureMode': 'stretch', 'alphaKeys': None,
     # slow motion components: how much, how long, eased over, and whether the whole battle or only this projectile
     'slowScale': 0.3, 'slowDuration': 0.5, 'slowEase': 0.1, 'slowEaseOut': 0.1, 'slowScope': 'game',
+    # screen shake components: battle units like the Camera_Shake clips, dying away over shakeDuration (ForgeCameraShake)
+    'shakeStrength': 10.0, 'shakeDuration': 0.45, 'shakeFreq': 6.0, 'shakeDir': 'diagonal', 'shakeFade': True,
+    # game effect components: one of the game's effect prefabs (View existing → Effects) played where its shot fires,
+    # hits, bounces or stops, or every 1/rate s along what it trails; its size, and flipped the way the shot flies
+    'effect': '', 'fxScale': 1.0, 'fxFlip': True,
 }
 DEFAULTS = {
     'body': {},
@@ -56,6 +65,8 @@ DEFAULTS = {
     'impact': {'spawn': 'hit', 'life': 0.4, 'scaleStart': 0.6, 'scaleEnd': 1.2},
     'bounce': {'spawn': 'bounce', 'life': 0.5, 'squash': 0.5},
     'slowmo': {'spawn': 'hit'},
+    'shake': {'spawn': 'hit'},
+    'effect': {'spawn': 'hit', 'rate': 8.0},
 }
 
 
@@ -699,10 +710,11 @@ def import_bytes(data):
 # ------------------------------------------------------------------------------ into the game
 
 PREFIX = 'ForgeProjectile_'
-GAME_FIELDS = ['count', 'interval', 'spread', 'flightTime', 'easing', 'accel', 'arc', 'hops', 'hopHeight', 'align', 'spin', 'fadeFrom', 'fadeTo',
-               'bounces', 'bounceArc', 'bounceDistance', 'bounceDecay', 'afterSpeed', 'afterAccel', 'afterDirection', 'afterAlign', 'afterSpin',
+GAME_FIELDS = ['count', 'interval', 'spread', 'flightTime', 'timing', 'velocity', 'easing', 'accel', 'arc', 'arcScale', 'arcDistance', 'hops', 'hopHeight', 'align', 'spin', 'fadeFrom', 'fadeTo',
+               'bounces', 'bounceArc', 'bounceDistance', 'bounceDecay', 'afterSpeed', 'afterAccel', 'afterDirection', 'afterAlign', 'afterSpin', 'bounceLastOnly',
                'linger', 'rate', 'life', 'scaleStart', 'scaleEnd', 'fade', 'squash', 'scatter', 'gravity', 'trailAlign', 'randomTurn', 'turnMin', 'turnMax', 'style', 'textureMode',
                'slowScale', 'slowDuration', 'slowEase', 'slowEaseOut', 'slowScope',
+               'shakeStrength', 'shakeDuration', 'shakeFreq', 'shakeDir', 'shakeFade', 'effect', 'fxScale', 'fxFlip',
                'stretch', 'afterStretch', 'hopSquash', 'hitSquash', 'bounceSquash', 'squashTime', 'stretchEnd']
 
 
@@ -776,10 +788,11 @@ def _art(layers):
     return [l for l in layers if not l.get('kind') and not l.get('hidden')]
 
 
-def _addons(project, c, layers, folder, name, written, swap=None):
+def _addons(project, c, layers, folder, name, written, pictures=None):
     """A component's spark and eye beams layers for the game (ForgeProjectileAddons.cs): points in the component's
-    space, plus a cover picture of its art layers above each one. swap: the (before, after) art layer uids of a
-    mid-flight switch; an add-on following one of them shows only while it does (phase 1 / 2)."""
+    space, plus a cover picture of its art layers above each one. pictures: the art layer uids of a component with
+    sprite changes (picture 0 = the usual one); an add-on following one of them shows only while it does
+    (phase = picture + 1), and only that picture covers it."""
     import publish as pub
     import sparks as sp
     import beams as bm
@@ -809,12 +822,12 @@ def _addons(project, c, layers, folder, name, written, swap=None):
         a, b, d, e, cx, cy = pub._layer_affine(followed or layer)
         entry = {}
         above = _art(layers[i + 1:])
-        if swap:
-            phase = 1 if layer.get('follow') == swap[0] else 2 if layer.get('follow') == swap[1] else 0
+        if pictures:
+            phase = pictures.index(layer.get('follow')) + 1 if layer.get('follow') in pictures else 0
             entry['phase'] = phase
-            # its cover is only the art shown at the same time
-            hidden = {1: swap[1], 2: swap[0]}.get(phase)
-            above = [l for l in above if l.get('uid') != hidden]
+            # its cover is only the art shown at the same time (one following nothing: the usual picture's)
+            shown = pictures[phase - 1] if phase else pictures[0]
+            above = [l for l in above if l.get('uid') == shown]
         if above:
             image, pivot = bake_component(above)
             file = os.path.join(folder, '%s_%s%d_cover.png' % (c['uid'], kind, n))
@@ -867,7 +880,8 @@ def publish(project):
     out = []
     for c in comps:
         p = dict(physics(c['type']), **c['physics'])
-        stack = (project['slots'].get(c['uid']) or {}).get('layers', [])
+        import publish
+        stack = publish.fold_slot(project['slots'].get(c['uid']) or {}).get('layers', [])  # with the slot's own transform
         layers = _art(stack)  # add-ons aren't baked: the game draws them on each piece
         entry = {'uid': c['uid'], 'name': c['name'], 'type': c['type'], 'spawn': p.get('spawn', 'fire'),
                  'of': index_of.get(p.get('of'), -1) if p.get('spawn') != 'fire' else -1, 'image': '', 'pivotX': 0.5, 'pivotY': 0.5, 'ribbonImage': ''}
@@ -889,16 +903,21 @@ def publish(project):
                           'ribbonWidth': float(abs(layer.get('h', image.height)) * abs(layer.get('sy', 1))), 'ribbonTile': float(abs(layer.get('w', image.width)))})
         elif layers:
             slot = project['slots'].get(c['uid']) or {}
-            # a mid-flight switch: the first art layer is the picture, the second the one it switches to
-            swap = (layers[0].get('uid'), layers[1].get('uid')) if slot.get('swapAt') is not None and not slot.get('random') and len(layers) > 1 else None
-            image, pivot = bake_component(layers[:1] if swap else layers)
+            # sprite changes: the first art layer is the usual picture, the others are shown by its changes
+            changes = list(slot.get('changes') or []) if not slot.get('random') and len(layers) > 1 else []
+            pictures = [layers[0].get('uid')] if changes else None
+            if changes:
+                for ch in changes:
+                    if ch.get('to') not in pictures and any(l.get('uid') == ch.get('to') for l in layers):
+                        pictures.append(ch['to'])
+            image, pivot = bake_component(layers[:1] if changes else layers)
             file = os.path.join(folder, c['uid'] + '.png')
             image.save(file)
             _meta(file, 'texture')
             written.add(os.path.basename(file))
             entry.update({'image': 'ForgeProjectiles/%s/%s' % (name, c['uid']), 'pivotX': round(pivot[0], 5), 'pivotY': round(pivot[1], 5)})
             entry['picks'] = []
-            if (project['slots'].get(c['uid']) or {}).get('random') and len(layers) > 1:
+            if slot.get('random') and len(layers) > 1:
                 # a random component: each piece shows one of its art layers (ForgeProjectiles.Comp.picks)
                 for i, layer in enumerate(layers):
                     image, pivot = bake_component([layer])
@@ -907,15 +926,22 @@ def publish(project):
                     _meta(file, 'texture')
                     written.add(os.path.basename(file))
                     entry['picks'].append({'image': 'ForgeProjectiles/%s/%s' % (name, os.path.basename(file)[:-4]), 'pivotX': round(pivot[0], 5), 'pivotY': round(pivot[1], 5)})
-            if swap:
-                image, pivot = bake_component(layers[1:2])
-                file = os.path.join(folder, '%s_swap.png' % c['uid'])
-                image.save(file)
-                _meta(file, 'texture')
-                written.add(os.path.basename(file))
-                entry.update({'swapAt': float(slot['swapAt']), 'swapImage': 'ForgeProjectiles/%s/%s_swap' % (name, c['uid']),
-                              'swapPivotX': round(pivot[0], 5), 'swapPivotY': round(pivot[1], 5)})
-            entry.update(_addons(project, c, stack, folder, name, written, swap))
+            entry['changeImages'], entry['changes'] = [], []
+            if changes:
+                # ForgeProjectiles.Comp.changeImages (picture n = changeImages[n - 1]) and .changes
+                for n, uid in enumerate(pictures[1:], 1):
+                    image, pivot = bake_component([l for l in layers if l.get('uid') == uid])
+                    file = os.path.join(folder, '%s_change%d.png' % (c['uid'], n))
+                    image.save(file)
+                    _meta(file, 'texture')
+                    written.add(os.path.basename(file))
+                    entry['changeImages'].append({'image': 'ForgeProjectiles/%s/%s' % (name, os.path.basename(file)[:-4]), 'pivotX': round(pivot[0], 5), 'pivotY': round(pivot[1], 5)})
+                for ch in changes:
+                    if ch.get('to') not in pictures:
+                        continue
+                    at = ch.get('at') if ch.get('at') is not None else 0.5
+                    entry['changes'].append({'picture': pictures.index(ch['to']), 'at': float(min(1.0, max(0.0, at))), 'dur': float(max(0.0, ch.get('dur') or 0))})
+            entry.update(_addons(project, c, stack, folder, name, written, pictures))
         out.append(entry)
     # pictures of components that are gone
     for f in os.listdir(folder):

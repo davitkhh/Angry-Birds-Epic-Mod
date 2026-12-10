@@ -82,6 +82,25 @@ namespace ABH.GameDatas.Battle.Skills
 			m_Source.CurrentSkillAttackValue = currentSkillAttackValue;
 		}
 
+		// Health bar preview: collateral damage on up to m_AdditionalEnemiesAffected random other enemies
+		protected override void PreviewAfterHit(HealthPreviewContext ctx, ICombatant target, HealthChange hit, float chance)
+		{
+			if (m_CollateralDamageMod <= 0f || m_AdditionalEnemiesAffected <= 0f)
+			{
+				return;
+			}
+			var others = ctx.Battle.m_CombatantsByInitiative.Where(c => c.CombatantFaction != ctx.Source.CombatantFaction && c != target && c.IsAlive && c.CombatantView != null).ToList();
+			if (others.Count == 0)
+			{
+				return;
+			}
+			var picked = Math.Min(others.Count, (int)Math.Round(m_AdditionalEnemiesAffected));
+			foreach (var other in others)
+			{
+				ctx.AddHit(other, ctx.Source.ModifiedAttack * m_CollateralDamageMod, 1, false, chance * picked / others.Count);
+			}
+		}
+
 		public override string GetLocalizedDescription(ICombatant invoker)
 		{
 			var dictionary = new Dictionary<string, string>();

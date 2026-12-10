@@ -241,6 +241,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(job)
         if head == 'fximage':
             return self.send(effects.image_png(parts[1]), 'image/png', cache=True)
+        if head == 'fxicon':
+            return self.send(effects.effect_icon(parts[1]), 'image/png', cache=True)
         if head in ('projectileart', 'projectileicon') and parts[1].startswith(projectiles.PREFIX):
             return self.send(projectiles.published_art(parts[1])[0], 'image/png')
         if head == 'projectileart':
@@ -369,7 +371,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 def work(log, register):
                     ability = next(a for a in project['abilities'] if a['uid'] == uid)
-                    return p.run_claude_ability(project, ability, log, register)
+                    return p.run_claude_ability(project, ability, log, register, body.get('fx', True) is not False)
                 return self.send({'job': start_job(work, stoppable=True)})
             if what == 'recipe':
                 uid, ruid = body['uid'], body['recipe']
@@ -378,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
                 def work(log, register):
                     ability = next(a for a in project['abilities'] if a['uid'] == uid)
                     recipe = next(r for r in ability.get('recipes') or [] if r['uid'] == ruid)
-                    return p.run_claude_recipe(project, ability, recipe, log, register)
+                    return p.run_claude_recipe(project, ability, recipe, log, register, body.get('fx', True) is not False)
                 return self.send({'job': start_job(work, stoppable=True)})
             if what == 'job_stop':
                 stop_job(body['job'])

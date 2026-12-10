@@ -1,0 +1,201 @@
+{
+ "kind": "existing",
+ "id": "pig_forge_captain_cacho",
+ "name": "Captain Cacho",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {},
+ "abilities": [
+  {
+   "uid": "a0_5c2ee",
+   "origin": "forge_attack_captain_cacho_overcharge",
+   "type": "Attack",
+   "source": "forge_attack_captain_cacho_overcharge",
+   "name": "Overcharge",
+   "desc": "Deals [ff0000]{value_1}[-] damage to all enemies. If done [ff0000]{value_2}[-] times in a row, Captain Cacho overcharges and explodes, dealing [ff0000]{value_3}[-] damage to himself and all allies.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "damage_in_percent": 120,
+    "all": 1,
+    "overcharge_uses": 3,
+    "explode_damage_in_percent": 120,
+    "anim_clip": 349662,
+    "anim_projectile": 10143890,
+    "anim_impact_on_hit": 1,
+    "anim_ranged": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"damage_in_percent\")) / 100 * A)"
+    },
+    "{value_2}": {
+     "expr": "((p(\"overcharge_uses\")))"
+    },
+    "{value_3}": {
+     "expr": "((((p(\"damage_in_percent\"))) || (p(\"explode_damage_in_percent\"))) / 100 * A)"
+    }
+   },
+   "templateSpawns": [],
+   "template": "OverchargeAttack",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_1a7f6",
+   "origin": "forge_passive_captain_cacho_unnamed",
+   "type": "Passive",
+   "source": "forge_passive_captain_cacho_unnamed",
+   "name": "Powder Keg",
+   "desc": "[0000ff]Passive:[-] Gains a [ff0000]{value_1}%[-] damage boost every turn. Once Captain Cacho attacks with a [ff0000]{value_2}%[-] boost he explodes and dies.",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "Attack",
+   "params": {
+    "increase_in_percent": 10,
+    "max_increase_in_percent": 100
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((p(\"increase_in_percent\")))"
+    },
+    "{value_2}": {
+     "expr": "((p(\"max_increase_in_percent\")))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "IncreaseDamagePerTurnThenExplode",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Blow",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 250,
+  "attack": 35,
+  "sizeType": "Large",
+  "sizeScale": 0.9,
+  "strength": 7,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig7_defeated_gold": 1,
+   "loot_pig7_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_forge_captain_cacho",
+  "fingerprint": "7f2a0dc99b2964e477e1be383870a86b74e0b476",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "forge_attack_captain_cacho_overcharge"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Captain Cacho",
+   "rig": "PigPirate",
+   "variant": "",
+   "slots": {},
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Blow",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 250,
+    "attack": 35,
+    "sizeType": "Large",
+    "sizeScale": 0.9,
+    "strength": 7,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig7_defeated_gold": 1,
+     "loot_pig7_defeated_exp": 1,
+     "loot_piglarge_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_5c2ee",
+     "origin": "forge_attack_captain_cacho_overcharge",
+     "type": "Attack",
+     "source": "forge_attack_captain_cacho_overcharge",
+     "name": "Overcharge",
+     "desc": "Deals [ff0000]{value_1}[-] damage to all enemies. If done [ff0000]{value_2}[-] times in a row, Captain Cacho overcharges and explodes, dealing [ff0000]{value_3}[-] damage to himself and all allies.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "damage_in_percent": 120,
+      "all": 1,
+      "overcharge_uses": 3,
+      "explode_damage_in_percent": 120,
+      "anim_clip": 349662,
+      "anim_projectile": 10143890,
+      "anim_impact_on_hit": 1,
+      "anim_ranged": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((p(\"damage_in_percent\")) / 100 * A)"
+      },
+      "{value_2}": {
+       "expr": "((p(\"overcharge_uses\")))"
+      },
+      "{value_3}": {
+       "expr": "((((p(\"damage_in_percent\"))) || (p(\"explode_damage_in_percent\"))) / 100 * A)"
+      }
+     },
+     "templateSpawns": [],
+     "template": "OverchargeAttack",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_1a7f6",
+     "origin": "forge_passive_captain_cacho_unnamed",
+     "type": "Passive",
+     "source": "forge_passive_captain_cacho_unnamed",
+     "name": "Powder Keg",
+     "desc": "[0000ff]Passive:[-] Gains a [ff0000]{value_1}%[-] damage boost every turn. Once Captain Cacho attacks with a [ff0000]{value_2}%[-] boost he explodes and dies.",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Attack",
+     "params": {
+      "increase_in_percent": 10,
+      "max_increase_in_percent": 100
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((p(\"increase_in_percent\")))"
+      },
+      "{value_2}": {
+       "expr": "((p(\"max_increase_in_percent\")))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "IncreaseDamagePerTurnThenExplode",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

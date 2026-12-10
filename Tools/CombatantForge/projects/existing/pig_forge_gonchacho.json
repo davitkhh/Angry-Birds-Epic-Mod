@@ -107,7 +107,7 @@
  "abilities": [
   {
    "uid": "a0_dbf43",
-   "origin": "forge_attack_gonchacho_giggity_grenade",
+   "origin": "forge_attack_gonchacho_giggity_grenade_2",
    "type": "Attack",
    "source": "forge_attack_gonchacho_giggity_grenade",
    "name": "Giggity Grenade",
@@ -117,7 +117,10 @@
    "icon": "Attack",
    "params": {
     "damage_in_percent": 90,
-    "all": 1
+    "all": 1,
+    "anim_clip": 350065,
+    "anim_impact_on_hit": 1,
+    "anim_ranged": 1
    },
    "values": {
     "{value_1}": {
@@ -218,11 +221,13 @@
     }
    ],
    "projectile": "",
-   "impactOnHit": true
+   "impactOnHit": true,
+   "nameId": "forge_attack_gonchacho_giggity_grenade_2",
+   "templateSpawns": []
   },
   {
    "uid": "a1_9410d",
-   "origin": "forge_attack_gonchacho_bitch_slap",
+   "origin": "forge_attack_gonchacho_bitch_slap_2",
    "type": "Attack",
    "source": "forge_attack_gonchacho_bitch_slap",
    "name": "Bitch Slap",
@@ -328,8 +333,68 @@
      "turn": -90,
      "scaleMin": 0.8,
      "scaleMax": 1.2
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "SlowMotion",
+     "anchor": "Center",
+     "prefab": "",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "slow": {
+      "scale": 0.3,
+      "duration": 0.5,
+      "ease": 0.1,
+      "easeOut": 0.1
+     }
+    },
+    {
+     "timing": "Impact",
+     "delay": 0,
+     "target": "GlobalCamera",
+     "anchor": "Center",
+     "prefab": "Camera_Shake_Weak",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "shake": {
+      "strength": 6,
+      "duration": 0.458,
+      "freq": 6,
+      "dir": "diagonal",
+      "fade": true
+     }
+    },
+    {
+     "timing": "Movement",
+     "delay": 0,
+     "target": "Origin",
+     "anchor": "Center",
+     "prefab": "Forge_AfterImages",
+     "doNotMirror": false,
+     "onHit": false,
+     "onHitPrefix": "",
+     "raw": {},
+     "after": {
+      "duration": 0.6,
+      "interval": 0.23,
+      "life": 0.35,
+      "opacity": 0.2,
+      "tint": "ffffff",
+      "behind": true,
+      "spread": 0,
+      "driftX": -100,
+      "driftY": 0,
+      "grow": 1
+     }
     }
-   ]
+   ],
+   "nameId": "forge_attack_gonchacho_bitch_slap_2",
+   "templateSpawns": []
   },
   {
    "uid": "a2_a8cf4",
@@ -399,7 +464,8 @@
      }
     }
    ],
-   "nameId": "forge_support_gonchacho_scrub_a_dub_dub"
+   "nameId": "forge_support_gonchacho_scrub_a_dub_dub",
+   "templateSpawns": []
   }
  ],
  "weapon": {
@@ -426,7 +492,7 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_forge_gonchacho",
-  "fingerprint": "2e080177e91dd1d83bb94858aae2edc1cf43df1c",
+  "fingerprint": "6007bbd68cbb6c89dbd08360dee752f0300cffa6",
   "rev": 0,
   "keepSkills": [],
   "combos": [
@@ -434,14 +500,14 @@
     "Percentage": 50,
     "ComboChain": [
      "forge_support_gonchacho_scrub_a_dub_dub",
-     "forge_attack_gonchacho_giggity_grenade"
+     "forge_attack_gonchacho_giggity_grenade_2"
     ]
    },
    {
     "Percentage": 50,
     "ComboChain": [
      "forge_support_gonchacho_scrub_a_dub_dub",
-     "forge_attack_gonchacho_bitch_slap"
+     "forge_attack_gonchacho_bitch_slap_2"
     ]
    }
   ],
@@ -573,7 +639,7 @@
    "abilities": [
     {
      "uid": "a0_dbf43",
-     "origin": "forge_attack_gonchacho_giggity_grenade",
+     "origin": "forge_attack_gonchacho_giggity_grenade_2",
      "type": "Attack",
      "source": "forge_attack_gonchacho_giggity_grenade",
      "name": "Giggity Grenade",
@@ -605,12 +671,91 @@
      "template": "ThrowMainHandCritPurgeAttack",
      "duration": 0,
      "design": "",
-     "anim": "",
-     "ranged": ""
+     "anim": "Action_Attack_2",
+     "ranged": "ranged",
+     "effects": [
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "GlobalCamera",
+       "anchor": "Bottom",
+       "prefab": "Camera_Shake_Massive",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Bottom",
+       "prefab": "SkillFX_GroundImpact_BurnedEarth",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {
+        "DoNotParentOnBone": "1"
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SkillFX_Hit_Burned",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Start",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SkillFX_Hit_Single_Ranged_Explosive",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "TargetArea",
+       "anchor": "Center",
+       "prefab": "SkillFX_Spell_Explosion_Huge",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "scaleMin": 0.8,
+       "scaleMax": 1.2,
+       "randomTurn": true
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SkillFX_Hit_Egg_Red",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "randomTurn": true,
+       "scaleMin": 0.8,
+       "scaleMax": 1.2
+      }
+     ],
+     "projectile": "",
+     "impactOnHit": true,
+     "nameId": "forge_attack_gonchacho_giggity_grenade_2"
     },
     {
      "uid": "a1_9410d",
-     "origin": "forge_attack_gonchacho_bitch_slap",
+     "origin": "forge_attack_gonchacho_bitch_slap_2",
      "type": "Attack",
      "source": "forge_attack_gonchacho_bitch_slap",
      "name": "Bitch Slap",
@@ -644,7 +789,139 @@
      },
      "template": "CritEmpoweredAttack",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "effects": [
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "MainHand",
+       "prefab": "SkillFX_WeaponEffect_Blow_Small",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {
+        "UseTargetBoneRotation": "1"
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "",
+       "onHit": true,
+       "onHitPrefix": "SkillFX_Hit_Single",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "GlobalCamera",
+       "anchor": "Bottom",
+       "prefab": "Camera_Shake_Subtle",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SKillFX_Hit_Impact_Frontal",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Center",
+       "prefab": "SkillFX_Generic_BodyAirstream_Small",
+       "onHit": false,
+       "onHitPrefix": "",
+       "doNotMirror": false,
+       "raw": {}
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "Target",
+       "anchor": "Center",
+       "prefab": "SkillFX_Hit_Egg_Red",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "turn": -90,
+       "scaleMin": 0.8,
+       "scaleMax": 1.2
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "SlowMotion",
+       "anchor": "Center",
+       "prefab": "",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "slow": {
+        "scale": 0.3,
+        "duration": 0.5,
+        "ease": 0.1,
+        "easeOut": 0.1
+       }
+      },
+      {
+       "timing": "Impact",
+       "delay": 0,
+       "target": "GlobalCamera",
+       "anchor": "Center",
+       "prefab": "Camera_Shake_Weak",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "shake": {
+        "strength": 6,
+        "duration": 0.458,
+        "freq": 6,
+        "dir": "diagonal",
+        "fade": true
+       }
+      },
+      {
+       "timing": "Movement",
+       "delay": 0,
+       "target": "Origin",
+       "anchor": "Center",
+       "prefab": "Forge_AfterImages",
+       "doNotMirror": false,
+       "onHit": false,
+       "onHitPrefix": "",
+       "raw": {},
+       "after": {
+        "duration": 0.6,
+        "interval": 0.23,
+        "life": 0.35,
+        "opacity": 0.2,
+        "tint": "ffffff",
+        "behind": true,
+        "spread": 0,
+        "driftX": -100,
+        "driftY": 0,
+        "grow": 1
+       }
+      }
+     ],
+     "nameId": "forge_attack_gonchacho_bitch_slap_2"
     },
     {
      "uid": "a2_a8cf4",
@@ -652,7 +929,7 @@
      "type": "Support",
      "source": "forge_support_gonchacho_scrub_a_dub_dub_2",
      "name": "Scrub-a-dub-dub",
-     "desc": "Clears the newest status effect from a random ally. Gonchacho has a [ff0000]{value_3}%[-] chance to crit for [ff0000]{value_1}%[-] extra damage for [ff0000]3[-] turns.",
+     "desc": "Clears the freshest status effect from a random ally. Gonchacho has a [ff0000]{value_3}%[-] chance to crit for [ff0000]{value_1}%[-] extra damage for [ff0000]3[-] turns.",
      "color": "8CCB50",
      "atlas": "Skills_Pigs_01",
      "icon": "Attack",
@@ -719,5 +996,5 @@
    ]
   }
  },
- "publishedAt": "2026-11-13 18:55"
+ "publishedAt": "2026-11-30 23:52"
 }

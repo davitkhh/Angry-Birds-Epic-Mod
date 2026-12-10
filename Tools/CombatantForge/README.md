@@ -33,6 +33,11 @@ Any PNG placed there by hand also shows up in the library.
 - An existing ability that isn't edited is referenced as is. An edited one becomes this combatant's own copy.
 - Transforms are baked into the texture and pivot (`publish.bake_sprite`), so slots can hold any position, rotation,
   scale, skew or flip. Draw order comes from the rig's bone depths.
+- A slot (a projectile: a component) can also have its own transform, `slot.xf` (same fields as a layer's, around the
+  slot's origin), applied over all its layers, add-ons included. Inspector → Whole slot / Whole component; its
+  "Edit whole … on canvas" toggle makes dragging move it and the gizmo handles turn / scale it (purple cross = its
+  origin). On upload `publish.fold_slot` folds it into each layer (spark scale too), so baking, beams, bells, sparks,
+  icons and projectile pieces need nothing new.
 
 ## Existing combatants (View existing)
 
@@ -150,3 +155,28 @@ They appear in the library's Combatants tab as tiles drawn with their own equipm
   of every library picture (uploads, the game atlases read so far, FuseSparkConfig.json). Open windows poll it every 2 s:
   on a change they drop their pictures (sprite URLs get `?v=<stamp>`), reload the library and give layers whose art changed
   size the new size. Atlas sprites re-read a repacked atlas (parse_atlas and the sprite cache check the atlas' mtimes).
+
+## Merged abilities (variants)
+
+- **Merge…** on an attack or support card makes it and another ability one move (`web/variants.js`). In the game the
+  combatant lists only the merged move: one ability card, one text. Each time it is used, once its target is picked, the
+  game runs the variant whose condition holds, with that variant's own charge, clip, projectile, effects (slow motion,
+  after-images, sprite changes...) and damage.
+- Conditions (`VARIANT_RULES` in variants.js): **New target** (the target wasn't picked the last time the move was used,
+  or it is the first use), **Same target**, **Otherwise**. A variant still charging keeps charging whatever is picked.
+- The card shows the decision (target picked → one branch per variant, with its condition, numbers, ▶ play and ✎ edit
+  for its own Values / Animation / Effects), and **Try it**: a run of uses on targets A/B/C laid out turn by turn,
+  charges included. The top bar's ▶ buttons play each variant.
+- Text: `{variant_N_damage}` (one hit), `{variant_N_hits}`, `{variant_N_charge}`, `{variant_N}` (the variant's own text).
+  **Rewrite text** writes it again from the variants ("Charge: 2 turns. Deals 2x 17 damage. If the target is the same as
+  the last time, deals 2x 4 damage with no charge instead.").
+- Project data: the merged ability has `variants` (uids in order); each variant stays a full ability entry with
+  `variantOf` and `when`. Upload: each variant is its own skill row (not in the combatant's SkillNameIds or plan), the
+  merged one is a `ForgeVariantSkill` row with `variant:<NameId>` = order × 100 + rule code that targets like its first
+  variant. An existing pig's game turn plan keeps its chances: the merged move takes the place of its first variant's
+  game skill.
+- Game: `ForgeVariantSkill.cs`; `SkillBattleDataBase.ResolveVariant` is called in `CharacterControllerBattleGround.DoTurn`
+  (AI, before the charge starts) and `DoTurnAfterInput` (player picks: birds and Bacon Draft pigs), so it works on
+  either side. Health preview: the variant the hovered target would get.
+- A new rule: an entry in `VARIANT_RULES` (with its `holds` test), a code in `publish.VARIANT_RULES`, a case in
+  `ForgeVariantSkill.Holds`.

@@ -179,6 +179,31 @@ public class AssetControllerWithBoneAnimationBase : MonoBehaviour
 		return m_ClipNames.TryGetValue(animationName.ToLowerInvariant(), out name) ? name : null;
 	}
 
+	// The rig's clip a PlayAnimation(X) would play right now (pending X_to_Hurt / X_Restored, else X_Hurt while hurt,
+	// else X) without using up the pending transition; null when the rig doesn't have it.
+	public string PeekClip(string animationName)
+	{
+		if (string.IsNullOrEmpty(animationName) || HasNoBoneAnimation || m_BoneAnimation == null)
+		{
+			return null;
+		}
+		return FindClipName(FindTransitionVariant(animationName) ?? ResolveClip(animationName));
+	}
+
+	// How state-specific a clip is: 2 = X_to_Hurt / X_Restored, 1 = X_Hurt, 0 = plain.
+	public static int ClipStateRank(string clip)
+	{
+		if (string.IsNullOrEmpty(clip))
+		{
+			return 0;
+		}
+		if (clip.EndsWith(ToHurtSuffix, StringComparison.OrdinalIgnoreCase) || clip.EndsWith(RestoredSuffix, StringComparison.OrdinalIgnoreCase))
+		{
+			return 2;
+		}
+		return clip.EndsWith(HurtSuffix, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+	}
+
 	public bool HasHurtVariant(string animationName)
 	{
 		if (string.IsNullOrEmpty(animationName) || HasNoBoneAnimation || m_BoneAnimation == null)

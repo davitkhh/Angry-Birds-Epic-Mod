@@ -190,8 +190,9 @@ public class ForgeProjectileAddons : MonoBehaviour
 	}
 
 	// time: the projectile's clock; age: seconds since the piece appeared; moments: its shot's hits and bounces so far.
-	// swapped: the piece has switched to its second picture (Comp.swapAt); add-ons of the other picture are hidden.
-	public void Place(float time, float age, List<Moment> moments, float alpha, bool swapped = false)
+	// picture: which of the component's pictures the piece shows (0 = its usual one, n = a sprite change's,
+	// Comp.changes); add-ons of the other pictures are hidden.
+	public void Place(float time, float age, List<Moment> moments, float alpha, int picture = 0)
 	{
 		var sprite = transform;
 		var ex = (Vector2)sprite.TransformVector(Vector3.right);
@@ -203,7 +204,7 @@ public class ForgeProjectileAddons : MonoBehaviour
 		for (var k = 0; k < m_Sparks.Count; k++)
 		{
 			var part = m_Sparks[k];
-			if (OtherPhase(part.Def.phase, swapped))
+			if (OtherPhase(part.Def.phase, picture))
 			{
 				HideSpark(part);
 				continue;
@@ -255,7 +256,7 @@ public class ForgeProjectileAddons : MonoBehaviour
 		m_LastClock = time;
 		foreach (var part in m_Beams)
 		{
-			var level = OtherPhase(part.Def.phase, swapped) ? 0f : BeamLevel(part, age, moments) * alpha;
+			var level = OtherPhase(part.Def.phase, picture) ? 0f : BeamLevel(part, age, moments) * alpha;
 			if (level <= 0.003f)
 			{
 				ShowBeams(part, false);
@@ -388,10 +389,10 @@ public class ForgeProjectileAddons : MonoBehaviour
 		}
 	}
 
-	// an add-on of the picture the piece isn't showing (phase 1: before the switch, 2: after)
-	private static bool OtherPhase(int phase, bool swapped)
+	// an add-on of a picture the piece isn't showing (phase n: shown with picture n - 1; 0: always)
+	private static bool OtherPhase(int phase, int picture)
 	{
-		return (phase == 1 && swapped) || (phase == 2 && !swapped);
+		return phase > 0 && phase - 1 != picture;
 	}
 
 	private static void HideSpark(SparkPart part)

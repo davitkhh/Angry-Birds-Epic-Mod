@@ -18,7 +18,7 @@
     <div class="menuPanel" id="filePanel" role="menu" hidden>
       <label><span id="projectSelectLabel">Combatant</span> <select id="projectSelect"></select></label>
       <button id="newBtn" role="menuitem">New</button>
-      <button id="existingBtn" role="menuitem" title="Show the game's own combatants in the left panel; press again for the sprites">View existing</button>
+      <button id="existingBtn" role="menuitem" title="Show the game's own combatants in the left panel; press again for the sprites (E)">View existing</button>
       <button id="importBtn" role="menuitem" title="Open a .forge file">Import</button>
       <button id="exportBtn" role="menuitem" title="Save this combatant and its art as a .forge file">Export</button>
       <button id="duplicateBtn" role="menuitem" title="Make a new combatant that starts as a copy of this game combatant" hidden>Duplicate</button>
@@ -42,6 +42,7 @@
     <div class="tabs" id="sideTabs">
       <button data-side="pig" class="on">Pigs</button>
       <button data-side="bird">Birds</button>
+      <button data-side="game" class="existingTab" title="The game's own combatants and the projectiles attacks can fire (E)">Existing</button>
     </div>
     <div class="chips" id="catChips"></div>
     <div class="row">
@@ -140,6 +141,7 @@
       <div class="row between abilityHead">
         <h3>Abilities</h3>
         <div class="row">
+          <label class="check" title="When ticked, Claude gives the abilities and combo recipes it writes their own visual effects. When unticked, it leaves effects alone and you add them here."><input type="checkbox" id="claudeFx"> Claude adds effects</label>
           <button id="generateAll" title="Run Claude on every ability that has a description and isn't written yet">Generate all</button>
           <button id="addExisting">Add from game</button>
           <button id="addNew">New ability</button>
@@ -164,6 +166,7 @@
   <div class="row between"><h3 id="logTitle">Uploading</h3><div class="row"><button id="logStop" class="danger" hidden>Stop generating</button><button id="logClose">Minimize</button></div></div>
   <pre id="logBody"></pre>
 </dialog>
+<script src="variants.js"></script>
 <script src="app.js"></script>
 <script src="projectiles.js"></script>
 <script src="decisions.js"></script>

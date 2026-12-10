@@ -112,7 +112,8 @@
    },
    "template": "ReduceRageAttackSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   },
   {
    "uid": "zq9mgr3q",
@@ -149,7 +150,9 @@
     "{value_5}": {
      "expr": "(p(\"chance\"))"
     }
-   }
+   },
+   "origin": "forge_support_elf_under_the_missletoe",
+   "templateSpawns": []
   }
  ],
  "weapon": {
@@ -176,13 +179,20 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_elf",
-  "fingerprint": "95aa7c384bcb80d6a734fb8de940f3e4c0796494",
+  "fingerprint": "2e8898219f612f025af8509a5af5a14a227b2b96",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 100,
+    "Percentage": 35,
     "ComboChain": [
+     "forge_support_elf_under_the_missletoe"
+    ]
+   },
+   {
+    "Percentage": 65,
+    "ComboChain": [
+     "pig_attack_minion_elf",
      "pig_attack_minion_elf"
     ]
    }
@@ -321,6 +331,44 @@
      "template": "ReduceRageAttackSkill",
      "duration": 0,
      "design": ""
+    },
+    {
+     "uid": "zq9mgr3q",
+     "type": "Support",
+     "name": "Under the Missletoe",
+     "desc": "Heals [ff0000]{value_1}[-] random allies for [ff0000]{value_2}%[-] of their combined max health. The allies then share a gang-up for [ff0000]{value_3}[-] turns.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "design": "Heals 2 random allies for 20% of their combined HP. The allies then share a gang-up for 2 turns.",
+     "nameId": "forge_support_elf_under_the_missletoe",
+     "written": true,
+     "template": "UnderTheMissletoe",
+     "params": {
+      "target_count": 2,
+      "heal_in_percent": 20,
+      "damage_in_percent": 100,
+      "chance": 100
+     },
+     "duration": 2,
+     "values": {
+      "{value_1}": {
+       "expr": "(p(\"target_count\"))"
+      },
+      "{value_2}": {
+       "expr": "(p(\"heal_in_percent\"))"
+      },
+      "{value_3}": {
+       "expr": "D"
+      },
+      "{value_4}": {
+       "expr": "(p(\"damage_in_percent\"))"
+      },
+      "{value_5}": {
+       "expr": "(p(\"chance\"))"
+      }
+     },
+     "origin": "forge_support_elf_under_the_missletoe"
     }
    ]
   }
@@ -357,5 +405,6 @@
   ],
   "active": "auto0"
  },
- "decisionBalance": true
+ "decisionBalance": true,
+ "publishedAt": "2026-11-30 23:46"
 }

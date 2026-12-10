@@ -39,6 +39,7 @@ namespace ABH.GameDatas.Battle.Skills
 			{
 				var list = new List<float>();
 				list.Add(m_ModifiedReferencedDamageInPercent);
+				AddLowerEffectValues(list);
 				var values = list;
 				var battleEffectGameData = new BattleEffectGameData(source, target, new List<BattleEffect>
 				{
@@ -75,6 +76,11 @@ namespace ABH.GameDatas.Battle.Skills
 				}, base.Model.Balancing.EffectDuration, battle, base.Model.Balancing.AssetId, base.Model.Balancing.EffectType, GetLocalizedName(), base.Model.SkillNameId);
 				battleEffectGameData2.AddEffect();
 			}
+		}
+
+		// Extra Values for the IgnoreDamageIfLower effect after the threshold (IroncladThorns adds the recoil %)
+		protected virtual void AddLowerEffectValues(List<float> values)
+		{
 		}
 
 		public float EvaluateIgnoreDamage(ICombatant invoker)

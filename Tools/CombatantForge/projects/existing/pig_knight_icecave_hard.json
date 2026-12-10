@@ -108,11 +108,15 @@
     },
     "{value_6}": {
      "expr": "(p(\"purge_chance\"))"
+    },
+    "{value_7}": {
+     "expr": "((p(\"purge_every\")))"
     }
    },
    "template": "AttackWithPurgeSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   },
   {
    "uid": "a1_b5ad8",
@@ -146,11 +150,15 @@
     },
     "{value_2}": {
      "expr": "(p(\"duration\"))"
+    },
+    "{value_6}": {
+     "expr": "((p(\"stun_every\")))"
     }
    },
    "template": "AttackWithStunChanceSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   },
   {
    "uid": "a2_5f17f",
@@ -174,7 +182,8 @@
    },
    "template": "IgnoreDamage",
    "duration": -1,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   }
  ],
  "weapon": {

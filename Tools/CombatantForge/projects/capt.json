@@ -1,0 +1,143 @@
+{
+ "id": "capt",
+ "name": "Capt",
+ "rig": "PigPirate",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "i05zhzgj",
+     "src": "4142b4c44d580c74cbc982365e4eb077:Headgear_CactusKnight",
+     "name": "Headgear_CactusKnight",
+     "item": "Headgear_CactusKnight",
+     "w": 257,
+     "h": 190,
+     "pivot": [
+      -0.06964286,
+      -0.2282566
+     ],
+     "tx": 30.56798107395167,
+     "ty": -30.857616480677848,
+     "rot": 0,
+     "sx": 1.2073185143085758,
+     "sy": 1.2073185143085758,
+     "shear": 0,
+     "pair": "sf1t2ajo"
+    },
+    {
+     "uid": "pn3jhsy8",
+     "kind": "bells",
+     "src": "bells:icon",
+     "name": "Bells",
+     "w": 120,
+     "h": 120,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0,
+     "follow": "i05zhzgj",
+     "ring": [
+      104.9,
+      -39.3
+     ],
+     "ringArt": "RingPlain",
+     "materials": [],
+     "on": {
+      "always": true,
+      "types": [
+       "Attack"
+      ],
+      "abilities": [],
+      "proj": [
+       "hit"
+      ]
+     }
+    }
+   ],
+   "hidden": false,
+   "active": "pn3jhsy8"
+  },
+  "Headgear_Back": {
+   "layers": [
+    {
+     "uid": "y4mud5j2",
+     "src": "4142b4c44d580c74cbc982365e4eb077:Headgear_CactusKnight_Back",
+     "name": "Headgear_CactusKnight_Back",
+     "item": "Headgear_CactusKnight",
+     "w": 145,
+     "h": 49,
+     "pivot": [
+      0,
+      0
+     ],
+     "tx": 26.857349727229835,
+     "ty": -39.848762127371955,
+     "rot": 0,
+     "sx": 1.2073185143085758,
+     "sy": 1.2073185143085758,
+     "shear": 0,
+     "pair": "sf1t2ajo"
+    }
+   ],
+   "hidden": false,
+   "active": "y4mud5j2"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "5njri6bf",
+     "src": "944fb69e523fc284d8461513e658b534:MainHand_AdvWhiteHunter",
+     "name": "MainHand_AdvWhiteHunter",
+     "item": "MainHand_AdvWhiteHunter",
+     "w": 146,
+     "h": 72,
+     "pivot": [
+      -0.2732143,
+      0.091071434
+     ],
+     "tx": 30.27901237272033,
+     "ty": 37.42629645753766,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "5njri6bf"
+  },
+  "EyePatch": {
+   "layers": [],
+   "hidden": true
+  }
+ },
+ "abilities": [],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Blow",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 250,
+  "attack": 35,
+  "sizeType": "Large",
+  "sizeScale": 0.9,
+  "strength": 7,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig7_defeated_gold": 1,
+   "loot_pig7_defeated_exp": 1,
+   "loot_piglarge_defeated_mastery": 1
+  }
+ }
+}

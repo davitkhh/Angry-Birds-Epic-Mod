@@ -18,6 +18,14 @@ public static class Trinkets
 
 	public const string GoldTooth = "trinket_gold_tooth";
 
+	// Infinite Hot Dog: the wearer gets a hot dog meter in battle (HotDogMeters.cs)
+	public const string HotDog = "trinket_hot_dog";
+
+	// Test stock for the hot dog: once per save, owned copies are raised to HotDogTestStock (never lowered).
+	private const string HotDogTestGrantKey = "trinket_grant:hot_dog_test_3";
+
+	private const int HotDogTestStock = 3;
+
 	// Test stock: once per save, the gold tooth count is set to TestStockAmount (key in EquippedSkins; a new key
 	// re-applies it to saves that had an earlier amount: 13 under "trinket_grant:gold_tooth_test").
 	private const string TestGrantKey = "trinket_grant:gold_tooth_test_5";
@@ -203,9 +211,10 @@ public static class Trinkets
 		{
 			player.Data.EquippedSkins = new Dictionary<string, string>();
 		}
+		var granted = GrantHotDogTestStock(player);
 		if (player.Data.EquippedSkins.ContainsKey(TestGrantKey) || !IsTrinketId(GoldTooth))
 		{
-			return false;
+			return granted;
 		}
 		var owned = Owned(GoldTooth);
 		if (owned < TestStockAmount)
@@ -218,6 +227,21 @@ public static class Trinkets
 		}
 		TrimToOwned(GoldTooth);
 		player.Data.EquippedSkins[TestGrantKey] = TestStockAmount.ToString();
+		return true;
+	}
+
+	private static bool GrantHotDogTestStock(PlayerGameData player)
+	{
+		if (player.Data.EquippedSkins.ContainsKey(HotDogTestGrantKey) || !IsTrinketId(HotDog))
+		{
+			return false;
+		}
+		var owned = Owned(HotDog);
+		if (owned < HotDogTestStock)
+		{
+			DIContainerLogic.InventoryService.AddItem(player.InventoryGameData, 1, 1, HotDog, HotDogTestStock - owned, "trinket_test_grant");
+		}
+		player.Data.EquippedSkins[HotDogTestGrantKey] = HotDogTestStock.ToString();
 		return true;
 	}
 

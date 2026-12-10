@@ -101,6 +101,20 @@ public class CharacterSpeechBubble : MonoBehaviour
 		}
 	}
 
+	// Mirrors the outer bubble sprites (Bubble_ChargeSkill body and its _Warning flash) in place, leaving the charge bar,
+	// dividers and target icon untouched. None of the bubble animations key those transforms' scale.
+	public void FlipOuterBubble()
+	{
+		foreach (var sprite in GetComponentsInChildren<UISprite>(true))
+		{
+			if (sprite.spriteName != null && sprite.spriteName.StartsWith("Bubble_ChargeSkill"))
+			{
+				var scale = sprite.transform.localScale;
+				sprite.transform.localScale = new Vector3(0f - scale.x, scale.y, scale.z);
+			}
+		}
+	}
+
 	public void SetTargetIcon(string targetIconAssetId)
 	{
 		if (m_BubbleTargetIcon)

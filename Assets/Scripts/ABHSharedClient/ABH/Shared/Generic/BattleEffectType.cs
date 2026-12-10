@@ -139,6 +139,7 @@
 		SplitDamageAndCounter,
 		SugarRush,
 		ReduceDamagePerBlessing,
-		Conserve
+		Conserve,
+		DotAttacker
 	}
 }

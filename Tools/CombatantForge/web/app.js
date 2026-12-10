@@ -535,7 +535,7 @@ function beamsPanel(key, slot, s) {
     turns.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: (on.types || []).includes(type),
       onchange: ev => edit(() => toggle(on.types || (on.types = []), type, ev.target.checked)) }), label));
   }
-  for (const a of (S.mode === 'projectile' ? [] : S.project.abilities || []).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
+  for (const a of (S.mode === 'projectile' ? [] : playableAbilities()).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
     const byType = (on.types || []).includes(a.type);
     turns.append(h('label', { class: 'check sub', title: byType ? `Already on: every ${a.type.toLowerCase()} turns them on` : '' },
       h('input', { type: 'checkbox', checked: byType || (on.abilities || []).includes(a.uid), disabled: byType,
@@ -1081,7 +1081,7 @@ function bellsPanel(key, slot, s) {
     rings.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: (on.types || []).includes(type),
       onchange: ev => edit(() => toggle(on.types || (on.types = []), type, ev.target.checked)) }), label));
   }
-  for (const a of (S.mode === 'projectile' ? [] : S.project.abilities || []).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
+  for (const a of (S.mode === 'projectile' ? [] : playableAbilities()).filter(x => x.type === 'Attack' || x.type === 'Support' || x.type === 'Combo')) {
     const byType = (on.types || []).includes(a.type);
     rings.append(h('label', { class: 'check sub', title: byType ? `Already on: every ${a.type.toLowerCase()} rings them` : '' },
       h('input', { type: 'checkbox', checked: byType || (on.abilities || []).includes(a.uid), disabled: byType,
@@ -1350,6 +1350,17 @@ function slotMatrix(slot) {
   return [c * sx, s * sx, (c * k - s) * sy, (s * k + c) * sy, (slot.tx || 0) + cx, (slot.ty || 0) + cy];
 }
 
+// A slot's own transform (slot.xf: tx, ty, rot, sx, sy, shear, around the slot's origin), applied over all its layers
+// (add-ons included). publish.fold_slot folds it into the layers on upload.
+const SLOT_XF_ID = { tx: 0, ty: 0, rot: 0, sx: 1, sy: 1, shear: 0 };
+function hasSlotXf(slot) {
+  const x = slot && slot.xf;
+  return !!x && Object.entries(SLOT_XF_ID).some(([k, v]) => Math.abs(num(x[k], v) - v) > 1e-9);
+}
+function slotXf(slot) {
+  return hasSlotXf(slot) ? slotMatrix({ ...SLOT_XF_ID, ...slot.xf, pivot: [0, 0], w: 0, h: 0 }) : [1, 0, 0, 1, 0, 0];
+}
+
 /* ---------------------------------------------------------------- drawing */
 
 // In battle the whole character is scaled by SizeScale around its feet (the rig's origin). Size has no part in this.
@@ -1361,9 +1372,64 @@ function viewMatrix(off = charOffset()) {
   const z = S.view.zoom * (S.project ? gameScale() : 1);
   return [z, 0, 0, -z, S.view.x + off[0] * S.view.zoom, S.view.y - off[1] * S.view.zoom];
 }
+/* Sprite changes on a combatant (effect Forge_SpriteChange, e.sprite = { slot, to: art layer uid or HIDDEN_SPRITE, dur }):
+   when the effect plays, the slot shows that art layer instead of its usual look (or nothing) for dur seconds (0 = for
+   the rest of the battle). An art layer a sprite change shows is left out of the usual look (publish.bake_slot bakes
+   it as its own <stem>__Swap_<uid><suffix> texture; ForgeSpriteChange.cs swaps the bone to it). In the preview the
+   attacker's changes play with the ability; clicking such a layer in the layer list shows it while editing. */
+const SPRITE_CHANGE = 'Forge_SpriteChange', HIDDEN_SPRITE = '__hidden';
+const artOf = key => ((S.project && S.project.slots[key]) || { layers: [] }).layers.filter(l => !l.hidden && !isOverlay(l));
+// slots a sprite change can work on: the rig's slots that have art
+function spriteChangeSlots() {
+  if (!S.project) return [];
+  return Object.keys(S.project.slots).filter(k => artOf(k).length > 0 && !S.project.slots[k].hidden);
+}
+// slot key -> Set of art layer uids that only sprite changes show
+function spriteChangeLayers() {
+  const out = {};
+  for (const a of (S.project && S.project.abilities) || []) {
+    for (const e of effectsFor(a) || []) {
+      if (e.prefab !== SPRITE_CHANGE || !e.sprite || !e.sprite.slot || !e.sprite.to || e.sprite.to === HIDDEN_SPRITE) continue;
+      (out[e.sprite.slot] = out[e.sprite.slot] || new Set()).add(e.sprite.to);
+    }
+  }
+  return out;
+}
+const slotKeyOf = slot => S.project ? Object.keys(S.project.slots).find(k => S.project.slots[k] === slot) : null;
+function spriteChangeOnly(slot, layer) {
+  const key = slotKeyOf(slot), set = key && spriteChangeLayers()[key];
+  if (!set) return false;
+  if (set.has(layer.uid)) return true;
+  return isOverlay(layer) && !!layer.follow && set.has(layer.follow);  // an add-on on such a layer comes and goes with it
+}
+// what the slot shows now because of a sprite change: an art layer uid, HIDDEN_SPRITE, or null (its usual look)
+function activeSpriteChange(slot) {
+  const key = slotKeyOf(slot);
+  if (!key) return null;
+  const now = performance.now();
+  S.spriteChanges = (S.spriteChanges || []).filter(c => c.until > now);
+  let best = null;
+  for (const c of S.spriteChanges) if (c.slot === key && c.start <= now && (!best || c.start >= best.start)) best = c;
+  if (best) return best.to;
+  // editing: the selected slot's clicked change-only layer shows
+  if (S.selected === key && slot.active && (spriteChangeLayers()[key] || new Set()).has(slot.active)) return slot.active;
+  return null;
+}
+function spriteChangeNote(key, slot) {
+  const set = spriteChangeLayers()[key];
+  if (!set || !set.size) return null;
+  const names = slot.layers.filter(l => set.has(l.uid)).map(l => l.name || l.uid);
+  return h('div', { class: 'dim note' }, `Shown only by sprite changes (Abilities → Effects): ${names.join(', ')}. Click one in the list to see it here.`);
+}
 function visibleLayers(slot) {
   const shown = slot && !slot.hidden ? slot.layers.filter(l => !l.hidden) : [];
-  if (!slot || !(slot.random || (slot.swapAt != null && S.mode === 'projectile'))) return shown;
+  if (slot && !slot.random && S.mode !== 'projectile') {
+    const on = activeSpriteChange(slot);
+    if (on === HIDDEN_SPRITE) return [];
+    const to = on && shown.find(l => l.uid === on && !isOverlay(l));
+    return to ? pickedLayers(shown, to) : shown.filter(l => !spriteChangeOnly(slot, l));
+  }
+  if (!slot || !(slot.random || (hasChanges(slot) && S.mode === 'projectile'))) return shown;
   // a random slot (or a projectile's mid-flight switch) shows one of its art layers (the one picked, or selected in the layer list)
   const art = shown.filter(l => !isOverlay(l));
   const picked = art.find(l => l.uid === slot.active) || art.find(l => l.uid === (shown.find(o => o.uid === slot.active) || {}).follow) || art[0];
@@ -1396,21 +1462,41 @@ function randomRow(key, slot) {
       renderInspector();
     } }, '🎲 Pick another') : null);
 }
-// A projectile component's mid-flight art switch (slot.swapAt 0-1, ForgeProjectiles.Comp.swapAt): its first art layer
-// until that much of the flight has passed, then its second. Add-ons that follow one of them come and go with it.
-function swapRow(key, slot) {
+/* Sprite changes on a projectile component (slot.changes, ForgeProjectiles.Comp.changes): each one shows another of
+   its art layers once a share of its flight has passed (a trail or impact piece: of its life), for a while ("changes
+   for" seconds; 0 = from then on). Before any change, and when every change has run out, the first art layer shows.
+   Where changes overlap the one that started last wins. */
+const hasChanges = slot => !!slot && !slot.random && !!(slot.changes && slot.changes.length > 0);
+// The art layer uid a piece shows now (null: its first art layer). age: seconds since it appeared; span: its flight
+// time (a piece: its life).
+function changedArt(slot, age, span) {
+  let best = null, bestAt = -Infinity;
+  for (const ch of slot.changes || []) {
+    const s = Math.max(0, Math.min(1, ch.at ?? 0.5)) * (span || 0), dur = ch.dur || 0;
+    if (s <= age + 1e-9 && (dur <= 0 || age < s + dur) && s >= bestAt) { best = ch; bestAt = s; }
+  }
+  return best ? best.to : null;
+}
+function changesPanel(key, slot) {
   if (S.mode !== 'projectile' || slot.random) return null;
   const art = slot.layers.filter(l => !l.hidden && !isOverlay(l));
-  if (art.length < 2 && slot.swapAt == null) return null;
-  const on = slot.swapAt != null;
-  return h('div', { class: 'row between randomRow' },
-    h('label', { class: 'check', title: 'Each shot shows the first art layer, then switches to the second once this much of its flight has passed (a trail or impact piece: of its life)' },
-      h('input', { type: 'checkbox', checked: on, onchange: ev => { if (ev.target.checked) slot.swapAt = 0.7; else delete slot.swapAt; touch(); renderInspector(); renderSlots(); } }),
-      'Switch to the 2nd art layer mid-flight'),
-    on ? h('span', {},
-      h('input', { type: 'number', min: 0, max: 100, step: 5, value: Math.round(slot.swapAt * 100), style: 'width:4.5em', title: 'How much of the flight has passed when it switches (%)',
-        onchange: ev => { slot.swapAt = Math.max(0, Math.min(1, (parseFloat(ev.target.value) || 0) / 100)); touch(); } }),
-      ' % of the flight') : null);
+  const list = slot.changes || [];
+  if (art.length < 2 && !list.length) return null;
+  const edit = fn => { slot.changes = slot.changes || []; fn(slot.changes); if (!slot.changes.length) delete slot.changes; touch(); renderInspector(); };
+  const numIn = (ch, i, k, def, step, min, title, scale = 1) => h('input', { type: 'number', step, min, value: Math.round((ch[k] ?? def) * scale * 1000) / 1000, style: 'width:4.5em', title,
+    onchange: ev => edit(l => { l[i][k] = Math.max(min, num(ev.target.value, def * scale)) / scale; }) });
+  const rows = list.map((ch, i) => h('div', { class: 'row wrap fxFields changeRow' },
+    h('label', {}, 'Shows', h('select', { onchange: ev => edit(l => { l[i].to = ev.target.value; }) },
+      ...art.map((l, n) => h('option', { value: l.uid, selected: l.uid === ch.to }, (n === 0 ? '1st (usual): ' : `${n + 1}: `) + (l.name || l.uid))))),
+    h('label', {}, 'At % of flight', numIn(ch, i, 'at', 0.5, 5, 0, 'How much of its flight (a trail or impact piece: of its life) has passed when it changes', 100)),
+    h('label', {}, 'Changes for s', numIn(ch, i, 'dur', 0, 0.05, 0, 'How long it shows this art layer before going back; 0 = from then on')),
+    h('button', { class: 'deleteBtn', title: 'Remove this sprite change', onclick: () => edit(l => l.splice(i, 1)) }, '✕')));
+  return h('div', { class: 'changesPanel' },
+    h('div', { class: 'row between' }, h('b', {}, 'Sprite changes'),
+      art.length > 1 ? h('button', { title: 'Show another art layer of this component when something happens', onclick: () => edit(l => l.push({ to: art[1].uid, at: 0.5, dur: 0.3 })) }, '+ Sprite change') : null),
+    list.length ? null : h('div', { class: 'dim note' }, 'Shows its first art layer all the time. A sprite change shows another one partway through its flight, for a while.'),
+    ...rows,
+    list.length ? h('div', { class: 'dim note' }, 'Overlapping changes: the latest one wins. For trail and impact pieces the flight is their life.') : null);
 }
 function collectDraw() {
   const rig = S.rig, clip = rig.clips[S.clip];
@@ -1427,7 +1513,7 @@ function collectDraw() {
     const slotDef = rig.slotByKey[bone.slot];
     if (bone.sprite < 0 || !slotDef) return;
     const row = boneRow(clip, bone.node, S.time);
-    const M = poses[bone.sprite];
+    let M = poses[bone.sprite];
     const anyRow = row && row[1] ? row : (rig.anyRow[bone.node] || null);
     // A slot with several bones (gear + its Body twin) anchors on the one drawn in this frame.
     const shown = !!(row && row[1]);
@@ -1439,11 +1525,13 @@ function collectDraw() {
     if (look && lookHides(look, rig.paths[bone.sprite])) return;
     const slot = S.project.slots[bone.slot];
     if (slot && slot.hidden) return;
+    const boneM = M;
+    if (hasSlotXf(slot)) M = mul(M, slotXf(slot));
     const isGear = slotDef.kind === 'gear';
     const stack = visibleLayers(slot), layers = stack.filter(l => !isOverlay(l));
     if (isGear && (!layers.length || !$('showGear').checked)) return;
     if (layers.length && (isGear || $('showFeatures').checked)) {
-      const drawn = layers.map((layer, seq) => ({ slot: bone.slot, bone, depth: row[2], seq, M, assigned: layer, w: layer.w, h: layer.h, local: slotMatrix(layer), image: img(layer.src) }));
+      const drawn = layers.map((layer, seq) => ({ slot: bone.slot, bone, depth: row[2], seq, M, boneM, assigned: layer, w: layer.w, h: layer.h, local: slotMatrix(layer), image: img(layer.src) }));
       list.push(...drawn);
       // eye beams: drawn after the character, then the art above them in the stack again (drawBeams)
       stack.forEach((layer, i) => {
@@ -1502,9 +1590,9 @@ function draw(now = vnow()) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!S.rig) return;
   const V = viewMatrix();
-  // A camera shake jiggles the whole view for a moment.
-  const shake = S.shake && now >= S.shake.t0 && now < S.shake.until ? S.shake.amp * (1 - (now - S.shake.t0) / (S.shake.until - S.shake.t0)) : 0;
-  const base = [dpr, 0, 0, dpr, shake ? (Math.random() * 2 - 1) * shake * dpr : 0, shake ? (Math.random() * 2 - 1) * shake * dpr : 0];
+  const base = [dpr, 0, 0, dpr, 0, 0];
+  // camera shakes: the ability's and projectiles' Screen shake components (battle units, like the game's camera)
+  { const [px, py] = window.forgeProjectiles ? forgeProjectiles.shakeOffset(performance.now()) : [0, 0]; base[4] += px * S.view.zoom * dpr; base[5] -= py * S.view.zoom * dpr; }
   // ground line
   ctx.setTransform(...base);
   ctx.strokeStyle = '#ffffff14';
@@ -1597,7 +1685,15 @@ function drawGizmo() {
   const d = selectedDrawn();
   if (!d) return;
   const c = corners(d);
-  ctx.strokeStyle = '#f0b23c';
+  if (S.slotMove) {
+    const xf = (S.project.slots[d.slot] || {}).xf || SLOT_XF_ID;
+    const o = apply(mul(viewMatrix(), d.boneM || d.M), num(xf.tx), num(xf.ty));
+    ctx.save();
+    ctx.strokeStyle = '#d65cff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(o[0], o[1], 6, 0, 7); ctx.moveTo(o[0] - 11, o[1]); ctx.lineTo(o[0] + 11, o[1]); ctx.moveTo(o[0], o[1] - 11); ctx.lineTo(o[0], o[1] + 11); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.strokeStyle = S.slotMove ? '#d65cff' : '#f0b23c';
   ctx.lineWidth = 1.5;
   ctx.setLineDash([5, 4]);
   ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.stroke();
@@ -1729,7 +1825,7 @@ const clickedAbility = () => (S.project && S.pathAbility && S.project.abilities.
 function neededTargets() {
   const a = clickedAbility();
   if (a) return a.type === 'Attack' ? Math.min(MAX_TARGETS, shotModel(a, 1).need) : a.type === 'Support' ? 0 : 1;
-  const attacks = S.project ? S.project.abilities.filter(a => a.type === 'Attack') : [];
+  const attacks = S.project ? playableAbilities().filter(a => a.type === 'Attack') : [];
   return Math.min(MAX_TARGETS, Math.max(1, ...attacks.map(a => shotModel(a, 1).need)));
 }
 // Allies a move aims at: a support one (every ally with "all"), an attack that also hits its allies (target_allies)
@@ -1885,6 +1981,8 @@ function handAt(clipIndex, time) {
 const shotEnd = (to, list) => { const t = to === 'center' ? targetCentre(list) : list[Math.min(to, list.length - 1)]; return [t.x, t.y]; };
 // Plays the ability's clip; a ranged attack fires its projectiles at the targets as it would in battle.
 function playAbility(a) {
+  if (isMerged(a)) a = variantToPlay(a);  // a merged ability plays the variant picked in its section
+  if (!a) return;
   rollRandomSlots();
   playClipNamed(abilityClip(a) || defaultClip(a));
   S.abilityClip = S.clip;  // this clip plays once, as the game does, then the character idles
@@ -1896,6 +1994,7 @@ function playAbility(a) {
   S.move = walk ? { ...walk, uid: a.uid, phase: 'attack', off: [0, 0], elapsed: 0 } : null;
   // The skill's own effects play with the shot (start, movement, impact on the targets).
   const prev = S.fxPlan;
+  S.spriteChanges = [];  // each play starts from the usual look
   S.fxPlan = !idle && (a.type === 'Attack' || a.type === 'Support') && S.rig ? { clip: S.clip, uid: a.uid, asset: abilityAsset(a), done: new Set(), last: 0,
     impactOnHit: !!S.shotPlan && impactOnHit(a), impactAt: null } : null;
   // played again while its last shot is still in the air: that shot still lands and is an Impact
@@ -1984,17 +2083,26 @@ function updateShots(now) {
   const entry = loadProjectile(plan.name);
   const start = handAt(S.clip, S.time);
   const list = targets();
+  // this firing's spawned projectiles (Spawned projectiles section): "only the first" counts over all of its shots; an
+  // enemy it lands right on is the one enemy left (the game aims at that one instead of the side's centre)
+  const spawnCtx = { direct: list.length === 1 ? list[0] : null, done: new Set(), depth: 0 };
   // Several shots (a spray, the King DJ volley) leave one after another.
+  let mainShot = null;  // the uploaded projectile's shot, which a ricochet flies on from
   if (plan.name.startsWith('ForgeProjectile_')) {
     // SkillBattleDataBase.SpawnProjectile hands the targets to ForgeProjectiles: it fires at each (How many > 1), the one,
     // or the centre of several
     const aimed = model.shots.filter(to => to !== 'center').map(to => shotEnd(to, list));
     const ends = aimed.length ? aimed : list.map(t => [t.x, t.y]);
-    S.flights.push({ entry, forgeShot: true, start, list: ends, centre: ends.length > 1 ? shotEnd('center', list) : null, t0: now, speed: S.speed,
-      seed: Math.floor(Math.random() * 100000), mirror: rigMirrored(), onEvent: (kind, x, y) => fxEvent(plan.uid, kind, [x, y]) });
+    const centre = ends.length > 1 ? shotEnd('center', list) : null;
+    mainShot = { entry, forgeShot: true, start, list: ends, centre, t0: now, speed: S.speed,
+      seed: Math.floor(Math.random() * 100000), mirror: rigMirrored(), onEvent: (kind, x, y) => {
+        fxEvent(plan.uid, kind, [x, y]);
+        spawnsOn(a, 'main', kind, [x, y], spawnCtx);
+      } };
+    S.flights.push(mainShot);
   } else
   model.shots.forEach((to, k) => S.flights.push({ entry, start, end: shotEnd(to, list), t0: now + k * 120, speed: S.speed, toCentre: to === 'center',
-    onEvent: (kind, x, y) => fxEvent(plan.uid, kind, [x, y]) }));
+    onEvent: (kind, x, y) => { fxEvent(plan.uid, kind, [x, y]); spawnsOn(a, 'main', kind, [x, y], spawnCtx); } }));
   // when the first shot lands: the Impact event, if the ability counts the projectile's hit as one
   if (S.fxPlan && S.fxPlan.impactOnHit && S.fxPlan.uid === plan.uid) {
     const shot = S.flights.find(f => f.entry === entry && f.t0 >= now - 1);
@@ -2006,23 +2114,111 @@ function updateShots(now) {
   }
   // Ricochets: the attack waits out its clip, the target is hit, then a copy of the projectile hops from enemy to
   // enemy, each hop leaving when the one before arrives (at most 3 s each), without the shot's fired pieces.
-  if (model.ricochet) {
+  if (model.ricochet && !(a && carryRule(a))) {  // a carrying Spawned projectile flies them instead
     const clip = S.rig.clips[S.clip];
     let t = now + Math.max(0, clip.length - S.time) / (clip.fps * S.speed) * 1000;
     const impacts = S.fxPlan && S.fxPlan.impactOnHit && S.fxPlan.uid === plan.uid;
     if (impacts) S.fxPlan.hopImpacts = S.fxPlan.hopImpacts || [];  // earlier loops' hops may still be in the air
+    // the shot a hop leaves from flies on: a component with "Bounces only after a ricochet's last target" doesn't
+    // bounce off that target (the game cuts its bounces when the hop launches, ForgeProjectiles.FlyOn)
+    let previous = mainShot;
     for (const [i, j] of model.links) {
       if (i >= list.length || j >= list.length) continue;
+      if (previous) previous.flyOn = true;
       const hop = plan.name.startsWith('ForgeProjectile_')
         ? { entry, forgeShot: true, start: [list[i].x, list[i].y], list: [[list[j].x, list[j].y]], centre: null, t0: t, speed: S.speed, seed: Math.floor(Math.random() * 100000), mirror: rigMirrored(), ricochet: true }
         : { entry, start: [list[i].x, list[i].y], end: [list[j].x, list[j].y], t0: t, speed: S.speed, hop: true };
       S.flights.push(hop);
+      previous = hop.forgeShot ? hop : null;
       // Ricochet.Launch: the hop's flight, at most 3 s (the next hop leaves only when this one arrives)
       const secs = Math.min(3, hop.forgeShot && entry.forge && window.forgeProjectiles ? forgeProjectiles.firstHit(entry.forge, hop) : (entry.info && entry.info.duration) || 0.2);
       t += secs / S.speed * 1000;
       // each hop's arrival is an Impact event too, on the enemy it reaches (AttackSkillTemplate's hop loop)
       if (impacts) S.fxPlan.hopImpacts.push({ at: t, target: list[j] });
     }
+  }
+}
+/* Spawned projectiles: projectiles an attack fires besides its own shot. Two kinds of entries:
+   - the ability's own (a.spawns, the Spawned projectiles section): uploaded to Resources/ForgeSpawns/<skill>.json and run
+     by the game (ForgeSpawns.cs), which this preview copies;
+   - its template's (a.templateSpawns, from `// forge:spawn {json}` lines in the template's C#, gamedata.template_spawns:
+     PopcornAttack's popcorn): the template's code fires them in the game; here they're shown only (template: true).
+   An entry:
+     projectile  prefab or ForgeProjectile_ name
+     mode        'own': shots of its own (below) | 'carry': flies the attack's extra hits (collateral, chain: what its
+                 template hands to Ricochet.Hit) from `from` to each of those enemies, landing them on arrival
+     of          'main' (the attack) or another entry's uid (each of its projectiles), so a spawn can spawn
+     on          impact (the attack hits a target, once per target) | launch | hit | bounce | end (of what it's 'of')
+     once        only the first such event (of the whole attack for 'main', of each projectile otherwise)
+     count       how many; countParam: the ability's value that holds it instead (Values section), when set
+     interval    seconds between two leaving; delay: seconds before the first
+     from        'event' (where it happened; carry: the enemy the hit comes from) | 'hand' (the user's main hand) | 'self'
+     aim         'random' (repeats) | 'distinct' (no repeats, at most the pool) | 'each' (the pool in turn)
+     pool        any of 'enemies', 'allies', 'self'; notDirect: never the enemy the attack's shot landed right on
+     impact      each landing plays the ability's Impact effects on whoever it lands on
+     damage      own shots: damage on landing, % of attack (damageParam: the ability's value holding it) */
+const SPAWN_POOL = [['enemies', 'Enemies'], ['allies', 'Allies'], ['self', 'Itself']];
+const SPAWN_MAX = 60, SPAWN_DEPTH = 4;
+const templateSpawnsOf = a => ((a && a.templateSpawns) || []).map(r => ({ ...r, template: true }));
+const spawnsFor = a => a ? [...templateSpawnsOf(a), ...(a.spawns || [])] : [];
+const carryRule = a => spawnsFor(a).find(r => r.mode === 'carry' && r.projectile);
+const spawnNum = (a, r, key, param, fallback) => Math.max(0, num((r[param] && paramsOf(a)[r[param]] != null) ? paramsOf(a)[r[param]] : r[key], fallback));
+const spawnCount = (a, r) => Math.min(SPAWN_MAX, Math.round(spawnNum(a, r, 'count', 'countParam', 1)));
+const selfPoint = () => { const o = charOffset(); return { x: o[0], y: o[1] + (S.rig.bodyCenter || [0, 45])[1] * gameScale() }; };
+// where a spawn leaves from: the event's point, the user's main hand or body
+function spawnOrigin(r, pos) {
+  if (r.from === 'hand') return handAt(S.clip, S.time);
+  if (r.from === 'self') { const me = selfPoint(); return [me.x, me.y]; }
+  return pos;
+}
+// An event of the attack ('main') or of a spawned projectile (its entry's uid): the own-shot entries waiting for it fire.
+function spawnsOn(a, of, kind, pos, ctx) {
+  if (!a || !S.rig || !pos || ctx.depth > SPAWN_DEPTH) return;
+  for (const r of spawnsFor(a)) {
+    if (r.mode === 'carry' || (r.of || 'main') !== of || (r.on || 'hit') !== kind || !r.projectile) continue;
+    if (r.once) { if (ctx.done.has(r.uid)) continue; ctx.done.add(r.uid); }
+    fireSpawn(a, r, pos, ctx);
+  }
+}
+function fireSpawn(a, r, pos, ctx) {
+  let count = spawnCount(a, r);
+  const want = new Set(r.pool && r.pool.length ? r.pool : ['enemies']);
+  const pool = [...(want.has('enemies') ? targets().filter(t => !(r.notDirect && t === ctx.direct)) : []),
+    ...(want.has('allies') ? allies() : []), ...(want.has('self') ? [selfPoint()] : [])];
+  if (!count || !pool.length) return;
+  const from = spawnOrigin(r, pos), now = vnow();
+  // no repeats: a shuffled pool, cut to the count
+  const bag = r.aim === 'distinct' ? pool.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]) : null;
+  if (bag) count = Math.min(count, bag.length);
+  for (let i = 0; i < count; i++) {
+    const victim = bag ? bag[i] : r.aim === 'each' ? pool[i % pool.length] : pool[Math.floor(Math.random() * pool.length)];
+    shootSpawn(a, r, from, victim, now + (num(r.delay, 0) + i * num(r.interval, 0)) * 1000 / S.speed, ctx.depth);
+  }
+}
+// One spawned shot: its landing plays the Impact effects (when ticked), and its events reach the entries out of it.
+function shootSpawn(a, r, from, victim, t0, depth) {
+  const entry = loadProjectile(r.projectile), plan = S.fxPlan;
+  const kid = { direct: victim, done: new Set(), depth: depth + 1 };
+  const onEvent = (kind, x, y) => {
+    if (kind === 'hit' && r.impact && plan && S.fxPlan === plan && plan.uid === a.uid) spawnSkillFx('Impact', plan, vnow(), [victim], null, true);
+    spawnsOn(a, r.uid, kind, [x, y], kid);
+  };
+  S.flights.push(r.projectile.startsWith('ForgeProjectile_')
+    ? { entry, forgeShot: true, start: [from[0], from[1]], list: [[victim.x, victim.y]], centre: null, t0, speed: S.speed, seed: Math.floor(Math.random() * 100000), mirror: rigMirrored(), onEvent }
+    : { entry, start: [from[0], from[1]], end: [victim.x, victim.y], t0, speed: S.speed, onEvent, spawned: true });
+}
+// The attack hits (its Impact): a carrying entry flies each of its extra hits (shotModel links; ForgeSpawns.Carry). With
+// it, extra hits leave from the enemy hit (Ricochet.LastHit finds nothing queued), never hop from enemy to enemy.
+function carrySpawns(a, list) {
+  const r = carryRule(a);
+  if (!r || !S.rig) return;
+  const model = shotModel(a), now = vnow();
+  const seen = new Set();
+  for (const [i, j] of model.links) {
+    if (j >= list.length || seen.has(j)) continue;
+    seen.add(j);
+    const hit = list[0] || list[i];
+    shootSpawn(a, r, spawnOrigin(r, [hit.x, hit.y]), list[j], now + num(r.delay, 0) * 1000 / S.speed, 0);
   }
 }
 // Ricochet.Launch turns a hop's projectile from "toward the enemy side" to the hop's direction.
@@ -2284,17 +2480,19 @@ function drawParticles(entry, n, i, t, world, root, base, inst) {
 }
 /* After-images (Forge_AfterImages, the game's AfterImageTrail): every interval of real time the rig's pose is kept as
    a still copy that fades from the effect's opacity over its lifetime, tinted, behind or in front of the rig. */
-const AFTER_DEFAULTS = { duration: 0.6, interval: 0.06, life: 0.35, opacity: 0.6, tint: 'ffffff', behind: true, spread: 0, driftX: 0, driftY: 0, grow: 1 };
-S.ghosts = [];
+const AFTER_DEFAULTS = { duration: 0.6, interval: 0.06, life: 0.35, opacity: 0.6, tint: 'ffffff', behind: true, spread: 0, driftX: 0, driftY: 0, grow: 1, growFrom: 'feet' };
+S.ghosts = []; S.ghostTrails = [];
 function updateGhosts(list) {
-  const real = performance.now(), tr = S.ghostTrail;
-  if (tr && real >= tr.next && real <= tr.until) {
+  const real = performance.now();
+  // several after-image effects can run at once, each with its own settings
+  for (const tr of S.ghostTrails) {
+    if (real < tr.next || real > tr.until) continue;
     // spread: each copy starts up to that far off; drift: forward is toward the enemy (pigs face left)
     const ang = Math.random() * Math.PI * 2, rr = (tr.af.spread || 0) * Math.sqrt(Math.random());
     S.ghosts.push({ born: real, at: charOffset(), af: tr.af, off: [Math.cos(ang) * rr, Math.sin(ang) * rr], fwd: S.rig.side === 'bird' ? 1 : -1, parts: list.filter(d => d.image.complete && d.image.naturalWidth && !/shadow/i.test(d.slot || '')).map(d => ({ image: d.image, w: d.w, h: d.h, M: mul(d.M, d.local) })) });
     tr.next = real + tr.interval;
   }
-  if (tr && real > tr.until) S.ghostTrail = null;
+  S.ghostTrails = S.ghostTrails.filter(tr => real <= tr.until);
   S.ghosts = S.ghosts.filter(g => real - g.born < g.af.life * 1000 / S.speed);
   return S.ghosts.some(g => g.af.behind);
 }
@@ -2346,7 +2544,9 @@ function drawGhosts(base, V, behind) {
     if (a <= 0) continue;
     const k = 1 + ((g.af.grow || 1) - 1) * Math.min(1, frac);
     const move = [g.off[0] + (g.af.driftX || 0) * g.fwd * age, g.off[1] + (g.af.driftY || 0) * age];
-    const place = [k, 0, 0, k, move[0], move[1]];  // scaled around the rig's origin, then moved
+    // scaled around the rig's origin (its feet) or its BodyCenter (its middle), then moved
+    const pv = g.af.growFrom === 'middle' ? (S.rig.bodyCenter || [0, 45]) : [0, 0];
+    const place = [k, 0, 0, k, move[0] + pv[0] * (1 - k), move[1] + pv[1] * (1 - k)];
     const tint = hexRgb(g.af.tint);
     ctx.globalAlpha = Math.min(1, a);
     for (const d of g.parts) {
@@ -2467,14 +2667,20 @@ function randomFxScale(e) {
   const a = num(e.scaleMin, 0.8), b = num(e.scaleMax, 1.2);
   return Math.max(0.01, Math.min(a, b) + Math.random() * Math.abs(b - a));
 }
-function spawnSkillFx(timing, plan, now, only, atPos) {
+// spawned: an Impact a spawned projectile's landing plays, which spawns nothing itself (Spawned projectiles)
+function spawnSkillFx(timing, plan, now, only, atPos, spawned) {
   const a = S.project.abilities.find(x => x.uid === plan.uid);
-  const entry = { list: a ? effectsFor(a) : null };
-  if (!entry.list) return;
   // a support's targets are its allies
   const list = a && a.type === 'Support' ? allies() : targets();
   // an "all" support reaches every ally, another one the first
   const hit = only || (a && (a.type === 'Support' ? allyNeed(a) > 1 : shotModel(a).shots.includes('center')) ? list : list.slice(0, 1));
+  if (timing === 'Impact' && a && !spawned) {
+    const ctx = { direct: hit.length === 1 ? hit[0] : null, done: new Set(), depth: 0 };
+    for (const t of hit) spawnsOn(a, 'main', 'impact', [t.x, t.y], ctx);
+    if (a.type === 'Attack') carrySpawns(a, targets());
+  }
+  const entry = { list: a ? effectsFor(a) : null };
+  if (!entry.list) return;
   const gs = gameScale(), bc = (S.rig.bodyCenter || [0, 45])[1] * gs, o = charOffset();
   const centre = targetCentre(hit);
   for (const e of entry.list) {
@@ -2489,11 +2695,20 @@ function spawnSkillFx(timing, plan, now, only, atPos) {
       (S.slowEnds = S.slowEnds || []).push({ at: sm.start + (sm.ease + sm.duration + sm.easeOut) * 1000, fire: () => { if (S.fxPlan === plan) spawnSkillFx('SlowMotionEnd', plan, vnow()); } });
       continue;
     }
+    if (e.prefab === SPRITE_CHANGE) {
+      // on the attacker: its slot shows the other art layer for a while (a target's is the game's only: no rig here)
+      const sp = e.sprite || {};
+      if (e.target === 'Origin' && sp.slot) {
+        const start = performance.now() + e.delay * 1000 / S.speed, dur = num(sp.dur, 0.5);
+        S.spriteChanges = [...(S.spriteChanges || []), { slot: sp.slot, to: sp.to, start, until: dur > 0 ? start + dur * 1000 / S.speed : Infinity }];
+      }
+      continue;
+    }
     if (e.prefab === 'Forge_AfterImages') {
       const af = { ...AFTER_DEFAULTS, ...(e.after || {}) };
       const start = performance.now() + e.delay * 1000 / S.speed;
       const trail = { start, until: start + af.duration * 1000 / S.speed, interval: Math.max(20, af.interval * 1000 / S.speed), next: start, af };
-      if (e.target === 'Origin' || e.target === 'OriginArea') S.ghostTrail = trail;
+      if (e.target === 'Origin' || e.target === 'OriginArea') S.ghostTrails.push(trail);
       // on the targets the game copies each target's rig; here its marker
       else if (e.target === 'Target' && hit.length) S.markerTrails.push({ ...trail, marks: hit, fwd: S.rig.side === 'bird' ? 1 : -1 });
       continue;
@@ -2502,8 +2717,8 @@ function spawnSkillFx(timing, plan, now, only, atPos) {
     if (!name) continue;
     const t0 = now + e.delay * 1000 / S.speed;
     if (/^Camera_Shake/i.test(name)) {
-      const amp = /Massive/i.test(name) ? 16 : /Strong|Heavy|Large/i.test(name) ? 10 : /Medium/i.test(name) ? 6 : 3;
-      S.shake = { t0, until: t0 + (amp > 8 ? 450 : 300) / S.speed, amp };
+      // its settings (the clip's own unless changed), shaken as a projectile's Screen shake is
+      forgeProjectiles.addShake(shakeOf(e), performance.now() + e.delay * 1000 / S.speed, S.speed);
       continue;
     }
     if (/^ScreenFX_/i.test(name)) {
@@ -2640,7 +2855,9 @@ function spawnArrivalFx(f, now) {
 }
 function drawFlights(now, base) {
   const W = worldMatrix();
-  S.flights = S.flights.filter(f => {
+  // a shot's event can add flights while these are drawn (spawned projectiles, like PopcornAttack's popcorn): they're kept, after these
+  const old = S.flights, n = old.length;
+  S.flights = old.slice(0, n).filter(f => {
     const info = f.entry.info;
     if (now < f.t0) return true;
     if (f.forgeShot) {
@@ -2678,13 +2895,13 @@ function drawFlights(now, base) {
       ctx.drawImage(img, -info.w / 2, -info.h / 2, info.w, info.h);
     }
     return true;
-  });
+  }).concat(old.slice(n));
 }
 // The ability whose paths are drawn: the one last played, else the first attack.
 function pathAbility() {
   const c = clickedAbility();
   if (c) return c.type === 'Attack' ? c : null;  // a support has no paths
-  const list = S.project.abilities.filter(a => a.type === 'Attack');
+  const list = playableAbilities().filter(a => a.type === 'Attack');
   return list.find(a => a.uid === S.pathAbility) || list[0] || null;
 }
 function arrowHead(x0, y0, x1, y1) {
@@ -2921,7 +3138,7 @@ function tick(real) {
         // a melee attack holds its last frame: updateMove carries on with the walk back
         if (S.move && S.move.phase === 'attack' && S.move.clip === S.clip) S.time = clip.length;
         else if (S.loop || S.move || (S.clip !== S.abilityClip && clipLoops(clip))) S.time %= clip.length;  // idling at the target, stepping back, or a looping clip such as Idle
-        else if (S.clip === S.abilityClip && S.rig.restClip >= 0 && S.clip !== S.rig.restClip) { S.abilityClip = -1; setClip(S.rig.restClip); renderAbilityPlays(); }  // an ability done: back to idle
+        else if (S.rig.restClip >= 0 && S.clip !== S.rig.restClip) { const was = S.abilityClip; S.abilityClip = -1; setClip(S.rig.restClip); if (was >= 0) renderAbilityPlays(); }  // an ability or a one-shot clip (Blink...) done: back to idle
         else { S.time = clip.length; S.playing = false; syncPlay(); }
       }
     }
@@ -3029,12 +3246,39 @@ canvas.addEventListener('pointerdown', e => {
   }
   S.gesture = { type: 'pan', p, x: S.view.x, y: S.view.y };
 });
+// "Whole slot" on the canvas (S.slotMove): dragging moves the slot's own transform, the handles turn and scale it
+// around its origin. p in the bone's space (before the slot's transform).
+function boneLocal(d, p) {
+  return apply(invert(mul(viewMatrix(), d.boneM || d.M)), p[0], p[1]);
+}
+function startSlotGesture(d, p, hd) {
+  const slot = S.project.slots[d.slot];
+  if (!slot) return;
+  const xf = slot.xf = { ...SLOT_XF_ID, ...(slot.xf || {}) };
+  const at = boneLocal(d, p), o = [xf.tx, xf.ty];
+  S.gesture = { type: 'slot', d, slot, hd: hd || null, start: at, xf: { ...xf }, angle: Math.atan2(at[1] - o[1], at[0] - o[0]), dist: Math.hypot(at[0] - o[0], at[1] - o[1]) || 1 };
+}
+function applySlotGesture(g, p, shift) {
+  const xf = g.slot.xf, at = boneLocal(g.d, p), o = [g.xf.tx, g.xf.ty];
+  if (!g.hd) { xf.tx = g.xf.tx + at[0] - g.start[0]; xf.ty = g.xf.ty + at[1] - g.start[1]; return; }
+  if (g.hd.id === 'r') {
+    let deg = (Math.atan2(at[1] - o[1], at[0] - o[0]) - g.angle) * 180 / Math.PI;
+    if (shift) deg = Math.round(deg / 15) * 15;
+    xf.rot = g.xf.rot + deg;
+    return;
+  }
+  const f = Math.hypot(at[0] - o[0], at[1] - o[1]) / g.dist;
+  if (g.hd.id !== 'v') xf.sx = g.xf.sx * f;
+  if (g.hd.id !== 'u') xf.sy = g.xf.sy * f;
+}
 function startMove(d, p) {
+  if (S.slotMove && S.project.slots[d.slot]) { startSlotGesture(d, p); return; }
   const s = d.assigned;
   const linked = linkedOf(s);
   S.gesture = { type: 'move', d, start: slotLocal(d, p), tx: s.tx, ty: s.ty, otx: linked && linked.tx, oty: linked && linked.ty };
 }
 function startHandle(hd, d, p) {
+  if (S.slotMove && S.project.slots[d.slot]) { startSlotGesture(d, p, hd); return; }
   const s = d.assigned;
   const linked = linkedOf(s);
   S.gesture = { type: 'handle', hd, d, rot: s.rot, sx: s.sx, sy: s.sy, tx: s.tx, ty: s.ty,
@@ -3068,6 +3312,9 @@ canvas.addEventListener('pointermove', e => {
     refreshInspector();
   } else if (g.type === 'handle') {
     applyHandle(g, p, e.shiftKey);
+    refreshInspector();
+  } else if (g.type === 'slot') {
+    applySlotGesture(g, p, e.shiftKey);
     refreshInspector();
   }
 });
@@ -3131,7 +3378,8 @@ function updateCursor(e) {
   canvas.style.cursor = cursor;
 }
 canvas.addEventListener('pointerup', () => {
-  if (S.gesture && (S.gesture.type === 'move' || S.gesture.type === 'handle')) { renderInspector(); renderSlots(); touch(); }
+  if (S.gesture && S.gesture.type === 'slot' && !hasSlotXf(S.gesture.slot)) delete S.gesture.slot.xf;
+  if (S.gesture && (S.gesture.type === 'move' || S.gesture.type === 'handle' || S.gesture.type === 'slot')) { renderInspector(); renderSlots(); touch(); }
   S.gesture = null;
 });
 canvas.addEventListener('wheel', e => {
@@ -3210,6 +3458,52 @@ function renderUsableProjectiles() {
   $('libCount').textContent = `${gridItems.length} projectiles`;
   appendGrid();
 }
+// View existing → Effects: the game's effect prefabs (the ones abilities spawn), grouped by folder. A click plays one on
+// the canvas; in the Projectiles section one dragged onto the components becomes a Game effect component.
+function renderGameEffects() {
+  const names = loadFxNames();
+  if (!names.length) {
+    $('grid').replaceChildren(h('p', { class: 'dim' }, 'Loading the game\'s effects…'));
+    $('libCount').textContent = '';
+    setTimeout(() => { if (S.side === 'game' && S.gameFilter === 'effects') renderLibrary(); }, 500);
+    return;
+  }
+  const all = names.filter(n => n.group !== 'Camera');
+  const groups = [...new Set(all.map(n => n.group))].sort();
+  if (S.gameRig && !groups.includes(S.gameRig)) S.gameRig = '';
+  $('rigFilter').replaceChildren(h('option', { value: '' }, 'All kinds'), ...groups.map(g => h('option', { value: g, selected: g === S.gameRig }, g)));
+  $('rigFilter').title = 'Only effects of this kind';
+  $('searchInput').placeholder = 'Search effects';
+  const q = (S.gameSearch || '').trim().toLowerCase();
+  gridItems = all.filter(n => (!S.gameRig || n.group === S.gameRig) && (!q || n.name.toLowerCase().includes(q) || fxLabel(n.name).toLowerCase().includes(q)));
+  gridShown = 0;
+  $('grid').replaceChildren();
+  $('grid').scrollTop = 0;
+  $('libCount').textContent = `${gridItems.length} effects`;
+  appendGrid();
+}
+function gameEffectCard(n) {
+  const how = S.mode === 'projectile' ? 'Drag it onto the components to have the projectile play it.' : 'In the Projectiles section, drag it onto a projectile to have it play it.';
+  const el = h('div', { class: 'card projectile gameFx', title: `${fxLabel(n.name)} (${n.group})\n${n.name}\nClick to see it play. ${how}` },
+    h('img', { src: `/fxicon/${encodeURIComponent(n.name)}`, alt: '', loading: 'lazy', draggable: false }),
+    h('span', { class: 'cName' }, fxLabel(n.name)));
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    S.pendingDrag = { effect: n.name, x: e.clientX, y: e.clientY };
+  });
+  el.addEventListener('click', () => previewGameEffect(n.name));
+  return el;
+}
+// One play of an effect on the canvas: on the first target in the Projectiles section, else on the combatant.
+function previewGameEffect(name) {
+  if (!S.rig) return;
+  loadFx(name);
+  let at, mirror = false;
+  if (S.mode === 'projectile') { const t = targets()[0]; at = t ? [t.x, t.y] : [0, 60]; }
+  else { const o = charOffset(); at = [o[0], o[1] + (S.rig.bodyCenter || [0, 45])[1] * gameScale()]; mirror = !rigMirrored(); }
+  S.fxPlaying.push({ name, t0: vnow(), at, mirror, speed: S.speed });
+}
 function projectileCard(name) {
   const el = h('div', { class: 'card projectile', title: `${projectileLabel(name)}. Drag it onto an attack in the Abilities tab to make that attack fire it.` },
     h('img', { src: `/projectileicon/${encodeURIComponent(name)}`, alt: '', loading: 'lazy', draggable: false }),
@@ -3279,7 +3573,7 @@ function renderLibrary() {
 function appendGrid() {
   const next = gridItems.slice(gridShown, gridShown + 90);
   gridShown += next.length;
-  $('grid').append(...next.map(S.side === 'game' ? (S.gameFilter === 'projectiles' ? projectileCard : combatantCard) : card));
+  $('grid').append(...next.map(S.side === 'game' ? (S.gameFilter === 'projectiles' ? projectileCard : S.gameFilter === 'effects' ? gameEffectCard : combatantCard) : card));
 }
 function partBox(sprite) {
   // Places one part the way the rig would: centre at -pivot * size relative to the bone.
@@ -3345,6 +3639,23 @@ function startDragOn(el, item, part, joined) {
   });
 }
 window.addEventListener('pointermove', e => {
+  // an effect from View existing → Effects: dropped on a projectile's components (projectiles.js dropEffect)
+  if (S.pendingDrag && S.pendingDrag.effect && !S.drag && Math.hypot(e.clientX - S.pendingDrag.x, e.clientY - S.pendingDrag.y) > 4) {
+    S.drag = { effect: S.pendingDrag.effect };
+    S.pendingDrag = null;
+    $('dragGhost').replaceChildren(h('img', { src: `/fxicon/${encodeURIComponent(S.drag.effect)}`, alt: '' }));
+    $('dragGhost').hidden = false;
+    if (S.mode === 'projectile' && $('tab-slots').hidden) setTab('slots');
+  }
+  if (S.drag && S.drag.effect) {
+    const ghost = $('dragGhost');
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top = e.clientY + 'px';
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const row = el && el.closest && el.closest('.compRow');
+    document.querySelectorAll('.compRow').forEach(r => r.classList.toggle('target', r === row));
+    return;
+  }
   if (S.pendingDrag && S.pendingDrag.projectile && !S.drag && Math.hypot(e.clientX - S.pendingDrag.x, e.clientY - S.pendingDrag.y) > 4) {
     S.drag = { projectile: S.pendingDrag.projectile };
     S.pendingDrag = null;
@@ -3386,8 +3697,15 @@ window.addEventListener('pointermove', e => {
   S.drag.at = under === canvas ? pointerPos(e) : null;  // where on the canvas it was let go (a blush lands there)
   document.querySelectorAll('.slotRow').forEach(r => r.classList.toggle('target', r.dataset.slot === S.hoverSlot));
 });
-window.addEventListener('pointerup', () => {
+window.addEventListener('pointerup', e => {
   S.pendingDrag = null;
+  if (S.drag && S.drag.effect) {
+    const { effect } = S.drag;
+    S.drag = null;
+    $('dragGhost').hidden = true;
+    if (window.forgeProjectiles) forgeProjectiles.dropEffect(effect, e);
+    return;
+  }
   if (S.drag && S.drag.projectile) {
     const { projectile, target } = S.drag;
     S.drag = null;
@@ -3450,6 +3768,7 @@ function replaceLayerArt(slotKey, uid, item, part, joined) {
   selectSlot(slotKey);
   touch();
   toast(`Swapped the picture in ${slotKey}; its placement stayed`);
+  if (S.mode === 'projectile') ribbonForTrailArt(item, slotKey);
 }
 function preferredSlot(item, part, key) {
   if (item.beams === true) return key === 'Headgear';
@@ -3533,6 +3852,7 @@ function addBlush(item, slotKey, at) {
     const r = bone && S.rig.anyRow[bone.node];
     if (r) local = [(r[3] + r[5]) / 2, (r[4] + r[6]) / 2];
   }
+  if (local && hasSlotXf(slot)) local = apply(invert(slotXf(slot)), local[0], local[1]);
   if (local) {
     layer.tx = local[0] + layer.pivot[0] * layer.w;
     layer.ty = local[1] + layer.pivot[1] * layer.h;
@@ -3540,6 +3860,20 @@ function addBlush(item, slotKey, at) {
   selectSlot(slotKey);
   touch();
   toast(`${item.blush} blush in ${slotKey}; drag it on the canvas to place it`);
+}
+// One of the game's trail textures (View existing → Effects → Trails, a TrailRenderer's material) dropped on an air
+// trail component: it's drawn as a ribbon, the way the game draws it, unless something trails that component (a
+// ribbon can't be followed) or the component already has art (its look was picked).
+function ribbonForTrailArt(item, key) {
+  if (item.cat !== 'Effect' || item.group !== 'Trails') return;
+  const c = S.project.components.find(x => x.uid === key);
+  if (!c || c.type !== 'trail' || c.physics.spawn !== 'trail' || c.physics.style === 'ribbon') return;
+  if (S.project.slots[key].layers.length > 1) return;
+  const follower = S.project.components.find(o => o.physics.spawn === 'trail' && o.physics.of === c.uid);
+  if (follower) { toast(`${c.name} stays as separate pieces: ${follower.name} trails it, and a ribbon can't be followed`); return; }
+  c.physics.style = 'ribbon';
+  if (window.forgeProjectiles) forgeProjectiles.renderPhysics();
+  toast(`${c.name}: a ribbon, like the game's trails (Physics tab → Look changes it)`);
 }
 function assign(item, part, slotKey, joined, at) {
   if (item.blush && S.mode !== 'projectile' && slotKey !== SPRING_SLOT) { addBlush(item, slotKey, at); return; }
@@ -3571,6 +3905,7 @@ function assign(item, part, slotKey, joined, at) {
   }
   const layer = addLayer(slotKey, makeLayer(item.parts[part], item.name));
   if (S.rig.slotByKey[slotKey].kind === 'feature') fitToOriginal(layer, slotKey);
+  if (S.mode === 'projectile') ribbonForTrailArt(item, slotKey);
   // art that has the game's own beams (the basic Stoneguard helmet) brings them along, just above it
   if (item.beams && typeof item.beams === 'object' && part === 'front' && S.mode !== 'projectile') addBeams(slotKey, layer, item.beams);
   // art with a lit fuse (the grilled corn dynamite) brings its Fuse spark along, on its fuse tip
@@ -3792,9 +4127,10 @@ function renderInspector() {
   box.append(layerList(S.selected, slot));
   const rnd = randomRow(S.selected, slot);
   if (rnd) box.append(rnd);
-  const swp = swapRow(S.selected, slot);
+  const swp = S.mode === 'projectile' ? changesPanel(S.selected, slot) : spriteChangeNote(S.selected, slot);
   if (swp) box.append(swp);
   if (slotBone(S.selected) && S.mode !== 'projectile') box.append(pivotRow(S.selected));
+  box.append(slotXfPanel(S.selected, slot));
   if (isBeams(s)) {
     box.append(beamsPanel(S.selected, slot, s));
     if (beamFollowed(slot, s)) return;
@@ -3823,6 +4159,27 @@ function renderInspector() {
     h('button', { onclick: () => { eachLinked(s, x => Object.assign(x, { tx: 0, ty: 0, rot: 0, sx: 1, sy: 1, shear: 0 })); touch(); refreshInspector(true); } }, 'Reset'),
     h('span', { class: 'dim' }, 'Corner: keep shape. Shift+corner: free. Shift+rotate: 15° steps.')));
 }
+// The slot's own transform over all its layers (a projectile: the component's), with the canvas toggle that edits it.
+function slotXfPanel(key, slot) {
+  const xf = { ...SLOT_XF_ID, ...(slot.xf || {}) };
+  const set = (f, v) => {
+    slot.xf = { ...SLOT_XF_ID, ...(slot.xf || {}), [f]: v };
+    if (!hasSlotXf(slot)) delete slot.xf;
+    touch();
+  };
+  const what = S.mode === 'projectile' ? 'component' : 'slot';
+  const open = hasSlotXf(slot) || S.slotMove || S.slotXfOpen;
+  return h('details', { class: 'motion slotXf', open, ontoggle: ev => { S.slotXfOpen = ev.target.open; } },
+    h('summary', {}, `Whole ${what}`, h('span', { class: 'dim' }, hasSlotXf(slot) ? 'moved: applies over every layer' : 'over every layer, add-ons too')),
+    h('div', { class: 'fields' }, TRANSFORM_FIELDS.map(([f, label]) => h('label', {}, label,
+      h('input', { type: 'number', step: f === 'rot' || f === 'tx' || f === 'ty' ? 1 : 0.01, 'data-xf': f, value: round(xf[f]), oninput: ev => set(f, num(ev.target.value, SLOT_XF_ID[f])) })))),
+    h('div', { class: 'row wrap' },
+      h('button', { class: S.slotMove ? 'on' : '', title: `On the canvas: drag moves the whole ${what}; the handles turn and scale it around its origin (the purple cross)`,
+        onclick: () => { S.slotMove = !S.slotMove; renderInspector(); } }, S.slotMove ? `Editing whole ${what}` : `Edit whole ${what} on canvas`),
+      h('button', { onclick: () => { set('sx', -xf.sx); renderInspector(); } }, 'Flip X'),
+      h('button', { onclick: () => { set('sy', -xf.sy); renderInspector(); } }, 'Flip Y'),
+      hasSlotXf(slot) ? h('button', { title: 'Back to no slot transform', onclick: () => { delete slot.xf; touch(); renderInspector(); } }, 'Reset') : null));
+}
 function setField(s, f, value) {
   const delta = value - (s[f] ?? 0);
   const ratio = (s[f] ?? 0) ? value / s[f] : 1;
@@ -3839,6 +4196,10 @@ function refreshInspector(force) {
   if (!s) return;
   document.querySelectorAll('#inspector input[data-field]').forEach(el => {
     if (el !== document.activeElement) el.value = round(s[el.dataset.field] ?? 0);
+  });
+  const xf = { ...SLOT_XF_ID, ...((S.project.slots[S.selected] || {}).xf || {}) };
+  document.querySelectorAll('#inspector input[data-xf]').forEach(el => {
+    if (el !== document.activeElement) el.value = round(xf[el.dataset.xf]);
   });
 }
 function playClipNamed(name) {
@@ -3876,7 +4237,7 @@ function evalFormula(expr, params, stats, duration, level = S.level) {
 // q("param", fallback) in a formula: the combatant's first ability (the game's invoker.GetSkill(0)), e.g. the attack a
 // counter replays.
 function firstSkillParam(key, fallback) {
-  const first = ((S.project && S.project.abilities) || []).find(x => x.type !== 'Passive' && x.type !== 'Combo');
+  const first = (S.project ? topAbilities() : []).find(x => x.type !== 'Passive' && x.type !== 'Combo');
   const v = first ? paramsOf(first)[key] : undefined;
   return v == null ? fallback : num(v);
 }
@@ -3908,7 +4269,7 @@ function showsRawPercent(ability) {
 }
 function descNodes(ability) {
   // [rrggbb]text[-] colour codes, as NGUI labels render them
-  const text = resolveValues(ability)(ability.desc);
+  const text = isMerged(ability) ? mergedDescText(ability) : resolveValues(ability)(ability.desc);
   const root = document.createDocumentFragment();
   const stack = [root];
   const re = /\[([0-9a-fA-F]{6})\]|\[-\]/g;
@@ -3924,7 +4285,7 @@ function descNodes(ability) {
   return root;
 }
 function orderedAbilities() {
-  const list = S.project.abilities;
+  const list = topAbilities();
   return [...list.filter(a => a.type !== 'Passive'), ...list.filter(a => a.type === 'Passive')];
 }
 function renderTooltip() {
@@ -4264,7 +4625,25 @@ function comboBox(a) {
    Editing them gives the ability its own list (a.effects), written to Resources/ForgeSkillEffects/<skill>.json on
    upload, which ForgeSkillEffects.cs uses in place of the AssetId's. */
 const FX_TIMINGS = [['Start', 'When it starts'], ['Movement', 'Movement event'], ['Impact', 'Impact event'], ['Affected', 'A target is affected'], ['Triggered', 'Its effect triggers'],
-  ['AnimationEnd', 'When it ends (animation over)'], ['SlowMotion', 'Slow motion starts'], ['SlowMotionEnd', 'Slow motion ends'], ['ProjectileLaunch', 'Projectile is fired'], ['ProjectileHit', 'Projectile hits'], ['ProjectileBounce', 'Projectile bounces'], ['ProjectileEnd', 'Projectile stops']];
+  ['AnimationEnd', 'When it ends (animation over)'], ['SlowMotion', 'Slow motion starts'], ['SlowMotionEnd', 'Slow motion ends'], ['ProjectileLaunch', 'Projectile is fired'], ['ProjectileHit', 'Projectile hits'], ['ProjectileBounce', 'Projectile bounces'], ['ProjectileEnd', 'Projectile stops'],
+  ['Retaliate', 'It hurts an attacker']];
+/* "It hurts an attacker" (Retaliate): a passive's or blessing's effect damaged an attacker in battle (Ironclad recoil,
+   thorns, Piercing Itch...; ForgeRetaliation.cs). Origin is the ability's caster, Target the attacker it hurt; an
+   effect marked onlySelf plays only when the caster put it on itself. Sprite changes on the caster make its art react
+   (the Cactus Knight's needles shooting out: a few changes in a row, each to the next art layer). */
+const RETALIATE = 'Retaliate';
+const RETALIATE_TARGETS = [['Origin', 'The caster (this combatant)'], ['Target', 'The attacker it hurt']];
+const hasRetaliate = a => (effectsFor(a) || []).some(e => e.timing === RETALIATE);
+// Preview: the ability's "It hurts an attacker" effects, as if the first enemy had just been hurt by it.
+function playRetaliate(a) {
+  if (!S.rig || !S.project) return;
+  S.spriteChanges = [];
+  const attacker = targets().slice(0, 1);
+  if (!attacker.length || !targetOnScreen()) fitView();
+  for (const e of effectsFor(a) || []) if (e.timing === RETALIATE && e.prefab && e.prefab !== SPRITE_CHANGE) loadFx(e.prefab);
+  spawnSkillFx(RETALIATE, { clip: S.clip, uid: a.uid, asset: abilityAsset(a), done: new Set(), last: 0 }, vnow(), attacker);
+  if (!S.playing) { S.playing = true; syncPlay(); }
+}
 const FX_TARGETS = [['Origin', 'The attacker'], ['Target', 'Each target'], ['OriginArea', 'Attacker\'s side'], ['TargetArea', 'Targets\' side'], ['CenterArea', 'Between the sides'],
   ['GlobalCamera', 'Camera'], ['GlobalScreen', 'Whole screen'], ['SlowMotion', 'Slow motion'], ['Projectile', 'At the projectile']];
 const FX_ANCHORS = [['Bottom', 'Feet'], ['Center', 'Body centre'], ['MainHand', 'Main hand'], ['OffHand', 'Off hand']];
@@ -4300,8 +4679,15 @@ function loadFxNames() {
   if (!fxNames) { fxNames = []; api('/api/fx_names').then(list => { fxNames = list; }).catch(() => {}); }
   return fxNames;
 }
+// A camera shake effect's settings: the clip's own (effects.shake_preset), changed by the ability's own e.shake.
+const SHAKE_FALLBACK = { strength: 10, duration: 0.45, freq: 6, dir: 'diagonal', fade: true };
+const shakePreset = name => { const n = (loadFxNames() || []).find(x => x.name === name); return n && n.shake ? n.shake : null; };
+const shakeOf = e => ({ ...SHAKE_FALLBACK, ...(shakePreset(e.prefab) || {}), ...(e.shake || {}) });
+const SHAKE_KEYS = ['strength', 'duration', 'freq', 'dir', 'fade'];
+const shakeChanged = e => { const p = shakePreset(e.prefab); return !!e.shake && (!p || SHAKE_KEYS.some(k => shakeOf(e)[k] !== p[k])); };
 const fxLabel = name => (name || '').replace(/^(SkillFX_|SKillFX_|ScreenFX_)/, '').replace(/_/g, ' ');
-function pickEffect(current, onPick) {
+// plain: only the game's effect prefabs (a projectile's Game effect component: no camera shakes or Forge specials)
+function pickEffect(current, onPick, plain) {
   const modal = $('modal');
   modal.className = 'wide';
   const search = h('input', { type: 'search', class: 'grow', placeholder: 'Search effects', oninput: render });
@@ -4309,10 +4695,11 @@ function pickEffect(current, onPick) {
   const choose = name => { modal.close(); onPick(name); };
   function render() {
     const q = search.value.trim().toLowerCase();
-    const names = loadFxNames().filter(n => !q || n.name.toLowerCase().includes(q) || n.group.toLowerCase().includes(q));
+    const names = loadFxNames().filter(n => (!plain || n.group !== 'Camera') && (!q || n.name.toLowerCase().includes(q) || n.group.toLowerCase().includes(q)));
     const groups = [...new Set(names.map(n => n.group))];
     const special = [['__slow', 'Slow motion', 'slows the whole battle down for a moment'], ['Forge_AfterImages', 'After-images', 'fading copies of the combatant'],
-      ['SkillFX_Generic_Text', 'Text', 'a word that pops up (your own text, colour, size, arc)']].filter(([n, l, d]) => !q || (l + ' ' + d).toLowerCase().includes(q));
+      ['Forge_SpriteChange', 'Sprite change', 'one of the combatant\'s slots shows another of its art layers (or nothing) for a while'],
+      ['SkillFX_Generic_Text', 'Text', 'a word that pops up (your own text, colour, size, arc)']].filter(([n, l, d]) => !plain && (!q || (l + ' ' + d).toLowerCase().includes(q)));
     list.replaceChildren(
       ...(special.length ? [h('h4', {}, 'Time, trails & text'), h('div', { class: 'fxPickGroup' },
         ...special.map(([n, l, d]) => h('button', { class: n === current ? 'on' : '', title: d, onclick: () => choose(n) }, l)))] : []),
@@ -4398,16 +4785,22 @@ function turnOptions() {
   return [['anchor', 'Its anchor bone'], ['upright', 'Nothing (stays upright)'], ...names.map(n => ['bone:' + n, 'Bone: ' + n])];
 }
 const fxRowLabel = e => e.onHit ? 'Weapon hit effect' : e.target === 'SlowMotion' ? 'Slow motion' : e.prefab === 'Forge_AfterImages' ? 'After-images'
-  : e.prefab === 'SkillFX_Generic_Text' ? `Text: "${(e.text && e.text.text) ?? e.textDefault ?? 'Immune!'}"` : fxLabel(e.prefab) || '— choose —';
+  : e.prefab === SPRITE_CHANGE ? `Sprite change: ${(e.sprite || {}).slot || '?'}`
+  : e.prefab === 'SkillFX_Generic_Text' ? `Text: "${(e.text && e.text.text) ?? e.textDefault ?? 'Immune!'}"` : (fxLabel(e.prefab) + (/^Camera_Shake/i.test(e.prefab || '') && shakeChanged(e) ? ' (own settings)' : '')) || '— choose —';
 // What a picked name becomes (the picker's Time & trails entries aren't prefabs).
 function fxFromPick(name, keep) {
   if (name === '__slow') return { ...keep, prefab: '', target: 'SlowMotion', onHit: false, slow: { scale: 0.3, duration: 0.5, ease: 0.1, easeOut: 0.1 }, text: undefined, after: undefined };
-  if (name === 'Forge_AfterImages') return { ...keep, prefab: name, target: 'Origin', onHit: false, after: { ...AFTER_DEFAULTS }, text: undefined, slow: undefined };
-  const out = { ...keep, prefab: name, onHit: false, slow: undefined, after: undefined };
+  if (name === 'Forge_AfterImages') return { ...keep, prefab: name, target: 'Origin', onHit: false, after: { ...AFTER_DEFAULTS }, text: undefined, slow: undefined, sprite: undefined };
+  if (name === SPRITE_CHANGE) {
+    const key = spriteChangeSlots().find(k => artOf(k).length > 1) || spriteChangeSlots()[0] || 'MainHand', art = artOf(key);
+    return { ...keep, prefab: name, target: keep.target === 'Target' ? 'Target' : 'Origin', onHit: false, text: undefined, slow: undefined, after: undefined, shake: undefined,
+      sprite: { slot: key, to: art.length > 1 ? art[art.length - 1].uid : HIDDEN_SPRITE, dur: 0.5 } };
+  }
+  const out = { ...keep, prefab: name, onHit: false, slow: undefined, after: undefined, sprite: undefined };
   if (name === 'SkillFX_Generic_Text') out.text = { ...TEXT_DEFAULTS, text: keep.textDefault || 'Wow!' };
   else out.text = undefined;
-  if (/^Camera_Shake/.test(name)) out.target = 'GlobalCamera';
-  else if (out.target === 'GlobalCamera' || out.target === 'SlowMotion') out.target = 'Target';
+  if (/^Camera_Shake/.test(name)) { out.target = 'GlobalCamera'; const p = shakePreset(name); out.shake = p ? (({ noClip, ...rest }) => rest)(p) : undefined; }
+  else { out.shake = undefined; if (out.target === 'GlobalCamera' || out.target === 'SlowMotion') out.target = 'Target'; }
   return out;
 }
 // The settings of text, slow motion and after-images.
@@ -4416,10 +4809,38 @@ function fxExtraFields(e, i, edit) {
     onchange: ev => edit(l => { l[i][obj] = { ...(l[i][obj] || {}), [key]: Math.max(min, num(ev.target.value, def)) }; }) }));
   const colorField = (label, obj, key, def) => h('label', {}, label, h('input', { type: 'color', value: '#' + String((e[obj] || {})[key] || def).replace('#', ''),
     oninput: ev => edit.quiet(l => { l[i][obj] = { ...(l[i][obj] || {}), [key]: ev.target.value.slice(1) }; }) }));
+  if (/^Camera_Shake/i.test(e.prefab || '') && !e.onHit) {
+    // the shake's settings: the strength picked fills them in, then they can be changed (published as ForgeCameraShake)
+    const sh = shakeOf(e), p = shakePreset(e.prefab);
+    const set = (key, v) => edit(l => { l[i].shake = { ...shakeOf(l[i]), [key]: v }; });
+    const numF = (label, key, step, min) => h('label', {}, label, h('input', { type: 'number', step, min, value: sh[key], onchange: ev => set(key, Math.max(min, num(ev.target.value, sh[key]))) }));
+    return h('div', { class: 'row wrap fxFields fxExtra' },
+      numF('Strength', 'strength', 1, 0), numF('Dies away over s', 'duration', 0.05, 0.01), numF('Swings per second', 'freq', 0.5, 0.1),
+      h('label', {}, 'Direction', h('select', { onchange: ev => set('dir', ev.target.value) }, ...[['diagonal', 'Diagonal (like the game\'s shakes)'], ['horizontal', 'Side to side'], ['vertical', 'Up and down'], ['random', 'Every which way']]
+        .map(([v, l]) => h('option', { value: v, selected: sh.dir === v }, l)))),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: sh.fade !== false, onchange: ev => set('fade', ev.target.checked) }), ' Fades out'),
+      p && p.noClip ? h('span', { class: 'dim note' }, 'The game has no clip for this one: it always plays these settings.')
+        : shakeChanged(e) ? h('button', { title: 'Back to the ' + fxLabel(e.prefab).replace(/^Camera Shake /, '') + ' shake\'s own settings (the game\'s clip)', onclick: () => edit(l => { delete l[i].shake; }) }, '↺ ' + fxLabel(e.prefab).replace(/^Camera Shake /, ''))
+        : h('span', { class: 'dim note' }, 'As the game\'s clip'));
+  }
   if (e.target === 'SlowMotion') {
     return h('div', { class: 'row wrap fxFields fxExtra' },
       numField('Time scale (1 = normal)', 'slow', 'scale', 0.3, 0.05, 0.01), numField('Lasts s', 'slow', 'duration', 0.5, 0.05), numField('Ease in s', 'slow', 'ease', 0.1, 0.05),
       numField('Ease out s', 'slow', 'easeOut', (e.slow || {}).ease ?? 0.1, 0.05));
+  }
+  if (e.prefab === SPRITE_CHANGE) {
+    const sp = { dur: 0.5, ...(e.sprite || {}) }, art = artOf(sp.slot);
+    const set = (key, v) => edit(l => { l[i].sprite = { ...sp, ...l[i].sprite, [key]: v }; });
+    return h('div', { class: 'row wrap fxFields fxExtra' },
+      h('label', {}, 'Slot', h('select', { onchange: ev => edit(l => { const a2 = artOf(ev.target.value); l[i].sprite = { ...sp, slot: ev.target.value, to: a2.length > 1 ? a2[a2.length - 1].uid : HIDDEN_SPRITE }; }) },
+        ...spriteChangeSlots().map(k => h('option', { value: k, selected: k === sp.slot }, k)))),
+      h('label', {}, 'Shows', h('select', { onchange: ev => set('to', ev.target.value) },
+        ...art.map(l => h('option', { value: l.uid, selected: l.uid === sp.to }, l.name || l.uid)),
+        h('option', { value: HIDDEN_SPRITE, selected: sp.to === HIDDEN_SPRITE }, 'Nothing (hidden)'))),
+      h('label', {}, 'Changes for s', h('input', { type: 'number', step: 0.05, min: 0, value: sp.dur ?? 0.5, title: 'How long the slot shows it before going back; 0 = for the rest of the battle',
+        onchange: ev => set('dur', Math.max(0, num(ev.target.value, 0.5))) })),
+      h('span', { class: 'dim note' }, sp.to === HIDDEN_SPRITE ? 'The slot is hidden for that long.'
+        : 'That art layer is left out of the slot\'s usual look and only shown by sprite changes. Add more art layers to the slot (drop art on it) to change to them.'));
   }
   if (e.prefab === 'Forge_AfterImages') {
     const af = { ...AFTER_DEFAULTS, ...(e.after || {}) };
@@ -4429,6 +4850,8 @@ function fxExtraFields(e, i, edit) {
       colorField('Tint', 'after', 'tint', AFTER_DEFAULTS.tint),
       numField('Spread', 'after', 'spread', 0, 1), numField('Moves forward /s', 'after', 'driftX', 0, 10, -9999), numField('Moves up /s', 'after', 'driftY', 0, 10, -9999),
       numField('Grows to ×', 'after', 'grow', 1, 0.05, 0.05),
+      h('label', {}, 'Grows from', h('select', { onchange: ev => edit(l => { l[i].after = { ...af, growFrom: ev.target.value }; }) },
+        ...[['feet', 'Its feet (upwards)'], ['middle', 'Its middle']].map(([v, lb]) => h('option', { value: v, selected: (af.growFrom || 'feet') === v }, lb)))),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: af.behind !== false, onchange: ev => edit(l => { l[i].after = { ...af, behind: ev.target.checked }; }) }), ' Behind the combatant'));
   }
   if (e.prefab === 'SkillFX_Generic_Text') {
@@ -4444,7 +4867,7 @@ function fxExtraFields(e, i, edit) {
   return null;
 }
 function effectsSection(a) {
-  if (a.type !== 'Attack' && a.type !== 'Support') return null;
+  if (a.type !== 'Attack' && a.type !== 'Support' && a.type !== 'Passive') return null;
   loadFxNames();
   const list = effectsFor(a);
   // the first edit gives the ability its own copy of the list
@@ -4453,6 +4876,8 @@ function effectsSection(a) {
   edit.quiet = fn => { if (!a.effects) a.effects = JSON.parse(JSON.stringify(effectsFor(a) || [])); fn(a.effects); touch(); };
   const sel = (opts, value, label, onchange) => h('select', { 'aria-label': label, onchange: ev => onchange(ev.target.value) },
     ...opts.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
+  // a camera shake has no place, anchor, mirroring or turn: only when it plays and its shake settings
+  const isShake = e => (/^Camera_Shake/i.test(e.prefab || '') && !e.onHit) || e.prefab === SPRITE_CHANGE;
   const rows = (list || []).map((e, i) => h('div', { class: 'fxRow' },
     h('button', { class: 'pickBtn grow', title: e.onHit ? 'The weapon\'s hit effect (' + (e.onHitPrefix || '') + '…)' : e.prefab, onclick: () => pickEffect(e.target === 'SlowMotion' ? '__slow' : e.prefab, name => edit(l => {
       l[i] = fxFromPick(name, l[i]);
@@ -4460,19 +4885,22 @@ function effectsSection(a) {
     h('div', { class: 'row wrap fxFields' },
       h('label', {}, 'When', sel(FX_TIMINGS, e.timing, 'When it plays', v => edit(l => { l[i].timing = v; }))),
       h('label', {}, 'Delay s', h('input', { type: 'number', step: 0.05, min: 0, value: e.delay || 0, onchange: ev => edit(l => { l[i].delay = Math.max(0, num(ev.target.value, 0)); }) })),
-      h('label', {}, 'Where', sel(FX_TARGETS, e.target, 'Where it plays', v => edit(l => { l[i].target = v; }))),
-      h('label', {}, 'On', sel([...FX_ANCHORS, ...(e.target === 'Origin' ? boneNames().map(n => ['bone:' + n, 'Bone: ' + n]) : [])],
+      h('label', {}, e.prefab === SPRITE_CHANGE ? 'Whose' : 'Where', sel(e.timing === RETALIATE ? (e.prefab === SPRITE_CHANGE ? RETALIATE_TARGETS.slice(0, 1) : [...RETALIATE_TARGETS, ...FX_TARGETS.slice(2)])
+        : e.prefab === SPRITE_CHANGE ? [['Origin', 'The attacker'], ['Target', 'Each target']] : FX_TARGETS, e.target, 'Where it plays', v => edit(l => { l[i].target = v; }))),
+      e.timing === RETALIATE ? h('label', { class: 'check', title: 'Plays only when the ability was cast on its caster (a blessing on an ally doesn\'t count)' },
+        h('input', { type: 'checkbox', checked: !!e.onlySelf, onchange: ev => edit(l => { if (ev.target.checked) l[i].onlySelf = true; else delete l[i].onlySelf; }) }), ' Only when cast on itself') : null,
+      isShake(e) ? null : h('label', {}, 'On', sel([...FX_ANCHORS, ...(e.target === 'Origin' ? boneNames().map(n => ['bone:' + n, 'Bone: ' + n]) : [])],
         e.target === 'Origin' && e.attach ? 'bone:' + e.attach : e.anchor, 'Anchored on',
         v => edit(l => { if (v.startsWith('bone:')) { if (l[i].attach !== v.slice(5)) { l[i].attachX = 0; l[i].attachY = 0; } l[i].attach = v.slice(5); } else { l[i].anchor = v; delete l[i].attach; delete l[i].attachX; delete l[i].attachY; } }))),
       ...(e.target === 'Origin' && e.attach ? [
         h('label', {}, 'X on bone', h('input', { type: 'number', step: 1, value: e.attachX || 0, title: 'The point on ' + e.attach + ', in its own space', onchange: ev => edit(l => { l[i].attachX = num(ev.target.value, 0); }) })),
         h('label', {}, 'Y on bone', h('input', { type: 'number', step: 1, value: e.attachY || 0, onchange: ev => edit(l => { l[i].attachY = num(ev.target.value, 0); }) }))] : []),
-      e.target === 'Origin' && S.rig ? h('button', { class: S.fxPlace && S.fxPlace.uid === a.uid && S.fxPlace.i === i ? 'on' : '', title: 'Click on the combatant (e.g. the tip of its microphone) to sit this effect on that point of the part under the pointer; it moves with it',
+      e.target === 'Origin' && S.rig && e.prefab !== SPRITE_CHANGE ? h('button', { class: S.fxPlace && S.fxPlace.uid === a.uid && S.fxPlace.i === i ? 'on' : '', title: 'Click on the combatant (e.g. the tip of its microphone) to sit this effect on that point of the part under the pointer; it moves with it',
         onclick: () => { if (!a.effects) a.effects = JSON.parse(JSON.stringify(effectsFor(a) || [])); S.fxOpen.add(a.uid);
           S.fxPlace = S.fxPlace && S.fxPlace.uid === a.uid && S.fxPlace.i === i ? null : { uid: a.uid, i }; renderAbilities(); } },
         S.fxPlace && S.fxPlace.uid === a.uid && S.fxPlace.i === i ? 'Click the combatant…' : '⌖ Place on canvas') : null,
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!e.doNotMirror, onchange: ev => edit(l => { l[i].doNotMirror = ev.target.checked; }) }), ' Not mirrored'),
-      ...(e.target === 'SlowMotion' || e.prefab === 'Forge_AfterImages' ? [] : [
+      isShake(e) ? null : h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!e.doNotMirror, onchange: ev => edit(l => { l[i].doNotMirror = ev.target.checked; }) }), ' Not mirrored'),
+      ...(e.target === 'SlowMotion' || e.prefab === 'Forge_AfterImages' || isShake(e) ? [] : [
         h('label', {}, 'X offset', h('input', { type: 'number', step: 5, value: e.offsetX || 0, title: 'Moved this far; positive is toward the enemy', onchange: ev => edit(l => { l[i].offsetX = num(ev.target.value, 0); }) })),
         h('label', {}, 'Y offset', h('input', { type: 'number', step: 5, value: e.offsetY || 0, title: 'Moved this far up', onchange: ev => edit(l => { l[i].offsetY = num(ev.target.value, 0); }) })),
         h('label', {}, 'Turn °', h('input', { type: 'number', step: 5, value: e.turn || 0, onchange: ev => edit(l => { l[i].turn = num(ev.target.value, 0); }) })),
@@ -4503,15 +4931,103 @@ function effectsSection(a) {
     h('div', {},
       h('p', { class: 'dim note' }, own ? 'This ability\'s own effects: uploading gives it its own skill so others sharing its effects keep theirs.'
         : `The skill's effects (${abilityAsset(a) || 'none'}), shared with other skills. Editing one gives this ability its own list.`),
+      a.type === 'Passive' ? h('p', { class: 'dim note' }, 'A passive\'s effects play when "When" is "It hurts an attacker" (its effect damaged an attacker).') : null,
       ...rows,
       h('div', { class: 'row' },
-        h('button', { onclick: () => pickEffect('', name => edit(l => l.push(fxFromPick(name, { timing: 'Impact', delay: 0, target: 'Target',
+        hasRetaliate(a) && S.rig ? h('button', { onclick: () => playRetaliate(a), title: 'Plays the "It hurts an attacker" effects as if the first enemy had just been hurt by this ability (marked "Only when cast on itself" ones too)' }, '▶ It hurts an attacker') : null,
+        h('button', { onclick: () => pickEffect('', name => edit(l => l.push(fxFromPick(name, { timing: a.type === 'Passive' ? RETALIATE : 'Impact', delay: 0, target: a.type === 'Passive' ? 'Origin' : 'Target',
           anchor: 'Center', prefab: '', doNotMirror: false, onHit: false, onHitPrefix: '', raw: {} })))) }, '+ Add effect'),
         list && list.length ? h('button', { onclick: () => setFxClip(list), title: 'Copy all of these effects' }, '⧉ Copy all') : null,
         fxClip() && fxClip().length ? h('button', { onclick: () => edit(l => l.push(...JSON.parse(JSON.stringify(fxClip())))),
           title: 'Add the copied effects: ' + fxClip().map(fxRowLabel).join(', ') }, `Paste ${fxClip().length === 1 ? fxRowLabel(fxClip()[0]) : fxClip().length + ' effects'}`) : null,
         own ? h('button', { onclick: () => { delete a.effects; touch(); renderAbilities(); }, title: 'Go back to the skill\'s usual effects' + (usual ? ` (${usual.length})` : '') }, 'Use the skill\'s usual effects') : null)));
   box.addEventListener('toggle', () => { if (box.open) { S.fxOpen.add(a.uid); prefetchFx(a); } else S.fxOpen.delete(a.uid); });
+  return box;
+}
+
+/* The Spawned projectiles section: the template's entries (shown only), then the ability's own, each a card in groups
+   (When / How many / Where to / On landing). Own entries are uploaded with the ability and run in the game. */
+const spawnName = (r) => r && r.projectile ? projectileLabel(r.projectile.replace(/^ForgeProjectile_/, '')) : '?';
+function spawnWhen(a, r) {
+  const own = (r.of || 'main') === 'main';
+  const what = own ? 'its projectile' : 'each ' + spawnName(spawnsFor(a).find(x => x.uid === r.of));
+  return { impact: 'the attack hits', launch: what + ' is fired', hit: what + ' hits', bounce: what + ' bounces', end: what + ' stops' }[r.on || 'hit'] || r.on;
+}
+function spawnLabel(a, r) {
+  if (r.mode === 'carry') return `${spawnName(r)} carries the extra hits`;
+  return `${spawnName(r)} ×${spawnCount(a, r)} when ${spawnWhen(a, r)}`;
+}
+function spawnsSection(a) {
+  if (a.type !== 'Attack') return null;
+  const tpl = templateSpawnsOf(a), own = a.spawns || [];
+  const edit = fn => { a.spawns = a.spawns || []; fn(a.spawns); if (!a.spawns.length) delete a.spawns; touch(); renderAbilities(); };
+  const sel = (opts, value, label, onchange) => h('select', { 'aria-label': label, onchange: ev => onchange(ev.target.value) },
+    ...opts.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
+  const field = (label, control, title) => h('label', { class: 'spawnField', title: title || '' }, h('span', {}, label), control);
+  const check = (label, on, set, title) => h('label', { class: 'check', title: title || '' }, h('input', { type: 'checkbox', checked: !!on, onchange: ev => set(ev.target.checked) }), ' ' + label);
+  const numIn = (value, step, set, label) => h('input', { type: 'number', step, min: 0, value, 'aria-label': label, onchange: ev => set(Math.max(0, num(ev.target.value, 0))) });
+  const params = Object.keys(paramsOf(a)).filter(k => !HIDDEN_PARAMS.has(k));
+  const valueSel = (cur, label, set) => sel([['', 'Typed here'], ...[...new Set([...params, ...(cur ? [cur] : [])])].map(k => [k, 'Value: ' + paramLabel(k)])], cur || '', label, v => set(v));
+  const group = (title, ...kids) => h('div', { class: 'spawnGroup' }, h('b', {}, title), ...kids.filter(Boolean));
+  const extraHits = shotModel(a, 4).links.length > 0;
+  const card = (r, i) => {
+    const set = (k, v) => edit(l => { if (v === undefined || v === '' || v === false) delete l[i][k]; else l[i][k] = v; });
+    // entries it can come out of: the attack, or another own entry (not one that comes out of this one)
+    const below = uid => { const out = new Set([uid]); let grew = true; while (grew) { grew = false; for (const x of own) if (!out.has(x.uid) && out.has(x.of)) { out.add(x.uid); grew = true; } } return out; };
+    const loops = below(r.uid);
+    const carry = r.mode === 'carry';
+    const pool = new Set(r.pool && r.pool.length ? r.pool : ['enemies']);
+    const head = h('div', { class: 'spawnHead' },
+      h('button', { class: 'pickBtn grow', title: 'Choose the projectile', onclick: () => pickProjectile(r.projectile, 'None', name => { if (name) { set('projectile', name); playAbility(a); } }) },
+        r.projectile ? h('img', { src: `/projectileicon/${encodeURIComponent(r.projectile)}`, alt: '', class: 'spawnIcon' }) : null, spawnLabel(a, r), h('span', { class: 'dim' }, ' ▾')),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'What it does' },
+        h('button', { class: carry ? '' : 'on', title: 'Shots of its own at combatants it picks', onclick: () => set('mode', undefined) }, 'Own shots'),
+        h('button', { class: carry ? 'on' : '', disabled: !extraHits && !carry, title: extraHits ? 'Flies the attack\'s extra hits (its "every other enemy" / chain damage) to their enemies, landing each on arrival' : 'This attack makes no extra hits (collateral or chain)',
+          onclick: () => set('mode', 'carry') }, 'Carry extra hits')),
+      h('button', { class: 'deleteBtn', title: 'Remove this entry (and those coming out of it)', 'aria-label': 'Delete spawned projectile',
+        onclick: () => edit(l => { const gone = below(r.uid); for (let j = l.length - 1; j >= 0; j--) if (gone.has(l[j].uid)) l.splice(j, 1); }) }, '✕'));
+    const fromSel = sel([['hand', 'The user\'s main hand'], ['self', 'The user'], ['event', carry ? 'The enemy that was hit' : 'Where it happens']], r.from || 'event', 'Where they leave from', v => set('from', v));
+    const groups = carry ? [
+      group('Where from', field('From', fromSel), field('Delay s', numIn(r.delay ?? 0, 0.05, v => set('delay', v || undefined), 'Delay'))),
+      group('On landing', h('span', { class: 'dim small' }, 'Deals the extra hit\'s damage'), check('Plays Impact effects', r.impact, v => set('impact', v), 'Each landing plays the ability\'s Impact effects on that enemy')),
+    ] : [
+      group('When', field('Out of', sel([['main', 'The attack'], ...own.filter(x => !loops.has(x.uid) && x.mode !== 'carry').map(x => [x.uid, 'Each ' + spawnName(x)])], r.of || 'main', 'What they come out of', v => set('of', v === 'main' ? undefined : v))),
+        field('When', sel(((r.of || 'main') === 'main' ? [['impact', 'It hits a target']] : []).concat([['hit', 'Its projectile hits'], ['launch', 'Its projectile is fired'], ['bounce', 'Its projectile bounces'], ['end', 'Its projectile stops']]).map(([v, l]) => [v, (r.of || 'main') === 'main' ? l : l.replace('Its projectile', 'It')]),
+          r.on || 'hit', 'When they are fired', v => set('on', v))),
+        check('Only the first time', r.once, v => set('once', v), 'Only the first such event (of the whole attack, or of each projectile they come out of)'),
+        field('Delay s', numIn(r.delay ?? 0, 0.05, v => set('delay', v || undefined), 'Delay'))),
+      group('How many', field('Count', r.countParam ? valueSel(r.countParam, 'Count from', v => set('countParam', v)) : h('span', { class: 'row' }, numIn(r.count ?? 1, 1, v => set('count', Math.round(v)), 'Count'), valueSel('', 'Count from', v => set('countParam', v))),
+        r.countParam ? `${round(spawnCount(a, r))} (from ${paramLabel(r.countParam)})` : ''),
+        field('Every s', numIn(r.interval ?? 0, 0.01, v => set('interval', v || undefined), 'Seconds between two'), 'Seconds between two leaving')),
+      group('Where to', field('From', fromSel),
+        field('Aim', sel([['random', 'Random (repeats)'], ['distinct', 'Different targets'], ['each', 'Each in turn']], r.aim || 'random', 'How each picks its target', v => set('aim', v === 'random' ? undefined : v))),
+        h('div', { class: 'row wrap' }, ...SPAWN_POOL.map(([k, label]) => check(label, pool.has(k), on => { const p = new Set(pool); if (on) p.add(k); else p.delete(k); set('pool', SPAWN_POOL.map(([x]) => x).filter(x => p.has(x))); }))),
+        check('Not the one it landed on', r.notDirect, v => set('notDirect', v), 'Never the enemy the attack\'s shot landed right on')),
+      group('On landing', field('Damage % of attack', r.damageParam ? valueSel(r.damageParam, 'Damage from', v => set('damageParam', v)) : h('span', { class: 'row' }, numIn(r.damage ?? 0, 5, v => set('damage', v || undefined), 'Damage'), valueSel('', 'Damage from', v => set('damageParam', v))),
+        r.damageParam ? `${round(spawnNum(a, r, 'damage', 'damageParam', 0))}% (from ${paramLabel(r.damageParam)})` : '0 = no damage'),
+        check('Plays Impact effects', r.impact, v => set('impact', v), 'Each landing plays the ability\'s Impact effects on whoever it lands on')),
+    ];
+    return h('div', { class: 'spawnCard' + (carry ? ' carry' : '') }, head,
+      carry ? h('p', { class: 'dim note' }, `Each extra hit the attack makes (${extraHits ? 'its "every other enemy" or chain damage' : 'none right now'}) flies as ${spawnName(r)} and deals its damage when it arrives, instead of landing at once.`) : null,
+      h('div', { class: 'spawnGroups' }, ...groups));
+  };
+  const tplRows = tpl.map(r => h('div', { class: 'spawnTpl', title: 'Fired by ' + (a.template || 'the template') + '.cs: change it by rewriting the ability with Claude' },
+    r.projectile ? h('img', { src: `/projectileicon/${encodeURIComponent(r.projectile)}`, alt: '', class: 'spawnIcon' }) : null, spawnLabel(a, r)));
+  const add = (r) => { edit(l => l.push({ uid: newUid(), projectile: r.projectile, ...r })); playAbility(a); };
+  S.spawnsOpen = S.spawnsOpen || new Set();
+  const bits = [own.length ? `${own.length} in game` : '', tpl.length ? `${tpl.length} by the template` : ''].filter(Boolean);
+  const box = h('details', { class: 'motion', open: S.spawnsOpen.has(a.uid), 'data-tongue': 'Spawns' },
+    h('summary', {}, h('span', {}, 'Spawned projectiles'), h('span', { class: 'sumText dim' }, [bits.join(' · ') || 'none', ...[...tpl, ...own].map(r => spawnLabel(a, r))].join(' · '))),
+    h('div', {},
+      tpl.length ? h('div', { class: 'spawnBlock' }, h('h4', {}, `Fired by ${a.template}`), h('p', { class: 'dim note' }, 'The template\'s own code fires these; the preview shows them. Change them by rewriting the ability with Claude.'), ...tplRows) : null,
+      h('div', { class: 'spawnBlock' },
+        tpl.length ? h('h4', {}, 'Added here') : null,
+        h('p', { class: 'dim note' }, 'These run in the game after Upload / Update in game, and play in the preview.'),
+        ...own.map(card),
+        h('div', { class: 'row' },
+          h('button', { title: 'Projectiles of its own, fired when the attack hits (or when its projectile does)', onclick: () => pickProjectile('', 'None', name => { if (name) add({ projectile: name, on: 'impact', once: true, count: 3, interval: 0.07, from: 'event', pool: ['enemies'] }); }) }, '+ Shots of its own'),
+          extraHits && !own.some(r => r.mode === 'carry') ? h('button', { title: 'Fly the attack\'s extra hits ("every other enemy" / chain damage) as projectiles', onclick: () => pickProjectile('', 'None', name => { if (name) add({ projectile: name, mode: 'carry', from: 'hand' }); }) }, '+ Carry the extra hits') : null))));
+  box.addEventListener('toggle', () => { if (box.open) S.spawnsOpen.add(a.uid); else S.spawnsOpen.delete(a.uid); });
   return box;
 }
 
@@ -4625,6 +5141,7 @@ function placeholderWarnings(a) {
     w.better.length === 1 ? h('button', { onclick: () => { a.desc = a.desc.split(w.key).join(w.better[0].key); touch(); renderAbilities(); renderTooltip(); } }, `Use ${w.better[0].key}`) : null));
 }
 function statusOf(a) {
+  if (isMerged(a)) return ['done', 'Merged: each use picks one of its variants by its target'];
   if (a.written) return ['done', `Written by Claude (${a.template || 'template'})`];
   if (a.source) return a.nameId ? ['', 'Own copy of a game ability'] : ['', 'From the game: ' + a.source];
   return ['pending', 'Not written yet. Battle uses a stand-in until Claude writes it.'];
@@ -4633,42 +5150,60 @@ function statusOf(a) {
 function renderAbilityPlays() {
   const box = $('abilityPlays');
   if (!box) return;
-  const list = S.mode === 'projectile' || !S.project ? [] : (S.project.abilities || []).filter(a => a.type !== 'Passive');
+  // a merged ability plays as its variants (variants.js), each named with its condition
+  const list = S.mode === 'projectile' || !S.project ? [] : playableAbilities().filter(a => a.type !== 'Passive');
   box.replaceChildren(...list.map(a => h('button', { class: 'abilityPlay' + (S.pathAbility === a.uid && S.clip === S.abilityClip ? ' on' : ''), style: `--strip:#${a.color || '888'}`,
-    title: `Play ${a.name || 'this ability'} on the character`, onclick: () => playAbility(a) }, h('span', { class: 'playTri', 'aria-hidden': 'true' }, '▶'), a.name || 'Unnamed')));
+    title: `Play ${a.name || 'this ability'} on the character${a.variantOf ? ` (${variantTitle(a)})` : ''}`, onclick: () => playAbility(a) }, h('span', { class: 'playTri', 'aria-hidden': 'true' }, '▶'), a.name || 'Unnamed',
+    a.variantOf ? h('small', { class: 'dim' }, ' · ' + ruleOf(a.when).label.toLowerCase()) : null)));
   box.hidden = !list.length;
 }
 function renderAbilities() {
   renderAbilityPlays();
   refreshBeamsPanel();
-  const list = S.project.abilities;
+  // a merged ability's variants are drawn inside it (variants.js), not in the list
+  const list = topAbilities();
   syncGenerateAll();
-  $('abilityList').replaceChildren(...list.map((a, i) => {
-    const [cls, text] = statusOf(a);
-    const design = h('textarea', { 'aria-label': 'What this ability does', placeholder: a.source ? 'Optional: how Claude should change this ability' : 'Describe what this ability does. Claude builds it from this.', value: a.design || '',
-      oninput: ev => { a.design = ev.target.value; touch(); createBtn.disabled = !a.design.trim() || !S.claude; syncGenerateAll(); } });
-    const createBtn = h('button', { disabled: !(a.design || '').trim() || !S.claude, title: S.claude ? 'Runs Claude Code on this project to build the ability' : 'Claude Code was not found on this machine', onclick: () => createAbility(a) }, a.written ? 'Rewrite with Claude' : 'Create with Claude');
-    return h('div', { class: 'ability', 'data-uid': a.uid, style: `--strip:#${a.color}` },
-      h('div', { class: 'row' },
-        h('button', { class: 'iconBtn', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => moveAbility(i, -1) }, '↑'),
-        h('button', { class: 'iconBtn', title: 'Move down', 'aria-label': 'Move down', disabled: i === list.length - 1, onclick: () => moveAbility(i, 1) }, '↓'),
-        h('input', { class: 'title', 'aria-label': 'Ability name', value: a.name || '', placeholder: 'Unnamed', maxlength: 40,
-          oninput: ev => { a.name = ev.target.value; touch(); renderTooltip(); renderStats(); } }),
-        h('select', { 'aria-label': 'Ability type', onchange: ev => changeType(a, ev.target.value) }, ABILITY_TYPES.map(t => h('option', { selected: t === a.type }, t))),
-        h('button', { class: 'danger', onclick: () => { S.project.abilities.splice(i, 1); touch(); renderAbilities(); renderTooltip(); renderStats(); } }, 'Remove')),
-      h('span', { class: `status ${cls}` }, text),
-      showsRawPercent(a) ? h('span', { class: 'warnNote' }, 'This tooltip prints damage as a percent. Rewrite it with Claude, or use the placeholder that holds the real number.') : null,
-      ...placeholderWarnings(a),
-      // A combo move's own Claude field comes first, then its recipes.
-      ...(a.type === 'Combo'
-        ? [valuesSection(a), design, h('div', { class: 'row' }, createBtn), comboBox(a)]
-        : [valuesSection(a), motionSection(a), effectsSection(a), design, h('div', { class: 'row' }, createBtn)]));
-  }));
+  $('abilityList').replaceChildren(...list.map((a, i) => abilityCard(a, i, list)));
   if (!list.length) $('abilityList').append(h('p', { class: 'dim' }, 'No abilities yet. A combatant needs at least one attack or support ability to act in battle.'));
 }
-function moveAbility(i, d) {
-  const list = S.project.abilities;
-  [list[i], list[i + d]] = [list[i + d], list[i]];
+// One ability's card. parent: the merged ability a variant is drawn in (variants.js), which replaces the list controls.
+function abilityCard(a, i, list, parent) {
+  const [cls, text] = statusOf(a);
+  const design = h('textarea', { 'aria-label': 'What this ability does', placeholder: a.source ? 'Optional: how Claude should change this ability' : 'Describe what this ability does. Claude builds it from this.', value: a.design || '',
+    oninput: ev => { a.design = ev.target.value; touch(); createBtn.disabled = !a.design.trim() || !S.claude; syncGenerateAll(); } });
+  const createBtn = h('button', { disabled: !(a.design || '').trim() || !S.claude, title: S.claude ? 'Runs Claude Code on this project to build the ability' : 'Claude Code was not found on this machine', onclick: () => createAbility(a) }, a.written ? 'Rewrite with Claude' : 'Create with Claude');
+  const head = parent ? variantCardHead(parent, a)
+    : h('div', { class: 'row' },
+      h('button', { class: 'iconBtn', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => moveAbility(a, -1) }, '↑'),
+      h('button', { class: 'iconBtn', title: 'Move down', 'aria-label': 'Move down', disabled: i === list.length - 1, onclick: () => moveAbility(a, 1) }, '↓'),
+      h('input', { class: 'title', 'aria-label': 'Ability name', value: a.name || '', placeholder: 'Unnamed', maxlength: 40,
+        oninput: ev => { a.name = ev.target.value; touch(); renderTooltip(); renderStats(); } }),
+      isMerged(a) ? h('span', { class: 'dim', title: 'Its variants decide what it does' }, a.type) : h('select', { 'aria-label': 'Ability type', onchange: ev => changeType(a, ev.target.value) }, ABILITY_TYPES.map(t => h('option', { selected: t === a.type }, t))),
+      a.type === 'Attack' || a.type === 'Support' ? h('button', { title: 'Make this and another ability one move, which picks one of them each time it is used (by its target)', onclick: () => openMerge(a) }, isMerged(a) ? 'Add variant…' : 'Merge…') : null,
+      h('button', { class: 'danger', onclick: () => removeAbility(a) }, 'Remove'));
+  return h('div', { class: 'ability' + (parent ? ' variantKid' : '') + (isMerged(a) ? ' merged' : ''), 'data-uid': a.uid, style: `--strip:#${a.color}` },
+    head,
+    h('span', { class: `status ${cls}` }, text),
+    showsRawPercent(a) ? h('span', { class: 'warnNote' }, 'This tooltip prints damage as a percent. Rewrite it with Claude, or use the placeholder that holds the real number.') : null,
+    ...placeholderWarnings(a),
+    // A combo move's own Claude field comes first, then its recipes; a merged ability is its variants.
+    ...(isMerged(a) ? [variantSection(a)]
+      : a.type === 'Combo'
+        ? [valuesSection(a), design, h('div', { class: 'row' }, createBtn), comboBox(a)]
+        : [valuesSection(a), motionSection(a), effectsSection(a), spawnsSection(a), design, h('div', { class: 'row' }, createBtn)]));
+}
+function removeAbility(a) {
+  const gone = new Set([a.uid, ...(isMerged(a) ? a.variants : [])]);
+  S.project.abilities = S.project.abilities.filter(x => !gone.has(x.uid));
+  touch(); renderAbilities(); renderTooltip(); renderStats();
+}
+// Moves a (a top-level ability) past its next top-level neighbour; variants stay where they are in the list.
+function moveAbility(a, d) {
+  const list = S.project.abilities, top = topAbilities();
+  const other = top[top.indexOf(a) + d];
+  if (!other) return;
+  const i = list.indexOf(a), j = list.indexOf(other);
+  [list[i], list[j]] = [list[j], list[i]];
   touch(); renderAbilities(); renderTooltip();
 }
 function changeType(a, type) {
@@ -4693,7 +5228,7 @@ $('addExisting').addEventListener('click', () => {
     const q = search.value.toLowerCase();
     const rows = S.skills.filter(s => !s.recipe && (!typeSel.value || s.type === typeSel.value) && (!q || s.id.includes(q) || s.name.toLowerCase().includes(q) || menuDescription(s).toLowerCase().includes(q))).slice(0, 120);
     listBox.replaceChildren(...rows.map(s => h('button', { class: 'pick', onclick: () => {
-      addAbility({ uid: newUid(), type: s.type, source: s.id, name: s.name, desc: s.desc, color: s.color, atlas: s.atlas, icon: s.icon, params: s.params, values: s.values, template: s.template, duration: s.duration, design: '',
+      addAbility({ uid: newUid(), type: s.type, source: s.id, name: s.name, desc: s.desc, color: s.color, atlas: s.atlas, icon: s.icon, params: s.params, values: s.values, templateSpawns: s.spawns, template: s.template, duration: s.duration, design: '',
         ...(s.type === 'Combo' ? { comboId: (s.asset || '').toLowerCase() } : {}) });
       modal.close();
     } },
@@ -4809,7 +5344,7 @@ function openColorPicker(ability) {
 function renderStats() {
   const st = S.project.stats;
   const field = (label, key, type, step) => h('label', {}, label, h('input', { type, step, value: st[key], oninput: ev => { const value = type === 'number' ? num(ev.target.value) : ev.target.value; if (key === 'sizeScale' && value <= 0) return; /* the pig would vanish in battle */ st[key] = value; S.project.statsEdited = true; touch(); renderTooltipIfVisible(); } }));
-  const actives = S.project.abilities.filter(a => a.type !== 'Passive');
+  const actives = topAbilities().filter(a => a.type !== 'Passive');
   const attacks = actives.filter(a => a.type === 'Attack' || a.type === 'Combo'), supports = actives.filter(a => a.type === 'Support');
   let plan = 'It has no ability it can use in battle yet.';
   const gamePlan = window.forgeDecisions ? ownPlan() : existingPlan();
@@ -4842,9 +5377,9 @@ function existingPlan() {
   const ex = isExisting() ? S.project.existing : null;
   if (!ex || !ex.combos || !ex.combos.length) return null;
   const origins = new Set(S.project.existing.original.abilities.map(a => a.origin));
-  if (S.project.abilities.some(a => a.type !== 'Passive' && !origins.has(a.origin))) return null;
-  const nameOf = id => { const a = S.project.abilities.find(x => x.origin === id); const s = S.skills.find(x => x.id === id); return a ? a.name : s ? s.name : id; };
-  const live = new Set(S.project.abilities.map(a => a.origin));
+  if (topAbilities().some(a => a.type !== 'Passive' && !origins.has(planOrigin(a)))) return null;
+  const nameOf = id => { const a = topAbilities().find(x => planOrigin(x) === id); const s = S.skills.find(x => x.id === id); return a ? a.name : s ? s.name : id; };
+  const live = new Set(topAbilities().map(planOrigin));
   const parts = ex.combos.map(c => [c.Percentage, c.ComboChain.filter(i => live.has(i)).map(nameOf)]).filter(([, chain]) => chain.length);
   if (!parts.length) return null;
   return 'Each turn, as in the game: ' + parts.map(([pct, chain]) => `${round(pct, 1)}% ${chain.join(', then ')}`).join(' · ') + '.';
@@ -4880,7 +5415,7 @@ function blankProject(rig) {
 }
 let saveTimer, historyTimer;
 const SERVER_FIELDS = ['guids', 'publishedAt', 'publishedRig', 'existing'];
-const SERVER_ABILITY_FIELDS = ['nameId', 'written', 'template', 'params', 'duration', 'values', 'origin'];
+const SERVER_ABILITY_FIELDS = ['nameId', 'written', 'template', 'params', 'duration', 'values', 'templateSpawns', 'origin'];
 const isExisting = () => !!(S.project && S.project.kind === 'existing');
 function queueSave() {
   $('saveState').textContent = S.project.id ? 'Saving…' : 'Set a name to save';
@@ -5271,9 +5806,10 @@ $('existingBtn').addEventListener('click', () => setSide(S.side === 'game' ? S.s
 
 // The Combatants tab of the library: the game's pigs as tiles, variants folded under their parent.
 function renderCombatants() {
-  $('catChips').replaceChildren(...[['all', 'All'], ['updated', 'Updated by the Forge'], ['projectiles', 'Projectiles']].map(([k, label]) =>
+  $('catChips').replaceChildren(...[['all', 'All'], ['updated', 'Updated by the Forge'], ['projectiles', 'Projectiles'], ['effects', 'Effects']].map(([k, label]) =>
     h('button', { class: (S.gameFilter || 'all') === k ? 'on' : '', onclick: () => { S.gameFilter = k; renderLibrary(); } }, label)));
   if (S.gameFilter === 'projectiles') { renderUsableProjectiles(); return; }
+  if (S.gameFilter === 'effects') { renderGameEffects(); return; }
   if (!S.existing) {
     $('grid').replaceChildren(h('p', { class: 'dim' }, 'Loading…'));
     loadExisting().then(() => { if (S.side === 'game') renderLibrary(); }).catch(e => toast(e.message));
@@ -5467,7 +6003,7 @@ $('uploadBtn').addEventListener('click', async () => {
 // One Claude job at a time: each sees the abilities the previous one named and edits the same skill files.
 async function runAbilityJob(ability, title, show) {
   await saveNow();
-  const { job } = await api('/api/ability', { uid: ability.uid, project: S.project });
+  const { job } = await api('/api/ability', { uid: ability.uid, project: S.project, fx: S.claudeFx });
   const result = await followJob(job, title, show);
   await applyJobResult(result);
   // Done without trouble: close the window instead of leaving the log up.
@@ -5486,7 +6022,7 @@ async function createRecipe(ability, recipe) {
   if (!confirm(`Run Claude Code on this project now to write the recipe ${rid}? It can edit the skill data and scripts, and uses your Claude account.`)) return;
   try {
     await saveNow();
-    const { job } = await api('/api/recipe', { uid: ability.uid, recipe: recipe.uid, project: S.project });
+    const { job } = await api('/api/recipe', { uid: ability.uid, recipe: recipe.uid, project: S.project, fx: S.claudeFx });
     const result = await followJob(job, `Claude: ${rid}`);
     await applyJobResult(result);
     if (!result.error && S.viewJob === job && $('logDialog').open) { $('logDialog').close(); toast(`${rid}: written`); }
@@ -5539,6 +6075,10 @@ async function generateAll() {
   syncIdLock();
 }
 $('generateAll').addEventListener('click', generateAll);
+// Whether Claude jobs may give what they write visual effects (publish.fx_note). Remembered on this machine.
+S.claudeFx = (() => { try { return localStorage.getItem('forge.claudeFx') !== '0'; } catch (e) { return true; } })();
+$('claudeFx').checked = S.claudeFx;
+$('claudeFx').addEventListener('change', ev => { S.claudeFx = ev.target.checked; try { localStorage.setItem('forge.claudeFx', S.claudeFx ? '1' : '0'); } catch (err) { /* storage is optional */ } });
 $('logClose').addEventListener('click', () => $('logDialog').close());
 $('logDialog').addEventListener('close', () => {
   const j = running.get(S.viewJob);
@@ -5728,6 +6268,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (t.matches && t.matches('input, textarea, select')) return;
+  if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) { $('existingBtn').click(); return; }
   if (e.code === 'Space') { e.preventDefault(); (S.mode === 'projectile' && !$('tab-pphysics').hidden ? $('firePause') : $('playBtn')).click(); }
   const s = activeLayer(S.selected);
   if (!s) return;

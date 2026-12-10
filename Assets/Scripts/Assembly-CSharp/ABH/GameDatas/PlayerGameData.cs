@@ -285,6 +285,8 @@ namespace ABH.GameDatas
 			GrantBlueAmmoBows();
 			GrantBombRocket();
 			GrantRedSword09();
+			GrantBaseballGlove();
+			GrantBaseball();
 			if (this.Data.TutorialTracks != null && this.Data.TutorialTracks.ContainsKey("tutorial_equip_crafted_item"))
 			{
 				this.Data.TutorialTracks.Remove("tutorial_equip_crafted_item");
@@ -587,6 +589,45 @@ namespace ABH.GameDatas
 			var level = red.MainHandItem != null ? red.MainHandItem.ItemData.Level : Data.Level;
 			DIContainerLogic.InventoryService.AddItem(InventoryGameData, level, 1, "bird_weapon_red_sword_09", 1, "grant_red_sword_09", EquipmentSource.Crafting);
 			Data.EquippedSkins[RedSword09GrantKey] = "1";
+		}
+
+		// One-time grant (2026-12-08) of Bomb's baseball glove (bird_weapon_black_baseball_glove, Strike Out perk), like the ones above.
+		private const string BaseballGloveGrantKey = "grant:black_baseball_glove";
+
+		private void GrantBaseballGlove()
+		{
+			if (Data.EquippedSkins == null || Data.EquippedSkins.ContainsKey(BaseballGloveGrantKey) || m_Birds == null)
+			{
+				return;
+			}
+			var bomb = m_Birds.FirstOrDefault(b => b != null && b.BalancingData != null && b.BalancingData.NameId == "bird_black");
+			if (bomb == null)
+			{
+				return;
+			}
+			var level = bomb.MainHandItem != null ? bomb.MainHandItem.ItemData.Level : Data.Level;
+			DIContainerLogic.InventoryService.AddItem(InventoryGameData, level, 1, "bird_weapon_black_baseball_glove", 1, "grant_black_baseball_glove", EquipmentSource.Crafting);
+			Data.EquippedSkins[BaseballGloveGrantKey] = "1";
+		}
+
+		// One-time grant (2026-12-08) of Bomb's thrown baseball (bird_weapon_black_baseball: 11 ammo, regen, ricochets;
+		// WeaponRicochet), like the ones above.
+		private const string BaseballGrantKey = "grant:black_baseball";
+
+		private void GrantBaseball()
+		{
+			if (Data.EquippedSkins == null || Data.EquippedSkins.ContainsKey(BaseballGrantKey) || m_Birds == null)
+			{
+				return;
+			}
+			var bomb = m_Birds.FirstOrDefault(b => b != null && b.BalancingData != null && b.BalancingData.NameId == "bird_black");
+			if (bomb == null)
+			{
+				return;
+			}
+			var level = bomb.MainHandItem != null ? bomb.MainHandItem.ItemData.Level : Data.Level;
+			DIContainerLogic.InventoryService.AddItem(InventoryGameData, level, 1, "bird_weapon_black_baseball", 1, "grant_black_baseball", EquipmentSource.Crafting);
+			Data.EquippedSkins[BaseballGrantKey] = "1";
 		}
 
 		// In the player's inventory or equipped on any bird

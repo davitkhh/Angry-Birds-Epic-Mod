@@ -73,6 +73,11 @@ namespace ABH.GameDatas.Battle
 		// An extra hit from 'from' to 'to'; land deals it
 		public static void Hit(ICombatant from, ICombatant to, Action land)
 		{
+			// an attack whose Spawned projectiles carry its extra hits flies them its own way (ForgeSpawns)
+			if (ForgeSpawns.Carry(from, to, land))
+			{
+				return;
+			}
 			DropStaleScope();
 			if (s_Pending == null || from == null || to == null || from.CombatantView == null || to.CombatantView == null)
 			{
@@ -85,6 +90,21 @@ namespace ABH.GameDatas.Battle
 				To = to,
 				Land = land
 			});
+		}
+
+		// Whether a hit handed to Hit(from, to) now flies a projectile into 'to' (queued for the attack's projectile, or
+		// carried by a Spawned one) instead of landing at once. For code that runs the hit's damage triggers before Hit.
+		public static bool WillFly(ICombatant from, ICombatant to)
+		{
+			if (to == null)
+			{
+				return false;
+			}
+			if (ForgeSpawns.WouldCarry(to))
+			{
+				return true;
+			}
+			return s_Pending != null && s_OpenFrame == Time.frameCount && from != null && from.CombatantView != null && to.CombatantView != null;
 		}
 
 		// The enemy the last queued hop went to, so chains continue from there; 'fallback' when nothing is queued
@@ -115,6 +135,8 @@ namespace ABH.GameDatas.Battle
 				}
 				if (ForgeProjectiles.Has(projectileAssetId))
 				{
+					// the shot (or hop) it leaves from flies on: no bounces off this target if they're for the last one only
+					ForgeProjectiles.FlyOn(projectileAssetId, start.position);
 					var arrival = ForgeProjectiles.Spawn(projectileAssetId, source.CombatantView.m_BattleMgr.m_BattleArea, start.position, new List<Vector3> { end.position }, end.position, source.CombatantView.m_AssetController.transform.localScale, source.CombatantView.m_AssetController.gameObject.layer, true);
 					return Mathf.Clamp(arrival, 0f, MaxFlightSeconds);
 				}

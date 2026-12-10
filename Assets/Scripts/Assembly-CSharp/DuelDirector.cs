@@ -240,15 +240,13 @@ public class DuelDirector : MonoBehaviour
 			renderer.BakeMesh(s_BakedMesh, true);
 			var vertices = s_BakedMesh.vertices;
 			var weights = shared.boneWeights;
-			var origin = renderer.transform.position;
-			var rotation = renderer.transform.rotation;
 			for (var v = 0; v < vertices.Length; v++)
 			{
 				if (v < weights.Length && weights[v].boneIndex0 < skip.Length && skip[weights[v].boneIndex0])
 				{
 					continue;
 				}
-				var x = (origin + rotation * vertices[v]).x;
+				var x = BoneFrontCover.BakedToWorld(renderer.transform, vertices[v]).x;
 				min = Mathf.Min(min, x);
 				max = Mathf.Max(max, x);
 			}

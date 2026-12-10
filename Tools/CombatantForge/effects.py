@@ -28,7 +28,9 @@ _infos = {}
 TIMINGS = {0: 'Start', 1: 'Movement', 2: 'Impact', 3: 'Affected', 4: 'Triggered',
            # the Forge's own (ForgeEffectExtras.Timing*)
            10: 'SlowMotion', 11: 'ProjectileLaunch', 12: 'ProjectileHit', 13: 'ProjectileBounce', 14: 'ProjectileEnd',
-           15: 'SlowMotionEnd', 16: 'AnimationEnd'}
+           15: 'SlowMotionEnd', 16: 'AnimationEnd',
+           # a passive's or blessing's effect hurt an attacker (ForgeRetaliation.cs): Origin = its caster, Target = that attacker
+           17: 'Retaliate'}
 TARGETS = {0: 'Origin', 1: 'Target', 2: 'OriginArea', 3: 'TargetArea', 4: 'CenterArea', 5: 'GlobalCamera', 6: 'GlobalScreen', 7: 'SlowMotion',
            20: 'Projectile'}  # the Forge's "at the projectile" (BattleMgrBase.SpawnEffectAt)
 ANCHORS = {0: 'Bottom', 1: 'Center', 2: 'MainHand', 3: 'OffHand'}
@@ -62,13 +64,17 @@ def extras(raw):
             data = json.loads(ident[len('forge:'):])
         except ValueError:
             data = {}
-        if str(raw.get('PrefabName') or '').strip() == 'Forge_AfterImages':
-            out['after'] = {k: data[k] for k in ('duration', 'interval', 'life', 'opacity', 'tint', 'behind', 'spread', 'driftX', 'driftY', 'grow') if k in data}
+        if str(raw.get('PrefabName') or '').strip() == 'Forge_SpriteChange':
+            out['sprite'] = {'slot': data.get('spriteSlot', ''), 'to': data.get('spriteTo', '__hidden'), 'dur': data.get('spriteDur', 0.5)}
+        elif str(raw.get('PrefabName') or '').strip() == 'Forge_AfterImages':
+            out['after'] = {k: data[k] for k in ('duration', 'interval', 'life', 'opacity', 'tint', 'behind', 'spread', 'driftX', 'driftY', 'grow', 'growFrom') if k in data}
         elif 'text' in data:
             out['text'] = {k: data[k] for k in ('text', 'color', 'outline', 'size', 'rotation', 'arc') if k in data}
         for k in ('turn', 'randomTurn', 'turnMin', 'turnMax', 'randomScale', 'scaleMin', 'scaleMax', 'turnWith', 'bone', 'offsetX', 'offsetY', 'attach', 'attachX', 'attachY'):
             if k in data:
                 out[k] = data[k]
+        if data.get('onlySelf'):
+            out['onlySelf'] = True  # plays only when the ability was cast on its caster (ForgeRetaliation)
         if data.get('word'):
             out['textDefault'] = g.loca_texts().get(data['word'], data['word'])
     elif ident and str(raw.get('HasText', '0')).strip() in ('1', 'True', 'true'):
@@ -118,6 +124,38 @@ CAMERA_SHAKES = ['Camera_Shake_Subtle', 'Camera_Shake_Weak', 'Camera_Shake_Mediu
 _names = (None, None)
 
 
+def shake_preset(name):
+    """A Camera_Shake clip as the Forge's shake settings ({strength, duration, freq, dir, fade}), read from its keys:
+    the biggest swing, when it has settled, the time between swings and which way it moves. None without a clip."""
+    path = os.path.join(g.ASSETS, 'AnimationClip', name + '.anim')
+    if not os.path.exists(path):
+        return None
+    text = g.read_text(path)
+    curve = text.split('m_PositionCurves:', 1)[-1].split('m_ScaleCurves:', 1)[0]
+    keys = [(float(t), float(x), float(y)) for t, x, y in
+            re.findall(r'time: ([-\d.eE]+)\n\s+value: \{x: ([-\d.eE]+), y: ([-\d.eE]+)', curve)]
+    moving = [k for k in keys if max(abs(k[1]), abs(k[2])) > 1e-4]
+    if not moving:
+        return None
+    strength = max(max(abs(x), abs(y)) for _, x, y in moving)
+    last = moving[-1][0]
+    settle = next((t for t, x, y in keys if t > last), last)
+    gaps = sorted(b[0] - a[0] for a, b in zip(moving, moving[1:]) if b[0] > a[0])
+    half = gaps[len(gaps) // 2] if gaps else 0.083
+    xs, ys = sum(abs(x) for _, x, _ in moving), sum(abs(y) for _, _, y in moving)
+    direction = 'horizontal' if ys < 0.1 * xs else 'vertical' if xs < 0.1 * ys else 'diagonal'
+    return {'strength': round(strength, 2), 'duration': round(settle, 3), 'freq': round(1 / (2 * half), 2), 'dir': direction, 'fade': True}
+
+
+# shakes without a clip of their own (the game plays nothing for them): published as the Forge's own shake
+NO_CLIP_SHAKES = {'Camera_Shake_Heavy': {'strength': 20.0, 'duration': 0.65, 'freq': 4.0, 'dir': 'diagonal', 'fade': True}}
+
+
+def shake_settings(name):
+    """What a camera shake effect does by default: its clip's shake, or the stand-in for one without a clip."""
+    return shake_preset(name) or (dict(NO_CLIP_SHAKES[name], noClip=True) if name in NO_CLIP_SHAKES else None)
+
+
 def effect_names():
     """Effects an ability can spawn: every prefab the game's effect provider loads (Root.unity entries under
     Prefabs/5_Skills), grouped by folder, plus the camera shakes (spawned by name). [{name, group}]"""
@@ -134,7 +172,7 @@ def effect_names():
             group = re.sub(r'^\d+_', '', where.split('5_Skills/', 1)[1].split('/', 1)[0])
             out.append({'name': name, 'group': group})
         out.sort(key=lambda x: (x['group'], x['name']))
-        out += [{'name': n, 'group': 'Camera'} for n in CAMERA_SHAKES]
+        out += [{'name': n, 'group': 'Camera', 'shake': shake_settings(n)} for n in CAMERA_SHAKES]
         _names = (stamp, out)
     return _names[1]
 
@@ -207,11 +245,28 @@ def _mesh(guid):
     return positions, uvs, tris
 
 
+def _submeshes(guid, tris):
+    """The mesh's triangles split by submesh (m_SubMeshes firstByte/indexCount, 16-bit indices); one list when it has one."""
+    path = g.asset_path(guid) if guid else None
+    text = g.read_text(path) if path else ''
+    subs = [(int(a), int(b)) for a, b in re.findall(r'firstByte: (\d+)\n\s+indexCount: (\d+)', text)]
+    if len(subs) < 2:
+        return [tris]
+    return [tris[first // 6:(first // 2 + count) // 3] for first, count in subs]
+
+
+def mesh_materials(renderer):
+    """A MeshRenderer's materials, in submesh order, as the image key writes them (<guid>+<guid>...)."""
+    block = re.search(r'm_Materials:\n((?:  - .*\n?)+)', renderer)
+    return re.findall(r'guid: (\w+)', block.group(1)) if block else []
+
+
 def _raster_mesh(mesh_guid, mat_guid):
-    """The mesh drawn with its texture and colour: (image, bounds [x0, y0, x1, y1] in mesh units), cached as a PNG."""
+    """The mesh drawn with its textures and colours (submesh n with the renderer's material n, as Unity draws it; a
+    submesh without one isn't drawn): (image, bounds [x0, y0, x1, y1] in mesh units), cached as a PNG."""
     mesh = _mesh(mesh_guid)
-    tex_path, color, prop = _material(mat_guid)
-    if not mesh or not tex_path or not os.path.exists(tex_path):
+    mats = [m for m in mat_guid.split('+') if m]
+    if not mesh or not mats:
         return None, None
     positions, uvs, tris = mesh
     xs, ys = [p[0] for p in positions], [p[1] for p in positions]
@@ -219,10 +274,36 @@ def _raster_mesh(mesh_guid, mat_guid):
     w, h = max(1.0, x1 - x0), max(1.0, y1 - y0)
     k = min(4.0, 512.0 / max(w, h))  # pixels per mesh unit
     W, H = max(1, int(math.ceil(w * k))), max(1, int(math.ceil(h * k)))
-    try:
-        tex = Image.open(tex_path).convert('RGBA')
-    except OSError:
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    base_alpha = None
+    for sub_tris, mat in zip(_submeshes(mesh_guid, tris), mats):
+        tex_path, color, prop = _material(mat)
+        if not tex_path or not os.path.exists(tex_path):
+            continue
+        try:
+            tex = Image.open(tex_path).convert('RGBA')
+        except OSError:
+            continue
+        layer = _raster_tris(tex, positions, uvs, sub_tris, x0, y1, k, W, H)
+        # the material's colour; _TintColor shaders double it (Unity's particle convention). The first material's opacity
+        # is the node's (info: alpha); another's is baked in relative to it.
+        gain = 2.0 if prop == '_TintColor' else 1.0
+        r, gg, bb, a = color
+        alpha = min(1.0, a * gain)
+        if base_alpha is None:
+            base_alpha = alpha
+        rel = alpha / base_alpha if base_alpha > 0 else 1.0
+        if (r, gg, bb) != (1, 1, 1) or gain != 1 or abs(rel - 1) > 1e-3:
+            cr, cg, cb, ca = layer.split()
+            layer = Image.merge('RGBA', (cr.point(lambda v: min(255, int(v * r * gain))), cg.point(lambda v: min(255, int(v * gg * gain))),
+                                         cb.point(lambda v: min(255, int(v * bb * gain))), ca.point(lambda v: min(255, int(v * rel)))))
+        out.alpha_composite(layer)
+    if base_alpha is None:
         return None, None
+    return out, [x0, y0, x1, y1]
+
+
+def _raster_tris(tex, positions, uvs, tris, x0, y1, k, W, H):
     tw, th = tex.size
     out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     for a, b, c in tris:
@@ -245,16 +326,7 @@ def _raster_mesh(mesh_guid, mat_guid):
         mask = Image.new('L', (W, H), 0)
         ImageDraw.Draw(mask).polygon(dst, fill=255)
         out.paste(piece, (0, 0), mask)
-    # the material's colour; _TintColor shaders double it (Unity's particle convention)
-    gain = 2.0 if prop == '_TintColor' else 1.0
-    r, gg, bb, _ = color
-    if (r, gg, bb) != (1, 1, 1) or gain != 1:
-        cr, cg, cb, ca = out.split()
-        cr = cr.point(lambda v: min(255, int(v * r * gain)))
-        cg = cg.point(lambda v: min(255, int(v * gg * gain)))
-        cb = cb.point(lambda v: min(255, int(v * bb * gain)))
-        out = Image.merge('RGBA', (cr, cg, cb, ca))
-    return out, [x0, y0, x1, y1]
+    return out
 
 
 def _texture_image(mat_guid, tiles):
@@ -296,6 +368,108 @@ def image_png(key):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     image.save(path)
     return open(path, 'rb').read()
+
+
+def effect_icon(name):
+    """A library tile for an effect prefab (View existing → Effects): its drawn parts (meshes, sprites) composited as
+    the prefab places them, else its first particle texture. PNG bytes, at most 128 px a side."""
+    path = os.path.join(g.CACHE, 'fx', 'icon_%s.%d.png' % (re.sub(r'[^\w.-]', '_', name), g.CACHE_VERSION))
+    if os.path.exists(path):
+        return open(path, 'rb').read()
+    data = info(name)
+    if data is None:
+        raise KeyError(name)
+    nodes = data['nodes']
+    world, on = [], []
+    for n in nodes:
+        c, sn = math.cos(n['angle']), math.sin(n['angle'])
+        local = (c * n['scale'][0], sn * n['scale'][0], -sn * n['scale'][1], c * n['scale'][1], n['pos'][0], n['pos'][1])
+        par = world[n['parent']] if n['parent'] is not None else (1, 0, 0, 1, 0, 0)
+        a, b, cc, d, e, f = par
+        la, lb, lc, ld, le, lf = local
+        world.append((a * la + cc * lb, b * la + d * lb, a * lc + cc * ld, b * lc + d * ld, a * le + cc * lf + e, b * le + d * lf + f))
+        on.append(n.get('active', True) and (n['parent'] is None or on[n['parent']]))
+    parts = []
+    for i, n in enumerate(nodes):
+        if not (n.get('image') and on[i]):
+            continue
+        x0, y0, x1, y1 = n['bounds']
+        m = world[i]
+        corners = [(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]) for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+        if abs(m[0] * m[3] - m[1] * m[2]) < 1e-9 or x1 - x0 <= 0 or y1 - y0 <= 0:
+            continue
+        parts.append((n, m, corners))
+    # a long thin glare or streak across the whole effect shrinks the rest to a speck: left out when there's more
+    def thin(part):
+        xs, ys = [q[0] for q in part[2]], [q[1] for q in part[2]]
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        return max(w, h) > 6 * max(min(w, h), 1e-6)
+    if any(not thin(p) for p in parts):
+        parts = [p for p in parts if not thin(p)]
+    image = None
+    if parts:
+        xs = [p[0] for _, _, cs in parts for p in cs]
+        ys = [p[1] for _, _, cs in parts for p in cs]
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        k = 256.0 / max(w, h, 1e-6)
+        W, H = max(2, int(w * k) + 2), max(2, int(h * k) + 2)
+        image = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ox, oy = min(xs), max(ys)
+        for n, m, _ in parts:
+            try:
+                src = Image.open(io.BytesIO(image_png(n['image']))).convert('RGBA')
+            except Exception:
+                continue
+            x0, y0, x1, y1 = n['bounds']
+            # canvas pixel (u, v) -> world (ox + u/k, oy - v/k) -> node local (inverse of m) -> source pixel
+            a, b, c, d, e, f = m
+            det = a * d - b * c
+            ia, ib, ic, id_ = d / det, -b / det, -c / det, a / det
+            sx, sy = src.width / (x1 - x0), src.height / (y1 - y0)
+            # local x = ia*(wx-e) + ic*(wy-f); local y = ib*(wx-e) + id_*(wy-f)
+            # px = (lx - x0) * sx; py = (y1 - ly) * sy
+            wx = (1 / k, 0, ox - e)
+            wy = (0, -1 / k, oy - f)
+            lx = tuple(ia * wx[j] + ic * wy[j] for j in range(3))
+            ly = tuple(ib * wx[j] + id_ * wy[j] for j in range(3))
+            coeffs = (lx[0] * sx, lx[1] * sx, (lx[2] - x0) * sx, -ly[0] * sy, -ly[1] * sy, (y1 - ly[2]) * sy)
+            layer = src.transform((W, H), Image.AFFINE, coeffs, resample=Image.BILINEAR)
+            # parts that fade in from nothing (most banner effects) show at full strength
+            alpha = n.get('alpha', 1.0) or 0.0
+            alpha = 1.0 if alpha < 0.25 else min(1.0, alpha)
+            if alpha < 1:
+                layer.putalpha(layer.getchannel('A').point(lambda v: int(v * alpha)))
+            image.alpha_composite(layer)
+        image = _fit(image)
+        # parts spread far apart leave a speck: then its biggest part alone
+        if sum(1 for v in image.getchannel('A').getdata() if v > 40) < 300:
+            best, area = None, 0.0
+            for n, m, _ in parts:
+                x0, y0, x1, y1 = n['bounds']
+                ar = abs((x1 - x0) * (y1 - y0) * (m[0] * m[3] - m[1] * m[2]))
+                if ar > area:
+                    best, area = n['image'], ar
+            single = _fit(Image.open(io.BytesIO(image_png(best))).convert('RGBA')) if best else None
+            if single is not None and single.getbbox():
+                image = single
+        if not image.getbbox():
+            image = None
+    if image is None:
+        best = next((n['particles']['image'] for n in nodes if n.get('particles') and n['particles'].get('image')), None)
+        image = Image.open(io.BytesIO(image_png(best))).convert('RGBA') if best else Image.new('RGBA', (2, 2), (0, 0, 0, 0))
+    image = _fit(image)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    image.save(path)
+    return open(path, 'rb').read()
+
+
+def _fit(image):
+    """Cropped to what shows, at most 128 px a side."""
+    box = image.getbbox()
+    if box:
+        image = image.crop(box)
+    image.thumbnail((128, 128))
+    return image
 
 
 # ------------------------------------------------------------------------------ legacy animation clips
@@ -512,15 +686,17 @@ def info(name):
                 'scale': scale[:2], 'active': not active or active.group(1) == '1'}
         kinds = dict((k, b) for k, b in comps.get(go, []))
         if 'MeshFilter' in kinds and 'MeshRenderer' in kinds and re.search(r'm_Enabled: 1', kinds['MeshRenderer']):
-            mesh_guid, mat_guid = _guid(kinds['MeshFilter'], 'm_Mesh'), re.search(r'm_Materials:\n  - \{fileID: \d+, guid: (\w+)', kinds['MeshRenderer'])
-            if mesh_guid and mat_guid:
-                # bounds straight from the vertices: the image itself is drawn only when it's asked for (image_png)
+            mesh_guid, mats = _guid(kinds['MeshFilter'], 'm_Mesh'), mesh_materials(kinds['MeshRenderer'])
+            if mesh_guid and mats:
+                # bounds straight from the vertices: the image itself is drawn only when it's asked for (image_png).
+                # Every material is in the key: a mesh of several submeshes draws each with its own (FireRing_Large).
                 mesh = _mesh(mesh_guid)
-                tex_path, color, prop = _material(mat_guid.group(1))
+                tex_path, color, prop = _material(mats[0])
                 if mesh and tex_path and os.path.exists(tex_path):
                     xs, ys = [q[0] for q in mesh[0]], [q[1] for q in mesh[0]]
                     bounds = [min(xs), min(ys), max(xs), max(ys)]
-                    node.update({'image': 'mesh:%s:%s' % (mesh_guid, mat_guid.group(1)), 'bounds': bounds,
+                    used = mats[:max(1, len(_submeshes(mesh_guid, mesh[2])))]
+                    node.update({'image': 'mesh:%s:%s' % (mesh_guid, '+'.join(used)), 'bounds': bounds,
                                  'alpha': min(1.0, color[3] * (2.0 if prop == '_TintColor' else 1.0)), 'alphaGain': 2.0 if prop == '_TintColor' else 1.0})
         if 'ParticleSystem' in kinds:
             try:

@@ -145,6 +145,8 @@ namespace ABH.GameDatas.Battle
 			if (triggerEvent.tag == "Impact")
 			{
 				m_Stopped = false;
+				// a clenched main hand (baseball glove) opens again on the hit
+				BaseballGlove.Release(m_Source);
 				// with "projectile hit counts as the Impact event" they play when the projectile arrives instead
 				if (!m_ImpactFromProjectile)
 				{
@@ -160,6 +162,11 @@ namespace ABH.GameDatas.Battle
 				if (m_IsMelee || m_UseCenterPosition || m_UseFocusPosition)
 				{
 					m_Source.CombatantView.PlayGoToAttackPosition(m_UseCenterPosition, m_UseFocusPosition);
+				}
+				// running up to the target: a main hand with a _Clenched texture closes (baseball glove)
+				if (m_IsMelee)
+				{
+					BaseballGlove.Clench(m_Source);
 				}
 				SpawnVisualEffects(VisualEffectSpawnTiming.Movement, m_VisualEffectSetting);
 			}
@@ -225,10 +232,29 @@ namespace ABH.GameDatas.Battle
 					{
 						modifier += extra;
 					}
-					hit = ctx.AddHit(skillTarget, ctx.Source.ModifiedAttack * (modifier / 100f) * GetPreviewDamageMultiplier(ctx, skillTarget), hits, m_ApplyPerks, GetPreviewTargetChance(ctx, skillTarget, targets));
+					HealthPreviewCalculator.PreviewDirectHit = true;
+					try
+					{
+						hit = ctx.AddHit(skillTarget, ctx.Source.ModifiedAttack * (modifier / 100f) * GetPreviewDamageMultiplier(ctx, skillTarget), hits, m_ApplyPerks, GetPreviewTargetChance(ctx, skillTarget, targets));
+					}
+					finally
+					{
+						HealthPreviewCalculator.PreviewDirectHit = false;
+					}
 				}
 				PreviewAfterHit(ctx, skillTarget, hit, GetPreviewTargetChance(ctx, skillTarget, targets));
+				if (!m_NoDamage && !m_IsRageSkill)
+				{
+					var ricochetModifier = percent;
+					var ricochetExtra = 0f;
+					if (skillTarget == ctx.Target && Model.SkillParameters.TryGetValue("extra_damage_in_percent_on_target", out ricochetExtra))
+					{
+						ricochetModifier += ricochetExtra;
+					}
+					WeaponRicochet.Preview(ctx, skillTarget, ctx.Source.ModifiedAttack * (ricochetModifier / 100f) * GetPreviewDamageMultiplier(ctx, skillTarget), hits, GetPreviewTargetChance(ctx, skillTarget, targets));
+				}
 			}
+			ForgeSpawns.Preview(ctx, this, targets);
 		}
 
 		// Preview mirror of a subclass's ModificationsOnDamageCalculation for this target (1 = unchanged).
@@ -290,6 +316,7 @@ namespace ABH.GameDatas.Battle
 			}
 			m_ProjectileFired = false;
 			m_ProjectileArrival = 0f;
+			m_ProjectileContacts.Clear();
 			m_ImpactFromProjectile = base.Model.SkillParameters.ContainsKey(ForgeSkillAnimation.ImpactOnHitParam) && !IsMeeleAttack(source)
 				&& !string.IsNullOrEmpty(m_SkillProjectileAssetId)
 				&& (DIContainerInfrastructure.ProjectileAssetProvider.ContainsAsset(m_SkillProjectileAssetId) || ForgeProjectiles.Has(m_SkillProjectileAssetId));
@@ -410,10 +437,15 @@ namespace ABH.GameDatas.Battle
 					yield return new WaitForEndOfFrame();
 					elapsedTime -= Time.deltaTime;
 				}
+				// (no-op after a real Impact; opens the glove if the clip never fired one)
+				BaseballGlove.Release(source);
 			}
 			else if (illusion)
 			{
+				// ranged: a main hand with a _Clenched texture closes as the attack starts (baseball glove)
+				BaseballGlove.Clench(source);
 				var duration = m_AttackAnimation(source);
+				source.CombatantView.IdleAfterAttack(duration);
 				yield return new WaitForSeconds(duration / 2f);
 				if (DIContainerInfrastructure.ProjectileAssetProvider.ContainsAsset(m_SkillProjectileAssetId) || ForgeProjectiles.Has(m_SkillProjectileAssetId))
 				{
@@ -428,7 +460,9 @@ namespace ABH.GameDatas.Battle
 			}
 			else if (m_ForgeProjectile != null)
 			{
+				BaseballGlove.Clench(source);
 				var length = m_AttackAnimation(source) / AttackAnimationSpeed;
+				source.CombatantView.IdleAfterAttack(length);
 				yield return new WaitForSeconds(length / 2f);
 				if (!m_ProjectileFired)
 				{
@@ -449,8 +483,13 @@ namespace ABH.GameDatas.Battle
 			}
 			else
 			{
-				yield return new WaitForSeconds(m_AttackAnimation(source) / AttackAnimationSpeed);
+				BaseballGlove.Clench(source);
+				var length = m_AttackAnimation(source) / AttackAnimationSpeed;
+				source.CombatantView.IdleAfterAttack(length);
+				yield return new WaitForSeconds(length);
 			}
+			// opens again on the "Impact" trigger; this covers ranged clips without one (no-op otherwise)
+			BaseballGlove.Release(source);
 			foreach (var action7 in ActionsOnImpact)
 			{
 				yield return new WaitForSeconds(action7(m_Battle, m_Source, m_Targets, m_InitialTarget));
@@ -597,7 +636,25 @@ namespace ABH.GameDatas.Battle
 					var unchargedAttackValue = m_Source.CurrentSkillAttackValue;
 					m_Source.CurrentSkillAttackValue *= Ammo.GetChargeDamageMultiplier(source, weaponCharges);
 					var modificationreceived2 = 1f;
-					modificationreceived2 = DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(modificationreceived2, EffectTriggerType.OnReceiveDamage, skillTarget, m_Source);
+					// The attack's own hit on its target: effects that only answer direct attacks check this (IroncladThorns)
+					ABH.Services.Logic.BattleService.DirectHitTarget = skillTarget;
+					try
+					{
+						// thorns / shock shield retaliation need the hit to touch its target (RetaliationContact)
+					var contactScope = RetaliationContact.Begin(GetHitContact(source, skillTarget), m_Source, skillTarget);
+					try
+					{
+						modificationreceived2 = DIContainerLogic.GetBattleService().ApplyEffectsOnTriggerType(modificationreceived2, EffectTriggerType.OnReceiveDamage, skillTarget, m_Source);
+					}
+					finally
+					{
+						RetaliationContact.End(contactScope);
+					}
+					}
+					finally
+					{
+						ABH.Services.Logic.BattleService.DirectHitTarget = null;
+					}
 					if (modificationreceived2 != 1f)
 					{
 					}
@@ -631,6 +688,8 @@ namespace ABH.GameDatas.Battle
 						dictionary6[key4] = key;
 						continue;
 					}
+					// the hit's damage, for a weapon whose shot bounces on (WeaponRicochet)
+					var weaponRicochetValue = m_Source.CurrentSkillAttackValue * m_Source.DamageModifier;
 					DIContainerLogic.GetBattleService().AddRageForAttack(battle, source, firstTarget);
 					var normalizedDamage = DIContainerLogic.GetBattleService().DealDamageFromCurrentTurn(skillTarget, battle, source, m_IgnoreRage);
 					chargeSplashDamage = unchargedAttackValue * Ammo.GetChargeSplashMultiplier(source, weaponCharges);
@@ -644,10 +703,20 @@ namespace ABH.GameDatas.Battle
 					var key5 = key = j;
 					key = dictionary7[key];
 					dictionary8[key5] = key + normalizedDamage;
-					foreach (var action5 in ActionsOnDamageDealt)
+					// extra hits these hand to Ricochet.Hit can be carried by a Spawned projectile (ForgeSpawns)
+					ForgeSpawns.BeginCarry(this);
+					try
 					{
-						action5(normalizedDamage, m_Battle, m_Source, skillTarget);
+						foreach (var action5 in ActionsOnDamageDealt)
+						{
+							action5(normalizedDamage, m_Battle, m_Source, skillTarget);
+						}
 					}
+					finally
+					{
+						ForgeSpawns.EndCarry();
+					}
+					ForgeSpawns.AttackEvent(this, "impact", skillTarget);
 					PickPocketPassive.StealOnHit(m_Battle, this, m_Source, skillTarget);
 					if (normalizedDamage > 0 && source.CombatantMainHandEquipment != null && m_ApplyPerks && ApplyDelayedPerkSharedRoll(source, skillTarget, battle, ref perkDamagedealt))
 					{
@@ -662,6 +731,10 @@ namespace ABH.GameDatas.Battle
 								skillTarget.CombatantView.m_CurrentPerkType = bonusPerk.Type;
 							}
 						}
+					}
+					if (!m_NoDamage && !m_IsRageSkill)
+					{
+						HitWeaponRicochets(battle, source, skillTarget, weaponRicochetValue);
 					}
 					Stinkeye.EndHit();
 					var ricochets = Ricochet.Close();
@@ -688,7 +761,16 @@ namespace ABH.GameDatas.Battle
 						}
 						// A ricochet hit can ricochet again (perks on the bounce)
 						Ricochet.Open();
-						ricochets[h].Land();
+						// the projectile flew into it: a shock shield answers the hit (RetaliationContact)
+						var hopScope = RetaliationContact.Begin(flight > 0f ? HitContact.Projectile : HitContact.None, null, ricochets[h].To);
+						try
+						{
+							ricochets[h].Land();
+						}
+						finally
+						{
+							RetaliationContact.End(hopScope);
+						}
 						var more = Ricochet.Close();
 						if (more != null)
 						{
@@ -749,6 +831,8 @@ namespace ABH.GameDatas.Battle
 					}
 				}
 			}
+			// its Spawned projectiles land before it ends
+			yield return ForgeSpawns.WaitAll(this);
 			foreach (var action2 in ActionsToDelayEnd)
 			{
 				yield return new WaitForSeconds(action2(m_Battle, m_Source, m_InitialTarget));
@@ -765,6 +849,43 @@ namespace ABH.GameDatas.Battle
 			{
 				var pigsAliveAfterSkill = battle.m_CombatantsPerFaction[Faction.Pigs].Where(c => c.IsAlive && !c.IsBanner).Count();
 				DIContainerLogic.GetPvpObjectivesService().EnemiesKnockedOutinTotal(pigsAliveBeforeSkill - pigsAliveAfterSkill);
+			}
+		}
+
+		// A weapon whose shot bounces on (WeaponRicochet): each bounce deals the hit's damage again to another enemy. Inside
+		// the hit's Ricochet scope, so with a projectile it flies there before it lands.
+		private void HitWeaponRicochets(BattleGameData battle, ICombatant source, ICombatant skillTarget, float value)
+		{
+			if (value <= 0f || WeaponRicochet.Hits(source) <= 0)
+			{
+				return;
+			}
+			var damage = value * WeaponRicochet.DamageFactor(source);
+			var from = skillTarget;
+			foreach (var enemy in WeaponRicochet.Pick(battle, source, skillTarget))
+			{
+				var to = enemy;
+				Ricochet.Hit(from, to, delegate
+				{
+					if (!to.IsAlive)
+					{
+						return;
+					}
+					var service = DIContainerLogic.GetBattleService();
+					var received = service.ApplyEffectsOnTriggerType(1f, EffectTriggerType.OnReceiveDamage, to, source);
+					if (received <= 0f)
+					{
+						return;
+					}
+					to.ReceiveDamage(damage * received, source);
+					service.AddRageForAttack(battle, source, false);
+					service.DealDamageFromCurrentTurn(to, battle, source, m_IgnoreRage);
+					if (!m_ImpactFromProjectile)
+					{
+						SpawnVisualEffects(VisualEffectSpawnTiming.Impact, m_VisualEffectSetting, new List<ICombatant> { to });
+					}
+				});
+				from = to;
 			}
 		}
 
@@ -821,6 +942,45 @@ namespace ABH.GameDatas.Battle
 		private float EvaluateExecutionAbort(SkillExecutionInfo skillExecutionInfo, BattleGameData battle, ICombatant source, ICombatant target)
 		{
 			return 0f;
+		}
+
+		// How this attack's hit reaches target: melee, a projectile that flew into it, or neither (a shot at the side's
+		// centre, a spell without a projectile). Decides whether thorns / shock shield retaliate (RetaliationContact).
+		protected virtual HitContact GetHitContact(ICombatant source, ICombatant target)
+		{
+			if (IsMeeleAttack(source))
+			{
+				return HitContact.Melee;
+			}
+			return m_ProjectileContacts.Contains(target) ? HitContact.Projectile : HitContact.None;
+		}
+
+		// IsMeeleAttack before the attack is used: counts the targets DoAction would hit on target (for AI picks).
+		public bool WouldBeMelee(BattleGameData battle, ICombatant source, ICombatant target)
+		{
+			if (m_ForceRanged)
+			{
+				return false;
+			}
+			var count = 1;
+			if (base.Model.SkillParameters.ContainsKey("all") && battle != null && target != null)
+			{
+				count = battle.m_CombatantsByInitiative.Count(c => c.CombatantFaction == target.CombatantFaction);
+			}
+			float flag;
+			if (base.Model.SkillParameters.TryGetValue("target_self", out flag) && flag == 1f)
+			{
+				count++;
+			}
+			if (base.Model.SkillParameters.TryGetValue("target_allies", out flag) && flag == 1f && battle != null)
+			{
+				count += battle.m_CombatantsByInitiative.Count(c => c.CombatantFaction == source.CombatantFaction && c != source);
+			}
+			if (m_ForceMelee)
+			{
+				return m_IsMelee || count <= 1;
+			}
+			return m_IsMelee || (count <= 1 && (source.CharacterModel.MainHandItem == null || !source.CharacterModel.MainHandItem.IsRanged));
 		}
 
 		public bool IsMeeleAttack(ICombatant source)

@@ -26,7 +26,7 @@
 
   // The abilities a decision can use: the combatant's non-passive ones, then game skills it keeps as they are.
   function choices() {
-    const out = S.project.abilities.filter(a => a.type !== 'Passive').map(a => ({ ref: a.uid, name: a.name || 'Unnamed', type: a.type, color: a.color }));
+    const out = topAbilities().filter(a => a.type !== 'Passive').map(a => ({ ref: a.uid, name: a.name || 'Unnamed', type: a.type, color: a.color }));
     for (const k of keepList()) if (!k.passive) {
       const s = S.skills.find(x => x.id === k.id);
       out.push({ ref: 'keep:' + k.id, name: (s && s.name) || k.id, type: (s && s.type) || 'Attack', color: (s && s.color) || '888888' });
@@ -39,10 +39,10 @@
 
   // The game's own combos, while they still fit the abilities (as the Forge keeps them on upload); null otherwise.
   function gameCombos() {
-    const P = S.project, live = P.abilities.filter(a => a.type !== 'Passive');
+    const P = S.project, live = topAbilities().filter(a => a.type !== 'Passive');
     if (isExisting()) {
       const ex = P.existing, origins = new Set(((ex.original || {}).abilities || []).map(a => a.origin));
-      if (!ex.combos || !ex.combos.length || live.some(a => !origins.has(a.origin))) return null;
+      if (!ex.combos || !ex.combos.length || live.some(a => !origins.has(planOrigin(a)))) return null;
       return { combos: ex.combos, key: 'origin' };
     }
     if (P.combos && P.combos.length && !live.some(a => !a.source)) return { combos: P.combos, key: 'source' };
@@ -63,7 +63,7 @@
     const trees = [];
     if (game) {
       const refOf = id => {
-        const a = S.project.abilities.find(x => x.type !== 'Passive' && x[game.key] === id);
+        const a = topAbilities().find(x => x.type !== 'Passive' && (game.key === 'origin' ? planOrigin(x) : x[game.key]) === id);
         if (a) return a.uid;
         return keepList().some(k => k.id === id && !k.passive) ? 'keep:' + id : null;
       };

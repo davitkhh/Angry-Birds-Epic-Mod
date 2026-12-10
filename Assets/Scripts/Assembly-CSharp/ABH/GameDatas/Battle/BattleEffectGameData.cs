@@ -437,7 +437,9 @@ namespace ABH.GameDatas.Battle
 			if (target.CombatantView.CheckAndContainsVisualEffect(m_EffectIdent))
 			{
 				var gameObject = target.CombatantView.LastingVisualEffects[m_EffectIdent];
-				if (gameObject.HasAnimation("Trigger"))
+				// a thorn ring that retaliates: vines expand, spikes grow and flash (instead of its Trigger pop)
+				var thornBurst = RetaliationContact.VisualOf(this) == RetaliationContact.Visual.Thorns && ThornShieldBurst.Play(gameObject);
+				if (!thornBurst && gameObject.HasAnimation("Trigger"))
 				{
 					gameObject.PlayAnimationOrAnimatorStateQueued(new List<string> { "Trigger", "Loop" }, target.CombatantView);
 				}

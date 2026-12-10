@@ -1,0 +1,289 @@
+{
+ "kind": "existing",
+ "id": "pig_drone_red_hunter",
+ "name": "Red Hunter Drone",
+ "rig": "PigDrone",
+ "variant": "",
+ "slots": {
+  "Headgear": {
+   "layers": [
+    {
+     "uid": "g499aa97",
+     "src": "70afebbe7b2b1564b91403a8dfb13904:Headgear_RedHunter",
+     "name": "Headgear_RedHunter",
+     "item": "Headgear_RedHunter",
+     "w": 128,
+     "h": 64,
+     "pivot": [
+      -0.02,
+      0
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g499aa97"
+  },
+  "MainHand": {
+   "layers": [
+    {
+     "uid": "g1f9cdfc",
+     "src": "944fb69e523fc284d8461513e658b534:MainHand_RedHunter",
+     "name": "MainHand_RedHunter",
+     "item": "MainHand_RedHunter",
+     "w": 134,
+     "h": 50,
+     "pivot": [
+      -0.36964285,
+      -0.1355357
+     ],
+     "tx": 0,
+     "ty": 0,
+     "rot": 0,
+     "sx": 1,
+     "sy": 1,
+     "shear": 0
+    }
+   ],
+   "hidden": false,
+   "active": "g1f9cdfc"
+  }
+ },
+ "abilities": [
+  {
+   "uid": "a0_6fe85",
+   "origin": "pig_attack_drone_red",
+   "type": "Attack",
+   "source": "pig_attack_drone_red",
+   "name": "Hot Iron",
+   "desc": "Deals [ff0000]{value_1}[-] damage to the first target and [ff0000]{value_7}[-] damage to a second target. Targets covered in goo receive [ff0000]{value_3}%[-] damage.",
+   "color": "E55B5B",
+   "atlas": "Skills_Pigs_01",
+   "icon": "AttackCurse",
+   "params": {
+    "damage_in_percent": 100,
+    "bonus_damage_vs_goo": 125,
+    "spray_damage": 50,
+    "spray_count": 1
+   },
+   "values": {
+    "{value_1}": {
+     "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+    },
+    "{value_3}": {
+     "expr": "(p(\"bonus_damage_vs_goo\"))"
+    },
+    "{value_4}": {
+     "expr": "(p(\"spray_count\"))"
+    },
+    "{value_7}": {
+     "expr": "(A * ((p(\"spray_damage\")) / 100))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "BonusDamageAndRandomTarget",
+   "duration": 0,
+   "design": ""
+  },
+  {
+   "uid": "a1_b55b0",
+   "origin": "pig_passive_hunter_red",
+   "type": "Passive",
+   "source": "pig_passive_hunter_red",
+   "name": "Red Hunter",
+   "desc": "Red takes [ff0000]{value_3}%[-] damage from attacks. ",
+   "color": "BEE8FE",
+   "atlas": "Skills_Pigs_01",
+   "icon": "PassiveEffect",
+   "params": {
+    "bonus_damage_vs_red": 150
+   },
+   "values": {
+    "{value_3}": {
+     "expr": "((p(\"bonus_damage_vs_blues\"))) || (((p(\"bonus_damage_vs_black\"))) || (((p(\"bonus_damage_vs_white\"))) || (((p(\"bonus_damage_vs_yellow\"))) || ((p(\"bonus_damage_vs_red\"))))))"
+    }
+   },
+   "templateSpawns": [],
+   "template": "PassiveBonusAgainstBirds",
+   "duration": -1,
+   "design": ""
+  }
+ ],
+ "weapon": {
+  "animationIndex": 1,
+  "isRanged": false,
+  "projectile": "",
+  "hitEffect": "_Melee_Blow",
+  "directProjectile": false
+ },
+ "stats": {
+  "hp": 115,
+  "attack": 10,
+  "sizeType": "Small",
+  "sizeScale": 0.9,
+  "strength": 3,
+  "perLevelHealth": 0,
+  "perLevelAttack": 0,
+  "loot": {
+   "loot_pig3_defeated_gold": 1,
+   "loot_pig3_defeated_exp": 1,
+   "loot_pigsmall_defeated_mastery": 1
+  }
+ },
+ "statsEdited": true,
+ "existing": {
+  "nameId": "pig_drone_red_hunter",
+  "fingerprint": "1a5062c5d80cbc60da731ca4d45de21b00810043",
+  "rev": 0,
+  "keepSkills": [],
+  "combos": [
+   {
+    "Percentage": 100,
+    "ComboChain": [
+     "pig_attack_drone_red"
+    ]
+   }
+  ],
+  "original": {
+   "name": "Red Hunter Drone",
+   "rig": "PigDrone",
+   "variant": "",
+   "slots": {
+    "Headgear": {
+     "layers": [
+      {
+       "uid": "g499aa97",
+       "src": "70afebbe7b2b1564b91403a8dfb13904:Headgear_RedHunter",
+       "name": "Headgear_RedHunter",
+       "item": "Headgear_RedHunter",
+       "w": 128,
+       "h": 64,
+       "pivot": [
+        -0.02,
+        0
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g499aa97"
+    },
+    "MainHand": {
+     "layers": [
+      {
+       "uid": "g1f9cdfc",
+       "src": "944fb69e523fc284d8461513e658b534:MainHand_RedHunter",
+       "name": "MainHand_RedHunter",
+       "item": "MainHand_RedHunter",
+       "w": 134,
+       "h": 50,
+       "pivot": [
+        -0.36964285,
+        -0.1355357
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "g1f9cdfc"
+    }
+   },
+   "weapon": {
+    "animationIndex": 1,
+    "isRanged": false,
+    "projectile": "",
+    "hitEffect": "_Melee_Blow",
+    "directProjectile": false
+   },
+   "stats": {
+    "hp": 115,
+    "attack": 10,
+    "sizeType": "Small",
+    "sizeScale": 0.9,
+    "strength": 3,
+    "perLevelHealth": 0,
+    "perLevelAttack": 0,
+    "loot": {
+     "loot_pig3_defeated_gold": 1,
+     "loot_pig3_defeated_exp": 1,
+     "loot_pigsmall_defeated_mastery": 1
+    }
+   },
+   "abilities": [
+    {
+     "uid": "a0_6fe85",
+     "origin": "pig_attack_drone_red",
+     "type": "Attack",
+     "source": "pig_attack_drone_red",
+     "name": "Hot Iron",
+     "desc": "Deals [ff0000]{value_1}[-] damage to the first target and [ff0000]{value_7}[-] damage to a second target. Targets covered in goo receive [ff0000]{value_3}%[-] damage.",
+     "color": "E55B5B",
+     "atlas": "Skills_Pigs_01",
+     "icon": "AttackCurse",
+     "params": {
+      "damage_in_percent": 100,
+      "bonus_damage_vs_goo": 125,
+      "spray_damage": 50,
+      "spray_count": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "((((p(\"damage_in_percent\")) / 100) * A))"
+      },
+      "{value_3}": {
+       "expr": "(p(\"bonus_damage_vs_goo\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"spray_count\"))"
+      },
+      "{value_7}": {
+       "expr": "(A * ((p(\"spray_damage\")) / 100))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "BonusDamageAndRandomTarget",
+     "duration": 0,
+     "design": ""
+    },
+    {
+     "uid": "a1_b55b0",
+     "origin": "pig_passive_hunter_red",
+     "type": "Passive",
+     "source": "pig_passive_hunter_red",
+     "name": "Red Hunter",
+     "desc": "Red takes [ff0000]{value_3}%[-] damage from attacks. ",
+     "color": "BEE8FE",
+     "atlas": "Skills_Pigs_01",
+     "icon": "PassiveEffect",
+     "params": {
+      "bonus_damage_vs_red": 150
+     },
+     "values": {
+      "{value_3}": {
+       "expr": "((p(\"bonus_damage_vs_blues\"))) || (((p(\"bonus_damage_vs_black\"))) || (((p(\"bonus_damage_vs_white\"))) || (((p(\"bonus_damage_vs_yellow\"))) || ((p(\"bonus_damage_vs_red\"))))))"
+      }
+     },
+     "templateSpawns": [],
+     "template": "PassiveBonusAgainstBirds",
+     "duration": -1,
+     "design": ""
+    }
+   ]
+  }
+ }
+}

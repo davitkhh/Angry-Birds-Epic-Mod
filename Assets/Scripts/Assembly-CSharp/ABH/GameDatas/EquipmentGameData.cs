@@ -448,6 +448,8 @@ namespace ABH.GameDatas
 				return "PassiveEffect_Might";
 			case PerkType.Dynamite:
 				return "PassiveEffect_ChainAttack";
+			case PerkType.StrikeOut:
+				return "PassiveEffect_Vigor";
 			case PerkType.GroundZero:
 				return "PassiveEffect_CriticalStrike";
 			case PerkType.Amplify:

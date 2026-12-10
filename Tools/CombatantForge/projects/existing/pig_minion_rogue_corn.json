@@ -62,7 +62,7 @@
      "src": "upload:Pigs/MainHand/MainHand_CornCob.png",
      "name": "MainHand_CornCob",
      "item": "MainHand_CornCob",
-     "w": 154,
+     "w": 177,
      "h": 56,
      "pivot": [
       0,
@@ -85,7 +85,7 @@
    "uid": "km5vkmzv",
    "type": "Attack",
    "source": "pig_attack_minion_rogue_01",
-   "name": "Backstab",
+   "name": "Buckstab",
    "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. ",
    "color": "E55B5B",
    "atlas": "Skills_Pigs_01",
@@ -111,7 +111,8 @@
    "template": "SimpleAttackSkill",
    "duration": 0,
    "design": "",
-   "origin": "pig_attack_minion_rogue_01"
+   "origin": "forge_attack_rogue_corn_buckstab",
+   "nameId": "forge_attack_rogue_corn_buckstab"
   },
   {
    "uid": "a1_2296c",
@@ -163,14 +164,14 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_rogue_corn",
-  "fingerprint": "eeac5158fe80a8e900f81a5d0dc3ffb1d9c492be",
+  "fingerprint": "8c6cb9f1b8edf55a54455288d6b9aecdb5a2f938",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
     "Percentage": 50,
     "ComboChain": [
-     "pig_attack_minion_rogue_01"
+     "forge_attack_rogue_corn_buckstab"
     ]
    },
    {
@@ -248,8 +249,8 @@
         0,
         0
        ],
-       "tx": 51.64757286469626,
-       "ty": 0.9231297430099943,
+       "tx": 66.95322445571583,
+       "ty": 9.381377836170444,
        "rot": 0,
        "sx": 1,
        "sy": 1,
@@ -257,7 +258,7 @@
       }
      ],
      "hidden": false,
-     "active": "42p0fr13"
+     "active": "q8bs2f42"
     }
    },
    "weapon": {
@@ -286,7 +287,7 @@
      "uid": "km5vkmzv",
      "type": "Attack",
      "source": "pig_attack_minion_rogue_01",
-     "name": "Backstab",
+     "name": "Buckstab",
      "desc": "Deals [ff0000]{value_4}x {value_1}[-] damage. ",
      "color": "E55B5B",
      "atlas": "Skills_Pigs_01",
@@ -312,7 +313,8 @@
      "template": "SimpleAttackSkill",
      "duration": 0,
      "design": "",
-     "origin": "pig_attack_minion_rogue_01"
+     "origin": "forge_attack_rogue_corn_buckstab",
+     "nameId": "forge_attack_rogue_corn_buckstab"
     },
     {
      "uid": "a1_2296c",
@@ -351,6 +353,6 @@
   "atlas:HR": "dd8fcc44fb1142b9962231d109dce82e",
   "atlas:LR": "9bff83c04153420ebbc550ca51f62016"
  },
- "publishedAt": "2026-11-27 18:13",
+ "publishedAt": "2026-11-30 22:34",
  "publishedRig": "MinionPig"
 }

@@ -91,6 +91,19 @@ public static class AmmoUI
 		{
 			return cached;
 		}
+		// a Forge projectile (no prefab): the picture of its body (e.g. Bomb's baseball)
+		if (ForgeProjectiles.Has(projectileAssetId))
+		{
+			var def = ForgeProjectiles.Load(projectileAssetId);
+			var body = def != null && def.components != null ? def.components.FirstOrDefault(c => c.type == "body" && !string.IsNullOrEmpty(c.image)) : null;
+			var tex = body != null ? Resources.Load<Texture2D>(body.image) : null;
+			if (tex != null)
+			{
+				var forgeSource = new IconSource { Texture = tex, Uv = new Rect(0f, 0f, 1f, 1f), Size = new Vector2(tex.width, tex.height) };
+				s_IconCache[projectileAssetId] = forgeSource;
+				return forgeSource;
+			}
+		}
 		var provider = DIContainerInfrastructure.ProjectileAssetProvider;
 		var prefab = provider != null && provider.ContainsAsset(projectileAssetId) ? provider.GetObject(projectileAssetId) as GameObject : null;
 		var source = prefab != null ? GetIconFromSprites(prefab) : null;
@@ -448,7 +461,7 @@ public static class AmmoUI
 	public static void ShowRegenBar(Transform row, UISprite healthFill, UILabel powerLabel, UILabel style, GameObject template, ICombatant combatant, ref Vector3? powerLabelHome)
 	{
 		var state = Ammo.HasRegen(combatant) ? Ammo.GetState(combatant) : null;
-		ShowRegenBar(row, healthFill, powerLabel, style, template, state != null ? state.Regen : 0, state != null ? state.RegenProgress : 0, state != null ? state.RegenTurns : 0, state != null ? GetIconSource(combatant) : null, ref powerLabelHome, combatant);
+		ShowRegenBar(row, healthFill, powerLabel, style, template, Ammo.RegenAmount(state), state != null ? state.RegenProgress : 0, state != null ? state.RegenTurns : 0, state != null ? GetIconSource(combatant) : null, ref powerLabelHome, combatant);
 	}
 
 	public static void ShowRegenBar(Transform row, UISprite healthFill, UILabel powerLabel, UILabel style, GameObject template, int regen, int progress, int turns, IconSource icon, ref Vector3? powerLabelHome, ICombatant user = null)

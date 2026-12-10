@@ -17,6 +17,20 @@ public static class ForgeProjectiles
 	// the runner the last Spawn made (SkillBattleDataBase waits on its Landed)
 	public static ForgeProjectileRunner LastRunner;
 
+	// each projectile's latest runner: the shot (or hop) a ricochet hop leaves from (FlyOn)
+	private static readonly Dictionary<string, ForgeProjectileRunner> s_Latest = new Dictionary<string, ForgeProjectileRunner>();
+
+	// Ricochet.Launch, before a hop of this projectile leaves `from`: the shot it leaves from flies on as the hop, so its
+	// components with "bounces only after a ricochet's last target" don't bounce off this target.
+	public static void FlyOn(string nameId, Vector3 from)
+	{
+		ForgeProjectileRunner runner;
+		if (nameId != null && s_Latest.TryGetValue(nameId, out runner) && runner != null)
+		{
+			runner.FlyOn(from);
+		}
+	}
+
 	[Serializable]
 	public class AlphaKey
 	{
@@ -44,6 +58,19 @@ public static class ForgeProjectiles
 		public float pivotY = 0.5f;
 	}
 
+	// A sprite change (the Forge's slot.changes): the piece shows another picture (0 = image, n = changeImages[n - 1])
+	// once at of its flight has passed (0-1; a trail or impact piece: of its life), for dur seconds (0 = from then on).
+	// The change that started last wins; with none running the piece shows image.
+	[Serializable]
+	public class Change
+	{
+		public int picture;
+
+		public float at = 0.5f;
+
+		public float dur;
+	}
+
 	[Serializable]
 	public class Comp
 	{
@@ -62,9 +89,15 @@ public static class ForgeProjectiles
 		public float interval = 0.08f;
 		public float spread;
 		public float flightTime = 0.25f;
+		// "time": every shot takes flightTime; "speed": it flies at velocity (units/s), so a farther target takes longer
+		public string timing = "time";
+		public float velocity = 1500f;
 		public string easing = "even";
 		public float accel;
 		public float arc;
+		// arcScale: arc is the height for a shot arcDistance far, scaled by how far each shot flies
+		public bool arcScale;
+		public float arcDistance = 600f;
 		public float hops;
 		public float hopHeight = 30f;
 		public bool align;
@@ -78,6 +111,8 @@ public static class ForgeProjectiles
 		public float afterSpeed = 1f;
 		public float afterAccel;
 		public string afterDirection = "onward";
+		// on a ricochet: bounces only after the chain's last target; a shot a hop leaves from stops where it hit (FlyOn)
+		public bool bounceLastOnly;
 		public bool afterAlign;
 		public float afterSpin;
 		public float linger;
@@ -104,6 +139,19 @@ public static class ForgeProjectiles
 		public float slowEaseOut = -1f;
 		// "game": the whole battle slows (ForgeSlowMotion); "projectile": only this projectile's own clock
 		public string slowScope = "game";
+		// screen shake components: how far (battle units, like the Camera_Shake clips), dying away over shakeDuration, swings
+		// per second, which way ("diagonal" like the game's clips, "horizontal", "vertical", "random") and whether it fades
+		public float shakeStrength = 10f;
+		public float shakeDuration = 0.45f;
+		public float shakeFreq = 6f;
+		public string shakeDir = "diagonal";
+		public bool shakeFade = true;
+		// game effect components: one of the game's effect prefabs (the Forge's View existing → Effects) played where its
+		// shot fires, hits, bounces or stops, or every 1/rate s along what it trails; fxScale its size, fxFlip mirrors it
+		// when the shot flies left (as the game mirrors the pigs' effects)
+		public string effect;
+		public float fxScale = 1f;
+		public bool fxFlip = true;
 		public bool trailAlign;
 		public bool randomTurn;
 		// the random turn's range (degrees)
@@ -115,12 +163,9 @@ public static class ForgeProjectiles
 		public Vary[] vary;
 		// a random component's pictures: each piece shows one (none: every piece shows image)
 		public Pick[] picks;
-		// a mid-flight switch (the Forge's slot.swapAt): each piece shows swapImage instead of image once this much of
-		// its flight (a trail or impact piece: of its life) has passed; below 0 = never
-		public float swapAt = -1f;
-		public string swapImage;
-		public float swapPivotX = 0.5f;
-		public float swapPivotY = 0.5f;
+		// sprite changes and the pictures they show (see Change)
+		public Pick[] changeImages;
+		public Change[] changes;
 		// add-ons on each piece (ForgeProjectileAddons): a lit-fuse spark, eye beams
 		public SparkAddon[] sparks;
 		public BeamsAddon[] beams;
@@ -141,8 +186,14 @@ public static class ForgeProjectiles
 		[NonSerialized]
 		public Sprite[] m_Picks;
 
+		// changeImages loaded (an entry is null when its picture is missing: the piece keeps image)
 		[NonSerialized]
-		public Sprite m_Swap;
+		public Sprite[] m_Changes;
+
+		public bool HasChanges
+		{
+			get { return changes != null && changes.Length > 0 && m_Changes != null; }
+		}
 
 		[NonSerialized]
 		public Material m_RibbonMaterial;
@@ -210,6 +261,25 @@ public static class ForgeProjectiles
 		return !string.IsNullOrEmpty(nameId) && nameId.StartsWith(Prefix) && Load(nameId) != null;
 	}
 
+	// Whether the projectile, fired at several targets, flies at each of them (a fired component with "How many" above
+	// 1, see ForgeProjectileRunner.Begin) instead of at the centre between them.
+	public static bool AimsAtEachTarget(string nameId)
+	{
+		var def = Has(nameId) ? Load(nameId) : null;
+		if (def == null || def.components == null)
+		{
+			return false;
+		}
+		foreach (var c in def.components)
+		{
+			if (c != null && c.spawn == "fire" && Mathf.RoundToInt(c.count) > 1)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static Def Load(string nameId)
 	{
 		Def def;
@@ -255,12 +325,17 @@ public static class ForgeProjectiles
 						}
 						c.m_Picks = picked.Count > 0 ? picked.ToArray() : null;
 					}
-					if (c.swapAt >= 0f && !string.IsNullOrEmpty(c.swapImage))
+					if (c.changes != null && c.changes.Length > 0 && c.changeImages != null)
 					{
-						var tex = Resources.Load<Texture2D>(c.swapImage);
-						if (tex != null)
+						c.m_Changes = new Sprite[c.changeImages.Length];
+						for (var n = 0; n < c.changeImages.Length; n++)
 						{
-							c.m_Swap = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(c.swapPivotX, c.swapPivotY), 1f);
+							var pick = c.changeImages[n];
+							var tex = string.IsNullOrEmpty(pick.image) ? null : Resources.Load<Texture2D>(pick.image);
+							if (tex != null)
+							{
+								c.m_Changes[n] = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(pick.pivotX, pick.pivotY), 1f);
+							}
 						}
 					}
 					if (c.sparks != null)
@@ -354,6 +429,7 @@ public static class ForgeProjectiles
 		go.layer = layer;
 		var runner = go.AddComponent<ForgeProjectileRunner>();
 		LastRunner = runner;
+		s_Latest[nameId] = runner;
 		runner.OnEvent = onEvent;
 		return runner.Begin(def, from, targets, centre, rigScale, layer, ricochet, delay);
 	}
@@ -388,6 +464,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		public float t0;
 		public float T;
 		public float dir;
+		public float away;
 		public float gone;
 		public float arc;
 		public float hopHeight;
@@ -537,8 +614,12 @@ public class ForgeProjectileRunner : MonoBehaviour
 	// run's salt so each shot picks anew
 	private float m_PieceRoll;
 	private float m_RollSalt = -1f;
-	// how much of the piece being drawn's flight (a trail or impact piece: its life) has passed, 0-1 (Comp.swapAt)
-	private float m_PieceProg;
+	// the piece being drawn's flight time (a trail or impact piece: its life), for sprite changes at a share of it
+	private float m_PieceSpan = 1f;
+	// which way the piece being drawn's shot (or the shot/piece it trails) flies: -1 left, 1 right. Projectile art is
+	// drawn pointing left (the way a pig fires); a piece flying right is mirrored, whoever fired it (a pig's shot
+	// sent right, a bird's ricochet hop back left), since its turn is measured from this direction
+	private float m_PieceDir = -1f;
 
 	private float Roll(float a, float b)
 	{
@@ -587,6 +668,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 			case "count": return c.count;
 			case "spread": return c.spread;
 			case "flightTime": return c.flightTime;
+			case "velocity": return c.velocity;
 			case "accel": return c.accel;
 			case "arc": return c.arc;
 			case "hops": return c.hops;
@@ -605,6 +687,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 			case "scaleEnd": return c.scaleEnd;
 			case "scatter": return c.scatter;
 			case "gravity": return c.gravity;
+			case "fxScale": return c.fxScale;
 		}
 		return 0f;
 	}
@@ -722,6 +805,64 @@ public class ForgeProjectileRunner : MonoBehaviour
 		return m_FirstHit - m_Clock;
 	}
 
+	// The shot flies on from its target as a ricochet hop (ForgeProjectiles.FlyOn): in each fired component whose
+	// bounces are for the chain's last target only, the flight that ended nearest `from` stops where it hit; its bounce
+	// events after the hit are dropped (kept in place as "cut" so the events' keys don't shift) and its end moves there.
+	public void FlyOn(Vector3 from)
+	{
+		var p = (Vector2)(from / m_Scale);
+		var cut = false;
+		foreach (var shots in m_Shots.Values)
+		{
+			Flight best = null;
+			var bestD = float.MaxValue;
+			foreach (var f in shots)
+			{
+				var d = (f.end - p).sqrMagnitude;
+				if (d < bestD)
+				{
+					bestD = d;
+					best = f;
+				}
+			}
+			if (best == null || !best.c.bounceLastOnly || best.gone > 0f || best.hops.Count == 0)
+			{
+				continue;
+			}
+			var hitT = best.t0 + best.T;
+			best.hops.Clear();
+			foreach (var ev in best.events)
+			{
+				if (ev.kind == "bounce" && ev.t > hitT + 1e-6f)
+				{
+					ev.kind = "cut";
+					ev.t = hitT;
+				}
+				else if (ev.kind == "end")
+				{
+					ev.t = hitT;
+					ev.p = best.end;
+				}
+			}
+			best.squashes.RemoveAll(q => q.t > hitT + 1e-6f);
+			best.stopT = hitT;
+			best.stopAt = best.end;
+			best.lingerT = 0f;
+			cut = true;
+		}
+		if (!cut)
+		{
+			return;
+		}
+		// what trails it, and when it's all over, follow the shorter flight
+		m_Tracks.Clear();
+		for (var ci = 0; ci < m_Def.components.Length; ci++)
+		{
+			TracksOf(ci, new HashSet<int>());
+		}
+		m_Over = 0f;
+	}
+
 	private List<Flight> Flights(ForgeProjectiles.Comp c, int ci, int n, List<Vector2> list, Vector2 origin)
 	{
 		var outList = new List<Flight>();
@@ -734,8 +875,17 @@ public class ForgeProjectileRunner : MonoBehaviour
 			var dy = tgt.y - origin.y;
 			var end = new Vector2(origin.x + dx * Mathf.Cos(ang) - dy * Mathf.Sin(ang), origin.y + dx * Mathf.Sin(ang) + dy * Mathf.Cos(ang));
 			var t0 = k * c.interval;
-			var ft = Pv(c, "flightTime", ci, k);
-			var T = Mathf.Max(0.02f, ft != 0f ? ft : 0.25f);
+			float T;
+			if (c.timing == "speed")
+			{
+				var vel = Pv(c, "velocity", ci, k);
+				T = Mathf.Max(0.02f, Mathf.Max(1f, Vector2.Distance(origin, end)) / Mathf.Max(1f, vel != 0f ? vel : 1500f));
+			}
+			else
+			{
+				var ft = Pv(c, "flightTime", ci, k);
+				T = Mathf.Max(0.02f, ft != 0f ? ft : 0.25f);
+			}
 			var dir = Mathf.Sign(end.x - origin.x);
 			if (end.x == origin.x)
 			{
@@ -747,11 +897,12 @@ public class ForgeProjectileRunner : MonoBehaviour
 			var f = new Flight
 			{
 				c = c, ci = ci, k = k, origin = origin, end = end, t0 = t0, T = T, dir = dir, gone = gone,
-				arc = Pv(c, "arc", ci, k), hopHeight = Pv(c, "hopHeight", ci, k), hopsN = Mathf.Max(0, Mathf.RoundToInt(Pv(c, "hops", ci, k))),
+				arc = c.arcScale ? Pv(c, "arc", ci, k) * dist / Mathf.Max(1f, c.arcDistance > 0f ? c.arcDistance : 600f) : Pv(c, "arc", ci, k), hopHeight = Pv(c, "hopHeight", ci, k), hopsN = Mathf.Max(0, Mathf.RoundToInt(Pv(c, "hops", ci, k))),
 				spin = Pv(c, "spin", ci, k), afterSpin = Pv(c, "afterSpin", ci, k)
 			};
 			f.accelK = Mathf.Clamp(Pv(c, "accel", ci, k) * T * T / (2f * dist), -1f, 1f);
 			var away = c.afterDirection == "back" ? -dir : dir;
+			f.away = away;
 			var after = Mathf.Max(0.05f, Pv(c, "afterSpeed", ci, k)) * speed;
 			var afterAccel = Pv(c, "afterAccel", ci, k);
 			var at = end;
@@ -877,9 +1028,16 @@ public class ForgeProjectileRunner : MonoBehaviour
 		return any;
 	}
 
+	// Spin is set for art flying left (the way projectile art is drawn); flying right the art is mirrored, so it
+	// spins the other way too, and keeps rolling the way it moves.
+	private static float SpinSign(float dir)
+	{
+		return dir > 0f ? -1f : 1f;
+	}
+
 	private static float FlightRot(Flight f, float t, Vector2 vel)
 	{
-		var rot = f.spin * (t - f.t0) * Mathf.Deg2Rad;
+		var rot = f.spin * SpinSign(f.dir) * (t - f.t0) * Mathf.Deg2Rad;
 		if (f.c.align)
 		{
 			rot += Mathf.Atan2(vel.y, vel.x) - Mathf.Atan2(0f, f.dir);
@@ -969,7 +1127,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 				a2 = Mathf.Min(1f, 2.5f * (1f - (t - f.stopT) / f.lingerT));
 			}
 		}
-		var spun = f.afterSpin * (Mathf.Min(t, f.stopT) - hitT) * Mathf.Deg2Rad;
+		var spun = f.afterSpin * SpinSign(f.away) * (Mathf.Min(t, f.stopT) - hitT) * Mathf.Deg2Rad;
 		var rot = c.afterAlign && t <= f.stopT ? Mathf.Atan2(vel.y, vel.x) - Mathf.Atan2(0f, f.dir) + spun : rot0 + spun;
 		shot = new Shot { p = pos, rot = rot, alpha = a2 };
 		shot.hasDef = Deform(f, t, vel, bounceSpeed, c.afterStretch, out shot.def);
@@ -1003,7 +1161,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 			m_Tracks[ci] = outList;
 			return outList;
 		}
-		if (c.type == "slowmo" || (c.spawn == "trail" && c.style == "ribbon"))
+		if (c.type == "slowmo" || c.type == "shake" || c.type == "effect" || (c.spawn == "trail" && c.style == "ribbon"))
 		{
 			m_Tracks[ci] = outList;
 			return outList;
@@ -1127,6 +1285,137 @@ public class ForgeProjectileRunner : MonoBehaviour
 		}
 	}
 
+	// screen shakes that have gone off (component, shot, event)
+	private readonly HashSet<int> m_ShakeDone = new HashSet<int>();
+
+	// A screen shake component: nothing drawn. The camera shakes once when its shot fires, hits, bounces or stops, or
+	// (trailing) for as long as what it follows is moving, then dies away (ForgeCameraShake).
+	private void Shake(ForgeProjectiles.Comp c, int ci, float t)
+	{
+		var seedBase = GetInstanceID() * 7919 + ci * 131;
+		if (c.spawn == "trail")
+		{
+			List<Track> followed;
+			if (!m_Tracks.TryGetValue(c.of, out followed))
+			{
+				return;
+			}
+			for (var i = 0; i < followed.Count; i++)
+			{
+				var f = followed[i];
+				m_Over = Mathf.Max(m_Over, f.stopT);
+				if (t >= f.t0 && t <= f.stopT)
+				{
+					ForgeCameraShake.Hold(((long)GetInstanceID() << 32) + ci * 100000L + i, c.shakeStrength, c.shakeDuration, c.shakeFreq, c.shakeDir, c.shakeFade, seedBase + i);
+				}
+			}
+			return;
+		}
+		List<Flight> parents;
+		if (c.of < 0 || !m_Shots.TryGetValue(c.of, out parents))
+		{
+			return;
+		}
+		foreach (var f in parents)
+		{
+			for (var e = 0; e < f.events.Count; e++)
+			{
+				var ev = f.events[e];
+				if (ev.kind != c.spawn)
+				{
+					continue;
+				}
+				m_Over = Mathf.Max(m_Over, ev.t);
+				if (t >= ev.t && m_ShakeDone.Add(ci * 100000 + f.k * 1000 + e))
+				{
+					ForgeCameraShake.Play(c.shakeStrength, c.shakeDuration, c.shakeFreq, c.shakeDir, c.shakeFade, seedBase + f.k * 1000 + e);
+				}
+			}
+		}
+	}
+
+	// game effects that have played (component, shot / track, event / trail step)
+	private readonly HashSet<long> m_FxDone = new HashSet<long>();
+
+	// A game effect component: nothing of its own drawn. The effect prefab plays once where its shot fires, hits,
+	// bounces or stops, or (trailing) every 1/rate s along what it follows. It lives on in the battle area on its own.
+	private void PlayEffects(ForgeProjectiles.Comp c, int ci, float t)
+	{
+		if (string.IsNullOrEmpty(c.effect))
+		{
+			return;
+		}
+		if (c.spawn == "trail")
+		{
+			List<Track> followed;
+			if (!m_Tracks.TryGetValue(c.of, out followed))
+			{
+				return;
+			}
+			var rate = Mathf.Max(0.5f, c.rate);
+			for (var i = 0; i < followed.Count; i++)
+			{
+				var f = followed[i];
+				m_Over = Mathf.Max(m_Over, f.stopT);
+				var last = Mathf.FloorToInt(Mathf.Min(f.stopT, t) * rate);
+				for (var j = Mathf.CeilToInt(f.t0 * rate); j <= last; j++)
+				{
+					if (!m_FxDone.Add(((long)ci * 100000 + i) * 100000 + j))
+					{
+						continue;
+					}
+					Shot s;
+					if (TrackAt(f, j / rate, out s))
+					{
+						PlayEffect(c, s.p, f.dir, f.tseed + j * 0.37f);
+					}
+				}
+			}
+			return;
+		}
+		List<Flight> parents;
+		if (c.of < 0 || !m_Shots.TryGetValue(c.of, out parents))
+		{
+			return;
+		}
+		foreach (var f in parents)
+		{
+			for (var e = 0; e < f.events.Count; e++)
+			{
+				var ev = f.events[e];
+				if (ev.kind != c.spawn)
+				{
+					continue;
+				}
+				m_Over = Mathf.Max(m_Over, ev.t);
+				if (t >= ev.t && m_FxDone.Add(-1L - (((long)ci * 1000 + f.k) * 1000 + e)))
+				{
+					PlayEffect(c, ev.p, f.dir, f.ci * 31 + f.k + ev.t * 7f);
+				}
+			}
+		}
+	}
+
+	private void PlayEffect(ForgeProjectiles.Comp c, Vector2 p, float dir, float seed)
+	{
+		try
+		{
+			var pos = new Vector3(p.x * m_Scale, p.y * m_Scale, m_Z);
+			var go = DIContainerInfrastructure.GetBattleEffectAssetProvider().InstantiateObject(c.effect, transform.parent, pos, Quaternion.identity);
+			if (go == null)
+			{
+				return;
+			}
+			go.transform.position = pos;
+			var k = Mathf.Max(0.01f, Pick(c, "fxScale", seed, 0f, 13f));
+			go.transform.localScale = new Vector3(c.fxFlip && dir < 0f ? -k : k, k, k);
+		}
+		catch (Exception ex)
+		{
+			DebugLog.Error("Forge projectile effect " + c.effect + ": " + ex);
+		}
+	}
+
 	private void Update()
 	{
 		m_Clock += Time.deltaTime * LocalScale();
@@ -1184,15 +1473,16 @@ public class ForgeProjectileRunner : MonoBehaviour
 		var r = pool[used];
 		m_Used[ci] = used + 1;
 		r.enabled = true;
-		var swapped = c.m_Swap != null && m_PieceProg >= c.swapAt;
-		if (c.m_Picks != null)
+		// sprite changes: the picture the latest running change shows (add-ons of other pictures hide)
+		var picture = c.HasChanges ? ChangedPicture(c) : 0;
+		if (c.HasChanges)
+		{
+			r.sprite = picture > 0 && picture <= c.m_Changes.Length && c.m_Changes[picture - 1] != null ? c.m_Changes[picture - 1] : c.m_Sprite;
+		}
+		else if (c.m_Picks != null)
 		{
 			// pooled renderers change pieces between frames: each draw shows its own piece's picture
 			r.sprite = c.m_Picks[Mathf.Clamp((int)(m_PieceRoll * c.m_Picks.Length), 0, c.m_Picks.Length - 1)];
-		}
-		else if (c.m_Swap != null)
-		{
-			r.sprite = swapped ? c.m_Swap : c.m_Sprite;
 		}
 		// components further down the list are drawn on top (the Forge draws them in order)
 		var phi = 0f;
@@ -1220,12 +1510,34 @@ public class ForgeProjectileRunner : MonoBehaviour
 		hold.rotation = Quaternion.Euler(0f, 0f, phi * Mathf.Rad2Deg);
 		hold.localScale = new Vector3(s1, s2, 1f);
 		r.transform.localRotation = Quaternion.Euler(0f, 0f, (theta + rot) * Mathf.Rad2Deg);
-		r.transform.localScale = new Vector3(m_RigScale.x * sx, m_RigScale.y * sy, 1f);
+		// facing from the piece's own flight direction, not the shooter's (its rotation is measured from that direction)
+		r.transform.localScale = new Vector3(Mathf.Abs(m_RigScale.x) * (m_PieceDir > 0f ? -1f : 1f) * sx, m_RigScale.y * sy, 1f);
 		r.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
 		if (c.HasAddons)
 		{
-			ForgeProjectileAddons.For(r, c, m_Layer).Place(m_SimT, m_PieceAge, m_PieceMoments, alpha, swapped);
+			ForgeProjectileAddons.For(r, c, m_Layer).Place(m_SimT, m_PieceAge, m_PieceMoments, alpha, picture);
 		}
+	}
+
+	// Which picture the piece being drawn shows (Change): of the changes started and not run out, the latest's; else 0
+	private int ChangedPicture(ForgeProjectiles.Comp c)
+	{
+		var best = 0;
+		var bestAt = float.NegativeInfinity;
+		foreach (var ch in c.changes)
+		{
+			if (ch == null)
+			{
+				continue;
+			}
+			var start = Mathf.Clamp01(ch.at) * m_PieceSpan;
+			if (start <= m_PieceAge + 1e-5f && (ch.dur <= 0f || m_PieceAge < start + ch.dur) && start >= bestAt)
+			{
+				best = ch.picture;
+				bestAt = start;
+			}
+		}
+		return best;
 	}
 
 	private void Piece(ForgeProjectiles.Comp c, int ci, Vector2 p, float age, float seed, float k, float turn, Vector2 motion = default(Vector2))
@@ -1237,7 +1549,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 		if (PieceAt(c, p, age, seed, k, turn, motion, out pos, out rot, out sx, out sy, out alpha, out hasDef, out def))
 		{
 			m_PieceRoll = Roll(seed + ci * 0.37f, k);
-			m_PieceProg = Mathf.Clamp01(age / Mathf.Max(0.02f, Pick(c, "life", seed, k, 5)));
+			m_PieceSpan = Mathf.Max(0.02f, Pick(c, "life", seed, k, 5));
 			m_PieceAge = age;
 			m_PieceMoments.Clear();
 			Draw(ci, pos, rot, sx, sy, alpha, hasDef, def);
@@ -1324,7 +1636,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 					for (var e = 0; e < f.events.Count; e++)
 					{
 						var ev = f.events[e];
-						if (t < ev.t)
+						if (t < ev.t || ev.kind == "cut")
 						{
 							continue;
 						}
@@ -1348,10 +1660,21 @@ public class ForgeProjectileRunner : MonoBehaviour
 							}
 						}
 						m_PieceRoll = Roll(f.k + ci * 0.37f, f.t0);
-						m_PieceProg = Mathf.Clamp01((t - f.t0) / f.T);
+						m_PieceSpan = f.T;
+						m_PieceDir = f.dir;
 						Draw(ci, s.p, s.rot, 1f, 1f, s.alpha, s.hasDef, s.def);
 					}
 				}
+				continue;
+			}
+			if (c.type == "shake")
+			{
+				Shake(c, ci, t);
+				continue;
+			}
+			if (c.type == "effect")
+			{
+				PlayEffects(c, ci, t);
 				continue;
 			}
 			var life = Mathf.Max(0.02f, c.life + Range(c, "life"));
@@ -1377,6 +1700,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 				{
 					m_Over = Mathf.Max(m_Over, f.stopT + life);
 					var tseed = f.tseed;
+					m_PieceDir = f.dir;
 					TrailPieces(c, f, rate, Mathf.Max(f.t0, t - life), Mathf.Min(f.stopT, t), (s, j, turn, motion) => Piece(c, ci, s.p, t - j / rate, tseed, j, turn, motion));
 				}
 				continue;
@@ -1434,6 +1758,7 @@ public class ForgeProjectileRunner : MonoBehaviour
 					}
 					var seed = f.ci * 31 + f.k + ev.t * 7f;
 					var many = Mathf.Max(1, Mathf.RoundToInt(Pick(c, "count", seed, 0, 11)));
+					m_PieceDir = f.dir;
 					for (var k = 0; k < many; k++)
 					{
 						Piece(c, ci, ev.p, age, seed, k, ev.rot);

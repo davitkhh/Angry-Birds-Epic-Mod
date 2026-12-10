@@ -167,7 +167,7 @@
    "type": "Support",
    "source": "forge_support_rogue_shield_block",
    "name": "Block",
-   "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits for [ff0000]{value_3}[-] random allies. If this rogue takes a hit for an ally, all allies protected by this rogue counter the attacker. Lasts [ff0000]{value_2}[-] turns.",
+   "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits for [ff0000]{value_3}[-] random allies. When a hit for an ally is taken, all protected allies counter the attacker. Lasts [ff0000]{value_2}[-] turns.",
    "color": "8CCB50",
    "atlas": "Skills_Pigs_01",
    "icon": "Blessing",
@@ -195,7 +195,8 @@
    "duration": 2,
    "design": "Takes 1 in every 2 hits for 2 random allies. If this rogue takes a hit for an ally, all allies protected by this rogue counter for 100% damage. Lasts 2 turn",
    "nameId": "forge_support_rogue_leader_shield_block_2",
-   "written": true
+   "written": true,
+   "origin": "forge_support_rogue_leader_shield_block_2"
   }
  ],
  "weapon": {
@@ -222,15 +223,21 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_rogue_leader_shield",
-  "fingerprint": "b65f71015586e06f2ba235a108a2b5c7cf21e62b",
+  "fingerprint": "f1fc8d02e0ad0a9a3430aecfda5bf55fd3e997a6",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 100,
+    "Percentage": 50,
     "ComboChain": [
-     "pig_attack_minion_rogue_leader_01",
-     "pig_attack_minion_rogue_leader_02",
+     "forge_support_rogue_leader_shield_block_2",
+     "pig_attack_minion_rogue_leader_01"
+    ]
+   },
+   {
+    "Percentage": 50,
+    "ComboChain": [
+     "forge_support_rogue_leader_shield_block_2",
      "pig_attack_minion_rogue_leader_02"
     ]
    }
@@ -313,6 +320,30 @@
      ],
      "hidden": false,
      "active": "g1f9cdfc"
+    },
+    "OffHand": {
+     "layers": [
+      {
+       "uid": "ix0rxsek",
+       "src": "67a1a7ccdaaccc04fb712602534fd40d:OffHand_PigGuard",
+       "name": "OffHand_PigGuard",
+       "item": "OffHand_PigGuard",
+       "w": 74,
+       "h": 78,
+       "pivot": [
+        0,
+        0
+       ],
+       "tx": 0,
+       "ty": 0,
+       "rot": 0,
+       "sx": 1,
+       "sy": 1,
+       "shear": 0
+      }
+     ],
+     "hidden": false,
+     "active": "ix0rxsek"
     }
    },
    "weapon": {
@@ -323,7 +354,7 @@
     "directProjectile": false
    },
    "stats": {
-    "hp": 320,
+    "hp": 340,
     "attack": 14,
     "sizeType": "Small",
     "sizeScale": 1.1,
@@ -393,8 +424,55 @@
      "template": "SimpleAttackSkill",
      "duration": 0,
      "design": ""
+    },
+    {
+     "uid": "pe5u0tmz",
+     "type": "Support",
+     "source": "forge_support_rogue_shield_block",
+     "name": "Block",
+     "desc": "Takes [ff0000]1[-] in every [ff0000]{value_1}[-] hits for [ff0000]{value_3}[-] random allies. When a hit for an ally is taken, all protected allies counter the attacker. Lasts [ff0000]{value_2}[-] turns.",
+     "color": "8CCB50",
+     "atlas": "Skills_Pigs_01",
+     "icon": "Blessing",
+     "params": {
+      "amount_of_targets": 2,
+      "hit_interval": 2,
+      "counter_damage": 100,
+      "counter_all": 1
+     },
+     "values": {
+      "{value_1}": {
+       "expr": "(p(\"hit_interval\"))"
+      },
+      "{value_2}": {
+       "expr": "(D)"
+      },
+      "{value_3}": {
+       "expr": "(p(\"amount_of_targets\"))"
+      },
+      "{value_4}": {
+       "expr": "(p(\"counter_damage\"))"
+      }
+     },
+     "template": "ProtectAllyEveryNthHitSkill",
+     "duration": 2,
+     "design": "Takes 1 in every 2 hits for 2 random allies. If this rogue takes a hit for an ally, all allies protected by this rogue counter for 100% damage. Lasts 2 turn",
+     "nameId": "forge_support_rogue_leader_shield_block_2",
+     "written": true,
+     "origin": "forge_support_rogue_leader_shield_block_2"
     }
    ]
   }
- }
+ },
+ "guids": {
+  "src:Forge_pig_minion_rogue_leader_shield__e0_OffHand": "1f09c6b848204bc984e40895835c8513",
+  "tex:HR": "c1bb38857c4f499e9944e6ee81caaabe",
+  "tex:LR": "e482c98538684731a58b033abd477031",
+  "mat:HR": "61f693e5d35a443d8777d6221f8d653f",
+  "mat:LR": "b686400e50b64a1fbfaa267821a11c8d",
+  "atlas:HR": "0fc179672f6a4e2ba3c5f2df47086e4b",
+  "atlas:LR": "6f49d8108c3c4ab0ba897e25322529bc"
+ },
+ "publishedAt": "2026-11-29 23:11",
+ "publishedRig": "MinionPig"
 }

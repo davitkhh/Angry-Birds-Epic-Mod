@@ -107,7 +107,7 @@
  "abilities": [
   {
    "uid": "a0_18a71",
-   "origin": "pig_attack_minion_sportsman_b",
+   "origin": "forge_attack_sportsman_b_sidestep",
    "type": "Attack",
    "source": "pig_attack_minion_sportsman_b",
    "name": "Sidestep",
@@ -135,11 +135,17 @@
     },
     "{value_6}": {
      "expr": "(p(\"extra_damage_in_percent\"))"
+    },
+    "{value_7}": {
+     "expr": "((p(\"crit_every\")))"
     }
    },
    "template": "AttackWithCritChanceSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "templateSpawns": [],
+   "anim": "Action_Attack_2",
+   "nameId": "forge_attack_sportsman_b_sidestep"
   },
   {
    "uid": "a1_a806b",
@@ -164,7 +170,8 @@
    },
    "template": "DoNothingSkill",
    "duration": 0,
-   "design": ""
+   "design": "",
+   "templateSpawns": []
   }
  ],
  "weapon": {
@@ -191,18 +198,18 @@
  "statsEdited": true,
  "existing": {
   "nameId": "pig_minion_sportsman_b",
-  "fingerprint": "bb400871fbb8def765caa4c18a0ff44a76187565",
+  "fingerprint": "0de53c299f96d387147f5edce32034d3c2ee348d",
   "rev": 0,
   "keepSkills": [],
   "combos": [
    {
-    "Percentage": 75,
+    "Percentage": 75.0,
     "ComboChain": [
-     "pig_attack_minion_sportsman_b"
+     "forge_attack_sportsman_b_sidestep"
     ]
    },
    {
-    "Percentage": 25,
+    "Percentage": 25.0,
     "ComboChain": [
      "pig_attack_minion_stickpig_02"
     ]
@@ -336,7 +343,7 @@
    "abilities": [
     {
      "uid": "a0_18a71",
-     "origin": "pig_attack_minion_sportsman_b",
+     "origin": "forge_attack_sportsman_b_sidestep",
      "type": "Attack",
      "source": "pig_attack_minion_sportsman_b",
      "name": "Sidestep",
@@ -364,11 +371,17 @@
       },
       "{value_6}": {
        "expr": "(p(\"extra_damage_in_percent\"))"
+      },
+      "{value_7}": {
+       "expr": "((p(\"crit_every\")))"
       }
      },
      "template": "AttackWithCritChanceSkill",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "templateSpawns": [],
+     "anim": "Action_Attack_2",
+     "nameId": "forge_attack_sportsman_b_sidestep"
     },
     {
      "uid": "a1_a806b",
@@ -393,9 +406,11 @@
      },
      "template": "DoNothingSkill",
      "duration": 0,
-     "design": ""
+     "design": "",
+     "templateSpawns": []
     }
    ]
   }
- }
+ },
+ "publishedAt": "2026-12-09 23:37"
 }
